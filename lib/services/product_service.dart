@@ -4,6 +4,7 @@ import '../core/constants.dart';
 import '../core/utils/codes.dart';
 import '../core/utils/errors.dart';
 import '../models/product.dart';
+import '../models/product_photo.dart';
 import '../models/stock_movement.dart';
 import 'sample_data.dart';
 
@@ -20,6 +21,10 @@ class ProductService {
   /// students never see the koperasi's margins.
   CollectionReference<Map<String, dynamic>> get _costs =>
       _db.collection('product_costs');
+
+  /// The owner's photos of each side, one small document per product.
+  CollectionReference<Map<String, dynamic>> get _photos =>
+      _db.collection('product_photos');
 
   List<Product> _toSortedList(QuerySnapshot<Map<String, dynamic>> snap) =>
       snap.docs.map(Product.fromDoc).toList()
@@ -129,6 +134,70 @@ class ProductService {
     final batch = _db.batch()
       ..update(_products.doc(product.barcode), product.toDetailsMap());
     _writeCost(batch, product.barcode, costPriceSen);
+    return batch.commit();
+  }
+
+  // ---------------------------------------------------------------- photos
+
+  static Map<String, CutoutPhoto> _sidesOf(Map<String, dynamic>? d) => {
+    for (final side in productSides)
+      if (d?[side] is Blob)
+        side: CutoutPhoto(
+          (d![side] as Blob).bytes,
+          (d['${side}Mask'] as Blob?)?.bytes,
+        ),
+  };
+
+  /// The photos of each side (front first), live.
+  Stream<Map<String, CutoutPhoto>> watchSidePhotos(String barcode) {
+    if (!isValidProductCode(barcode)) return Stream.value(const {});
+    return _photos.doc(barcode).snapshots().map((s) => _sidesOf(s.data()));
+  }
+
+  Future<Map<String, CutoutPhoto>> getSidePhotos(String barcode) async =>
+      _sidesOf((await _photos.doc(barcode).get()).data());
+
+  /// Saves the owner's photos ([sides], front first) and the small [thumb]
+  /// for lists; no sides removes them. Owner only (see the rules).
+  Future<void> savePhotos(
+    String barcode,
+    Map<String, CutoutPhoto> sides, {
+    CutoutPhoto? thumb,
+  }) {
+    final batch = _db.batch();
+    final product = _products.doc(barcode);
+    if (sides.isEmpty || thumb == null) {
+      batch
+        ..delete(_photos.doc(barcode))
+        ..update(product, {
+          'thumb': FieldValue.delete(),
+          'thumbMask': FieldValue.delete(),
+          'photoSides': FieldValue.delete(),
+          'photoVersion': FieldValue.delete(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+    } else {
+      batch
+        ..set(_photos.doc(barcode), {
+          for (final MapEntry(key: side, value: photo) in sides.entries) ...{
+            side: Blob(photo.jpeg),
+            if (photo.mask != null) '${side}Mask': Blob(photo.mask!),
+          },
+          'updatedAt': FieldValue.serverTimestamp(),
+        })
+        ..update(product, {
+          'thumb': Blob(thumb.jpeg),
+          'thumbMask': thumb.mask == null
+              ? FieldValue.delete()
+              : Blob(thumb.mask!),
+          'photoSides': [
+            for (final side in productSides)
+              if (sides.containsKey(side)) side,
+          ],
+          'photoVersion': DateTime.now().millisecondsSinceEpoch,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+    }
     return batch.commit();
   }
 

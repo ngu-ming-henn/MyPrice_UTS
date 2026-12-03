@@ -1,16 +1,28 @@
 import '../../models/product.dart';
+import '../../models/product_photo.dart';
 import '../../services/product_service.dart';
 import '../cart_view_model.dart';
 import '../view_model.dart';
 
-/// One product: live price and stock, the quantity picked, add to cart.
+/// One product: live price and stock, the owner's photos of its sides,
+/// the quantity picked, add to cart.
 class ProductDetailViewModel extends ViewModel {
   ProductDetailViewModel(ProductService products, this._cart, this.code) {
     follow(products.watchProduct(code), (p) {
       _product = p;
       _loaded = true;
+      // Only products with photos have a photos document to read.
+      if (!_followingPhotos && (p?.photoSides.isNotEmpty ?? false)) {
+        _followingPhotos = true;
+        follow(products.watchSidePhotos(code), (photos) => sides = photos);
+      }
     });
   }
+
+  bool _followingPhotos = false;
+
+  /// The owner's photos by side, front first (empty: none).
+  Map<String, CutoutPhoto> sides = const {};
 
   final CartViewModel _cart;
   final String code;

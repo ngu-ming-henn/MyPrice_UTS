@@ -1087,4 +1087,30 @@ const malayStrings = <String, String>{
   'UTS campus, Sibu: Cerevisae': 'Kampus UTS, Sibu: Cerevisae',
   'Green atrium, UTS: Rain8029': 'Atrium hijau, UTS: Rain8029',
   'Both from Wikimedia Commons, licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).': 'Kedua-duanya dari Wikimedia Commons, lesen CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
+  // AI product photos
+  'Product photos (AI cut-out)': 'Foto produk (potongan AI)',
+  'Snap the front, then more sides if you like. The AI removes the background. With 2 or more sides, students can turn the product.': 'Ambil foto bahagian depan, kemudian bahagian lain jika mahu. AI membuang latar belakang. Dengan 2 bahagian atau lebih, pelajar boleh memusing produk.',
+  'Front': 'Depan',
+  'Right side': 'Sisi kanan',
+  'Back side': 'Belakang',
+  'Left side': 'Sisi kiri',
+  'Remove all photos': 'Buang semua foto',
+  'Remove this photo': 'Buang foto ini',
+  'The AI is getting ready (first time only, needs internet). The whole photo is used for now.': 'AI sedang bersedia (kali pertama sahaja, perlu internet). Seluruh foto digunakan buat masa ini.',
+  'The AI could not find the product, so the whole photo is used. Try a plain background.': 'AI tidak menemui produk, jadi seluruh foto digunakan. Cuba latar belakang kosong.',
+  'Background removed ✨': 'Latar belakang dibuang ✨',
+  'Add {side} photo': 'Tambah foto {side}',
+  'Change {side} photo': 'Tukar foto {side}',
+  '{name}, photos of {count} sides': '{name}, foto {count} bahagian',
+  // Home carousel and photo credits
+  'Photo: {author}, CC BY-SA {licence}': 'Foto: {author}, CC BY-SA {licence}',
+  'Slide {n} of {count}: {title}': 'Slaid {n} daripada {count}: {title}',
+  'Bring your own bag and pick Save Food to earn green points.':
+      'Bawa beg sendiri dan pilih Save Food untuk dapat mata hijau.',
+  'Nasi lemak on banana leaf: Jpatokal':
+      'Nasi lemak atas daun pisang: Jpatokal',
+  'Nasi lemak with coconut: {author}': 'Nasi lemak dengan air kelapa: {author}',
+  'Reusable shopping bag: TooHotToHandle (CC BY-SA 3.0)':
+      'Beg beli-belah guna semula: TooHotToHandle (CC BY-SA 3.0)',
+  'All from Wikimedia Commons, licence CC BY-SA 4.0 unless shown (creativecommons.org/licenses).': 'Semuanya dari Wikimedia Commons, lesen CC BY-SA 4.0 melainkan dinyatakan (creativecommons.org/licenses).',
 };

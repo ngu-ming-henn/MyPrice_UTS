@@ -1,6 +1,8 @@
 import '../../core/constants.dart';
 import '../../models/product.dart';
+import '../../models/product_photo.dart';
 import '../../services/expiry_scan_service.dart';
+import '../../services/product_photo_service.dart';
 import '../../services/product_service.dart';
 import '../view_model.dart';
 
@@ -14,7 +16,9 @@ class ProductFormViewModel extends ViewModel {
     this.newBarcode,
     this.editBarcode,
     ExpiryScanService? expiryScanner,
+    ProductPhotoService? photoService,
   }) : _expiry = expiryScanner ?? ExpiryScanService(),
+       _photos = photoService ?? ProductPhotoService(),
        // Editing: loading from the start (the page opens on a spinner).
        loading = editBarcode != null {
     if (newBarcode != null && newBarcode != 'generate') {
@@ -24,6 +28,7 @@ class ProductFormViewModel extends ViewModel {
 
   final ProductService _products;
   final ExpiryScanService _expiry;
+  final ProductPhotoService _photos;
   final String _staffId;
   final String? newBarcode;
   final String? editBarcode;
@@ -48,6 +53,50 @@ class ProductFormViewModel extends ViewModel {
 
   /// Its cost price (staff only), loaded with it.
   int? originalCostSen;
+
+  /// ✨ The owner's photos by side (front first), background removed.
+  final Map<String, CutoutPhoto> sides = {};
+
+  /// The side the AI is working on (a spinner on that slot).
+  String? cuttingSide;
+
+  bool _photosChanged = false;
+  int _photoEdits = 0;
+
+  /// The front comes first; the other sides only after it.
+  bool canSnap(String side) => side == 'front' || sides.containsKey('front');
+
+  /// Names a photo for the picture cache (a new one after every edit).
+  String photoKey(String side) =>
+      '${editBarcode ?? 'new'}/$side/${original?.photoVersion}/$_photoEdits';
+
+  /// Snaps [side] and lets the AI remove the background. Null when the
+  /// owner cancels.
+  Future<PhotoCut?> snapSide(String side, {required bool camera}) async {
+    final path = await _photos.pick(camera: camera);
+    if (path == null) return null;
+    cuttingSide = side;
+    notify();
+    try {
+      final cut = await _photos.cutOut(path);
+      sides[side] = cut.photo;
+      _photoEdits++;
+      _photosChanged = true;
+      return cut;
+    } finally {
+      cuttingSide = null;
+      notify();
+    }
+  }
+
+  /// Without the front there is nothing to turn: removing it removes all.
+  void removeSide(String side) {
+    side == 'front' ? sides.clear() : sides.remove(side);
+    _photoEdits++;
+    _photosChanged = true;
+    notify();
+  }
+
   bool loading;
 
   /// Loads the product being edited; null when it no longer exists. Called
@@ -58,6 +107,9 @@ class ProductFormViewModel extends ViewModel {
       if (p != null) {
         original = p;
         originalCostSen = await _products.getCostPrice(p.barcode);
+        if (p.photoSides.isNotEmpty) {
+          sides.addAll(await _products.getSidePhotos(p.barcode));
+        }
         category = productCategories.contains(p.category)
             ? p.category
             : 'Others';
@@ -143,12 +195,27 @@ class ProductFormViewModel extends ViewModel {
     } else {
       await _products.updateProduct(product, costPriceSen: costPriceSen);
     }
+    if (_photosChanged) {
+      final ordered = {
+        for (final side in productSides)
+          if (sides[side] case final photo?) side: photo,
+      };
+      await _products.savePhotos(
+        product.barcode,
+        ordered,
+        thumb: ordered.isEmpty
+            ? null
+            : await _photos.thumbnail(ordered.values.first),
+      );
+      _photosChanged = false;
+    }
     return product;
   });
 
   @override
   void dispose() {
     _expiry.dispose();
+    _photos.dispose();
     super.dispose();
   }
 }

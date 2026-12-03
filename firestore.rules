@@ -97,6 +97,14 @@ service cloud.firestore {
                             || request.resource.data.saveFoodPriceSen == null));
     }
 
+    // The owner's photos of each side of a product (background removed by
+    // the AI on the phone). Everyone signed in sees them; only the owner
+    // changes them.
+    match /product_photos/{barcode} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+
     // Every stock change is logged; the log is never edited (owner may).
     match /stock_movements/{id} {
       allow read, create: if isStaff();

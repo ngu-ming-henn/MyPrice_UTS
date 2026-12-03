@@ -8,8 +8,11 @@ import '../../core/theme.dart';
 import '../../core/utils/codes.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
+import '../../models/product_photo.dart';
 import '../../viewmodels/staff/product_form_view_model.dart';
 import '../../widgets/common.dart';
+import '../../widgets/cutout_image.dart';
+import '../../widgets/product_sides_viewer.dart';
 import '../common/scanner_page.dart';
 
 /// Add a product or edit one ([ProductFormViewModel]). Stock is not edited
@@ -447,6 +450,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     ),
                   ],
                   const SizedBox(height: 12),
+                  const _ProductPhotos(),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _imageUrl,
                     keyboardType: TextInputType.url,
@@ -526,6 +531,192 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// ✨ The owner's photos: the front (needed) and, if wanted, the other
+/// sides. The AI removes the background; with 2 or more sides students can
+/// turn the product on its page.
+class _ProductPhotos extends StatelessWidget {
+  const _ProductPhotos();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.auto_awesome, size: 20, color: context.brand),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.tr('Product photos (AI cut-out)'),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.tr(
+                'Snap the front, then more sides if you like. The AI removes '
+                'the background. With 2 or more sides, students can turn the '
+                'product.',
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final side in productSides)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: _PhotoSlot(side: side),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoSlot extends StatelessWidget {
+  const _PhotoSlot({required this.side});
+  final String side;
+
+  Future<void> _choose(BuildContext context) async {
+    final vm = context.read<ProductFormViewModel>();
+    final hasPhoto = vm.sides.containsKey(side);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(context.tr('Take a photo')),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(context.tr('Choose from gallery')),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: Icon(
+                  Icons.delete_outline,
+                  color: context.colors.error,
+                ),
+                title: Text(
+                  context.tr(
+                    side == 'front' ? 'Remove all photos' : 'Remove this photo',
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    if (choice == 'remove') {
+      vm.removeSide(side);
+      return;
+    }
+    try {
+      final cut = await vm.snapSide(side, camera: choice == 'camera');
+      if (cut == null || !context.mounted) return;
+      showSnack(
+        context,
+        context.tr(
+          !cut.aiReady
+              ? 'The AI is getting ready (first time only, needs internet). The whole photo is used for now.'
+              : !cut.foundProduct
+              ? 'The AI could not find the product, so the whole photo is used. Try a plain background.'
+              : 'Background removed ✨',
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<ProductFormViewModel>();
+    final photo = vm.sides[side];
+    final busy = vm.cuttingSide == side;
+    final enabled = vm.canSnap(side) && vm.cuttingSide == null;
+    final label = productSideLabel(context, side);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: context.tr(
+        photo == null ? 'Add {side} photo' : 'Change {side} photo',
+        {'side': label},
+      ),
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: enabled ? () => _choose(context) : null,
+        child: Opacity(
+          opacity: enabled || photo != null ? 1 : 0.45,
+          child: Column(
+            children: [
+              AspectRatio(
+                aspectRatio: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: context.colors.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: photo == null
+                          ? context.colors.outlineVariant
+                          : context.brand,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: busy
+                      ? const Center(child: CircularProgressIndicator())
+                      : photo == null
+                      ? Icon(Icons.add_a_photo_outlined, color: context.brand)
+                      : Image(
+                          image: CutoutImage(
+                            photo,
+                            cacheKey: vm.photoKey(side),
+                          ),
+                          fit: BoxFit.contain,
+                        ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                side == 'front' ? '$label *' : label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -22,8 +22,8 @@ android {
 
     defaultConfig {
         applicationId = "com.ssc.smartshop"
-        // Firebase Auth needs 23+, ML Kit and mobile_scanner need 21+.
-        minSdk = maxOf(flutter.minSdkVersion, 23)
+        // Firebase Auth needs 23+, the ML Kit photo cut-out 24+ (Android 7).
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

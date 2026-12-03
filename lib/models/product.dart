@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/constants.dart';
 import '../core/utils/firestore_helpers.dart';
 import '../core/utils/format.dart';
+import 'product_photo.dart';
 
 enum StockStatus { inStock, low, out }
 
@@ -22,6 +23,9 @@ class Product {
     this.description,
     this.ingredients,
     this.tags = const [],
+    this.thumb,
+    this.photoSides = const [],
+    this.photoVersion = 0,
     this.isActive = true,
     this.updatedAt,
   });
@@ -39,6 +43,16 @@ class Product {
   final String? description; // "About this product" on the product page
   final String? ingredients; // as printed on the pack; read by the AI planner
   final List<String> tags; // words students might type, e.g. "energy"
+
+  /// The owner's own photo, small, for lists (the sides in full are in
+  /// `product_photos/{barcode}`). Null: the image link or the emoji.
+  final CutoutPhoto? thumb;
+
+  /// Which sides were photographed, e.g. ['front', 'right'].
+  final List<String> photoSides;
+
+  /// Changes when the photos change, so phones load the new ones.
+  final int photoVersion;
   final bool isActive;
   final DateTime? updatedAt;
 
@@ -108,6 +122,17 @@ class Product {
           ? null
           : ingredients,
       tags: parseTags(((d['tags'] as List?) ?? const []).join(',')),
+      thumb: d['thumb'] is Blob
+          ? CutoutPhoto(
+              (d['thumb'] as Blob).bytes,
+              (d['thumbMask'] as Blob?)?.bytes,
+            )
+          : null,
+      photoSides: [
+        for (final side in (d['photoSides'] as List?) ?? const [])
+          if (side is String) side,
+      ],
+      photoVersion: readInt(d['photoVersion']),
       isActive: d['isActive'] as bool? ?? true,
       updatedAt: readDate(d['updatedAt']),
     );

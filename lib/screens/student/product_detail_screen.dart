@@ -7,10 +7,13 @@ import '../../core/theme.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
 import '../../models/product.dart';
+import '../../models/product_photo.dart';
 import '../../viewmodels/cart_view_model.dart';
 import '../../viewmodels/student/product_detail_view_model.dart';
 import '../../widgets/cart_button.dart';
 import '../../widgets/common.dart';
+import '../../widgets/cutout_image.dart';
+import '../../widgets/product_sides_viewer.dart';
 import '../../widgets/product_widgets.dart';
 
 /// One product with its 3D picture, price, stock and Add to cart
@@ -79,6 +82,20 @@ class ProductDetailScreen extends StatelessWidget {
       (c) => c.qtyOf(product.barcode),
     );
     final canAdd = product.stock - inCart;
+    final sides = <(String, ProductPicture)>[
+      for (final side in productSides)
+        if (vm.sides[side] case final photo?)
+          (
+            side,
+            (
+              image: CutoutImage(
+                photo,
+                cacheKey: '${product.barcode}/$side/${product.photoVersion}',
+              ),
+              key: '${product.barcode}/$side/${product.photoVersion}',
+            ),
+          ),
+    ];
     final qty = vm.qty.clamp(1, canAdd < 1 ? 1 : canAdd);
 
     return ListView(
@@ -88,12 +105,18 @@ class ProductDetailScreen extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Product360(
-                product: product,
-                size: 180,
-                radius: 24,
-                interactive: true,
-              ),
+              // The owner photographed 2+ sides: turn through the real
+              // photos; 1 photo: the 3D picture of the sharp front.
+              if (sides.length >= 2)
+                ProductSidesViewer(product: product, sides: sides, size: 180)
+              else
+                Product360(
+                  product: product,
+                  size: 180,
+                  radius: 24,
+                  interactive: true,
+                  picture: sides.isEmpty ? null : sides.first.$2,
+                ),
               Positioned(
                 right: -6,
                 top: -6,

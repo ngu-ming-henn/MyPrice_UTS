@@ -11,7 +11,24 @@ import '../l10n/strings.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 import 'common.dart';
+import 'cutout_image.dart';
 import 'motion.dart';
+
+/// A product picture to show and its cache name.
+typedef ProductPicture = ({ImageProvider image, String key});
+
+/// The owner's own photo (small, background removed), else the image
+/// link; null: the emoji tile.
+ProductPicture? productPicture(Product p) {
+  if (p.thumb case final thumb?) {
+    final key = '${p.barcode}/thumb/${p.photoVersion}';
+    return (image: CutoutImage(thumb, cacheKey: key), key: key);
+  }
+  if (p.imageUrl case final url?) {
+    return (image: CachedNetworkImageProvider(url), key: url);
+  }
+  return null;
+}
 
 IconData categoryIcon(String category) => switch (category) {
   'Food' => Icons.rice_bowl,
@@ -109,11 +126,15 @@ class ProductImage extends StatelessWidget {
     required this.product,
     this.size = 56,
     this.radius = 12,
+    this.picture,
   });
 
   final Product product;
   final double size;
   final double radius;
+
+  /// A sharper picture than the list one (the product page's front photo).
+  final ProductPicture? picture;
 
   @override
   Widget build(BuildContext context) {
@@ -137,19 +158,21 @@ class ProductImage extends StatelessWidget {
     // Always shown next to the product's name, so screen readers (TalkBack)
     // skip it: the name is read once and the emoji ("cup with straw") not
     // at all. The big picture on the product page is labelled (Product360).
+    final shown = picture ?? productPicture(product);
     return ExcludeSemantics(
-      child: product.imageUrl == null
+      child: shown == null
           ? placeholder
           : ClipRRect(
               borderRadius: BorderRadius.circular(radius),
-              child: CachedNetworkImage(
-                imageUrl: product.imageUrl!,
+              child: Image(
+                image: shown.image,
                 width: size,
                 height: size,
-                // Whole product visible; transparent PNGs look best.
+                // Whole product visible; cut-out photos look best.
                 fit: BoxFit.contain,
-                placeholder: (_, _) => placeholder,
-                errorWidget: (_, _, _) => placeholder,
+                frameBuilder: (_, child, frame, sync) =>
+                    sync || frame != null ? child : placeholder,
+                errorBuilder: (_, _, _) => placeholder,
               ),
             ),
     );
@@ -177,10 +200,10 @@ final _packSides = <String, _PackSide>{};
 /// Reads a product photo once (cached): the colour along its left and
 /// right edges, a little darker, is what the side of the pack would look
 /// like. Null if the photo cannot be read.
-Future<_PackSide?> _photoPackSide(String url) async {
-  if (_packSides[url] case final side?) return side;
-  final stream = CachedNetworkImageProvider(url)
-      .resolve(ImageConfiguration.empty);
+Future<_PackSide?> _photoPackSide(ProductPicture picture) async {
+  final key = picture.key;
+  if (_packSides[key] case final side?) return side;
+  final stream = picture.image.resolve(ImageConfiguration.empty);
   final loaded = Completer<ImageInfo?>();
   late final ImageStreamListener listener;
   listener = ImageStreamListener(
@@ -238,7 +261,7 @@ Future<_PackSide?> _photoPackSide(String url) async {
     // The photo is shown with BoxFit.contain in a square.
     final m = math.max(w, h).toDouble();
     final dx = (m - w) / 2, dy = (m - h) / 2;
-    return _packSides[url] = (
+    return _packSides[key] = (
       color: Color.lerp(edge, Colors.black, 0.25)!,
       bounds: Rect.fromLTRB(
         (dx + minX) / m,
@@ -271,6 +294,7 @@ class Product360 extends StatefulWidget {
     this.interactive = false,
     this.secondsPerTurn = 8,
     this.thickness = 0.16,
+    this.picture,
   });
 
   final Product product;
@@ -281,6 +305,9 @@ class Product360 extends StatefulWidget {
 
   /// Depth of the pack as a fraction of [size].
   final double thickness;
+
+  /// A sharper picture than the list one (the owner's front photo).
+  final ProductPicture? picture;
 
   @override
   State<Product360> createState() => _Product360State();
@@ -305,20 +332,24 @@ class _Product360State extends State<Product360>
     _loadPhotoSide();
   }
 
+  ProductPicture? get _picture =>
+      widget.picture ?? productPicture(widget.product);
+
   @override
   void didUpdateWidget(Product360 oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.product.imageUrl != widget.product.imageUrl) {
+    final old = oldWidget.picture ?? productPicture(oldWidget.product);
+    if (old?.key != _picture?.key) {
       _photoSide = null;
       _loadPhotoSide();
     }
   }
 
   Future<void> _loadPhotoSide() async {
-    final url = widget.product.imageUrl;
-    if (url == null) return;
-    final side = await _photoPackSide(url);
-    if (mounted && url == widget.product.imageUrl) {
+    final picture = _picture;
+    if (picture == null) return;
+    final side = await _photoPackSide(picture);
+    if (mounted && picture.key == _picture?.key) {
       setState(() => _photoSide = side);
     }
   }
@@ -332,7 +363,7 @@ class _Product360State extends State<Product360>
 
   /// Side colour and outline: from the photo, or the emoji tile's.
   _PackSide? _packSide(BuildContext context) {
-    if (widget.product.imageUrl != null) return _photoSide;
+    if (_picture != null) return _photoSide;
     return (
       color: Color.lerp(
         _tileColors(context, widget.product).first,
@@ -353,20 +384,21 @@ class _Product360State extends State<Product360>
       height: size,
       decoration: BoxDecoration(color: color, borderRadius: radius),
     );
-    final url = widget.product.imageUrl;
-    if (url == null) return tile;
+    final picture = _picture;
+    if (picture == null) return tile;
     return ClipRRect(
       borderRadius: radius,
-      child: CachedNetworkImage(
-        imageUrl: url,
+      child: Image(
+        image: picture.image,
         width: size,
         height: size,
         fit: BoxFit.contain,
         // Paints the colour only where the picture is (its outline).
         color: color ?? Colors.black.withValues(alpha: 0.3),
         colorBlendMode: BlendMode.srcIn,
-        placeholder: (_, _) => tile,
-        errorWidget: (_, _, _) => tile,
+        frameBuilder: (_, child, frame, sync) =>
+            sync || frame != null ? child : tile,
+        errorBuilder: (_, _, _) => tile,
       ),
     );
   }
@@ -382,6 +414,7 @@ class _Product360State extends State<Product360>
       product: widget.product,
       size: size,
       radius: widget.radius,
+      picture: _picture,
     );
     final layer = _layer(packSide?.color);
 

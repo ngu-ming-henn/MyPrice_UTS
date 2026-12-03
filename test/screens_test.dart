@@ -2,16 +2,19 @@ import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartshop/core/constants.dart';
 import 'package:smartshop/core/theme.dart';
+import 'package:smartshop/core/utils/photo_cut.dart';
 import 'package:smartshop/core/utils/format.dart';
 import 'package:smartshop/l10n/strings.dart';
 import 'package:smartshop/models/app_user.dart';
 import 'package:smartshop/models/money.dart';
 import 'package:smartshop/models/order.dart';
 import 'package:smartshop/models/product.dart';
+import 'package:smartshop/models/product_photo.dart';
 import 'package:smartshop/models/stock_movement.dart';
 import 'package:smartshop/screens/common/receipt_screen.dart';
 import 'package:smartshop/screens/staff/alerts_screen.dart';
@@ -177,6 +180,44 @@ class FakeProducts implements ProductService {
   Future<Product?> findByBarcode(String code) async => maggi;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// A pack photo the way the app saves it (see photo_cut.dart).
+CutoutPhoto packPhoto(int red) {
+  final picture = img.Image(width: 90, height: 120, numChannels: 4);
+  for (final p in picture) {
+    final inside = p.x >= 15 && p.x < 75 && p.y >= 10 && p.y < 110;
+    p
+      ..r = inside ? red : 0
+      ..g = inside ? 60 : 0
+      ..b = inside ? 40 : 0
+      ..a = inside ? 255 : 0;
+  }
+  return cutOutPhoto(img.encodePng(picture)).photo;
+}
+
+/// Maggi photographed by the owner from the front and the right side.
+class PhotoProducts extends FakeProducts {
+  final front = packPhoto(200);
+
+  @override
+  Stream<Product?> watchProduct(String barcode) => Stream.value(
+    Product(
+      barcode: maggi.barcode,
+      name: maggi.name,
+      category: maggi.category,
+      priceSen: maggi.priceSen,
+      stock: maggi.stock,
+      lowStockThreshold: maggi.lowStockThreshold,
+      description: maggi.description,
+      thumb: thumbnailOf(front),
+      photoSides: const ['front', 'right'],
+      photoVersion: 1,
+    ),
+  );
+  @override
+  Stream<Map<String, CutoutPhoto>> watchSidePhotos(String barcode) =>
+      Stream.value({'front': front, 'right': packPhoto(120)});
 }
 
 class FakeOrders implements OrderService {
@@ -376,6 +417,17 @@ void main() {
         t,
         assistant,
         const AssistantScreen(initialQuestion: 'Where is my order?'),
+      );
+    });
+    testWidgets("Product page with the owner's photos", (t) async {
+      await open(
+        t,
+        (c) => ProductDetailViewModel(
+          PhotoProducts(),
+          c.read<CartViewModel>(),
+          maggi.barcode,
+        ),
+        const ProductDetailScreen(),
       );
     });
     testWidgets('Product page', (t) async {

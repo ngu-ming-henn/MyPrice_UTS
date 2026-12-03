@@ -112,8 +112,10 @@ class SettingsScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       '• ${context.tr('UTS campus, Sibu: Cerevisae')}\n'
-                      '• ${context.tr('Green atrium, UTS: Rain8029')}\n'
-                      '${context.tr('Both from Wikimedia Commons, licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).')}',
+                      '• ${context.tr('Nasi lemak on banana leaf: Jpatokal')}\n'
+                      '• ${context.tr('Nasi lemak with coconut: {author}', {'author': 'مانفی'})}\n'
+                      '• ${context.tr('Reusable shopping bag: TooHotToHandle (CC BY-SA 3.0)')}\n'
+                      '${context.tr('All from Wikimedia Commons, licence CC BY-SA 4.0 unless shown (creativecommons.org/licenses).')}',
                       style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
                     ),
                   ],

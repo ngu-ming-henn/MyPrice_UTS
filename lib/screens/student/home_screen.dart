@@ -15,6 +15,7 @@ import '../../widgets/ai_widgets.dart';
 import '../../widgets/cart_button.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deal_widgets.dart';
+import '../../widgets/feature_carousel.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
 import '../../widgets/user_avatar.dart';
@@ -92,7 +93,9 @@ class StudentHomeScreen extends StatelessWidget {
                   )
                 else
                   _ProductCarousel(products: popular.take(10).toList()),
-                _AiTipCard(dayPart: vm.dayPart, question: ask),
+                // AI tip, AI Budget Planner and green shopping: one
+                // rectangle, swipe (or wait) to see the next.
+                _FeatureCarousel(dayPart: vm.dayPart, question: ask),
                 CategoriesAndDeal(featured: vm.featured),
                 if (deals.isNotEmpty) ...[
                   SectionHeader(
@@ -102,11 +105,6 @@ class StudentHomeScreen extends StatelessWidget {
                   ),
                   _ProductCarousel(products: deals),
                 ],
-                const _GreenCampusCard(),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: _BudgetPlannerCard(),
-                ),
               ];
 
               return ListView(
@@ -368,16 +366,17 @@ class _CampusBanner extends StatelessWidget {
   }
 }
 
-/// A tip from the AI for this time of day; tap to ask it.
-class _AiTipCard extends StatelessWidget {
-  const _AiTipCard({required this.dayPart, required this.question});
+/// The AI tip for this time of day, the AI Budget Planner and green
+/// shopping, in one rectangle: swipe, or wait. Each has a related photo
+/// (Wikimedia Commons, CC BY-SA, credited on the slide and in About).
+class _FeatureCarousel extends StatelessWidget {
+  const _FeatureCarousel({required this.dayPart, required this.question});
   final DayPart dayPart;
   final String question;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final (title, body) = switch (dayPart) {
+    final (tipTitle, tipBody) = switch (dayPart) {
       DayPart.morning => (
         'Morning class soon? ☀️',
         'Ask the AI for breakfast under RM5, ready when you arrive.',
@@ -391,119 +390,62 @@ class _AiTipCard extends StatelessWidget {
         'Ask the AI for a drink and a snack under RM5.',
       ),
     };
+    String photo(String author, [String licence = '4.0']) => context.tr(
+      'Photo: {author}, CC BY-SA {licence}',
+      {'author': author, 'licence': licence},
+    );
+    Widget badge(IconData icon) => Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: 0.22),
+      ),
+      child: Icon(icon, color: Colors.white, size: 22),
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Pressable(
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
+      padding: const EdgeInsets.only(top: 12),
+      child: FeatureCarousel(
+        slides: [
+          // A meal the AI could suggest.
+          FeatureSlide(
+            image: 'assets/images/slide_meal.jpg',
+            tint: AppColors.primary,
+            leading: const SizedBox(
+              height: 40,
+              child: FittedBox(child: AiOrb(size: 40)),
+            ),
+            title: context.tr(tipTitle),
+            body: context.tr(tipBody),
+            credit: photo('Jpatokal'),
             onTap: () => context.push(
               '/assistant?q=${Uri.encodeQueryComponent(question)}',
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
-              child: Row(
-                children: [
-                  const AiOrb(size: 44),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.tr(title),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          context.tr(body),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: context.brand),
-                ],
-              ),
-            ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Green campus, green shopping: points for no plastic bag and Save Food.
-/// Photo: Rain8029, CC BY-SA 4.0, via Wikimedia Commons.
-class _GreenCampusCard extends StatelessWidget {
-  const _GreenCampusCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Pressable(
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
+          // A meal + drink combo, what the planner suggests.
+          FeatureSlide(
+            image: 'assets/images/slide_combo.jpg',
+            tint: const Color(0xFF283593),
+            leading: badge(Icons.auto_awesome),
+            title: '✨ ${context.tr('AI Budget Planner')}',
+            body: context.tr(
+              'What can RM10 buy? Get 3 combos for your budget.',
+            ),
+            credit: photo('مانفی'),
+            onTap: () => context.push('/planner'),
+          ),
+          // Your own bag instead of plastic: green points.
+          FeatureSlide(
+            image: 'assets/images/slide_bag.jpg',
+            tint: AppColors.eco,
+            leading: badge(Icons.eco),
+            title: context.tr('Green campus, green shopping 🌱'),
+            body: context.tr(
+              'Bring your own bag and pick Save Food to earn green points.',
+            ),
+            credit: photo('TooHotToHandle', '3.0'),
             onTap: () => context.push('/points'),
-            // As tall as the text; the photo fills that height.
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(
-                    width: 110,
-                    child: ExcludeSemantics(
-                      child: Image(
-                        image: AssetImage('assets/images/uts_green.jpg'),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('Green campus, green shopping 🌱'),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: context.eco,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            context.tr(
-                              'Skip the plastic bag and pick Save Food to earn '
-                              'green points.',
-                            ),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            context.tr('Photo: {author}, CC BY-SA 4.0', {
-                              'author': 'Rain8029',
-                            }),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -615,58 +557,4 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
     child: widget.child,
   );
-}
-
-/// Typing instead of speaking: the AI Budget Planner with a budget box.
-class _BudgetPlannerCard extends StatelessWidget {
-  const _BudgetPlannerCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => context.push('/planner'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.brandGradient,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.auto_awesome, color: Colors.white),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '✨ ${context.tr('AI Budget Planner')}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.tr(
-                          'What can RM10 buy? Get 3 combos for your budget.',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
