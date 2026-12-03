@@ -41,6 +41,8 @@ class AuthViewModel extends ChangeNotifier {
   AppUser? get user => _user;
   User? get firebaseUser => _firebaseUser;
   bool get isStaff => _user?.isStaff ?? false;
+  bool get isOwner => _user?.isOwner ?? false;
+  bool get isCrew => _user?.isCrew ?? false;
 
   void _onAuthChanged(User? firebaseUser) {
     _profileSub?.cancel();

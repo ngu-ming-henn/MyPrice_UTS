@@ -33,7 +33,7 @@ class NotificationWatcher {
     stop();
     _watchingKey = key;
     unawaited(_notifications.requestPermission());
-    if (user.isStaff) {
+    if (user.isOwner) {
       _watchStock();
       _remindToCloseShop();
     } else {

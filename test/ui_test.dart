@@ -48,16 +48,39 @@ class _NoProducts implements ProductService {
       throw UnimplementedError('${invocation.memberName}');
 }
 
+/// A small shop for the planner to choose from.
+class _ShopProducts implements ProductService {
+  @override
+  Future<List<Product>> getActiveProducts() async => [
+    item('Curry Puff', 'Food', 150),
+    item('Roti Kaya', 'Food', 180),
+    item('Milo Ais', 'Drinks', 300),
+    item('Mineral Water', 'Drinks', 150),
+  ];
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+/// The planner without Firebase (no history, words are not saved).
+class _LocalPlanner extends BudgetPlannerService {
+  @override
+  Future<Map<String, int>> myPurchaseCounts(String uid) async => const {};
+  @override
+  Future<void> recordUnmatchedWords(List<String> words) async {}
+}
+
 /// The Budget Planner View with its ViewModel, as the router builds it.
-Widget planner() => ChangeNotifierProvider(
-  create: (c) => BudgetPlannerViewModel(
-    BudgetPlannerService(),
-    _NoProducts(),
-    c.read<CartViewModel>(),
-    'student-1',
-  ),
-  child: const BudgetPlannerScreen(),
-);
+Widget planner({ProductService? products, BudgetPlannerService? service}) =>
+    ChangeNotifierProvider(
+      create: (c) => BudgetPlannerViewModel(
+        service ?? BudgetPlannerService(),
+        products ?? _NoProducts(),
+        c.read<CartViewModel>(),
+        'student-1',
+      ),
+      child: const BudgetPlannerScreen(),
+    );
 
 void main() {
   group('home: 3 categories + hot deal advert', () {
@@ -138,6 +161,35 @@ void main() {
       expect(chip('Food').selected, isFalse);
       expect(chip('Drinks').selected, isTrue);
       expect(chip('Stationery').selected, isFalse);
+    });
+
+    testWidgets('shows what the AI understood', (tester) async {
+      // A tall phone, so the combos are on screen too.
+      tester.view.physicalSize = const Size(1080, 6000);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app(planner(products: _ShopProducts(), service: _LocalPlanner())),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.enterText(
+        find.byType(TextField).last,
+        'kurang manis, no spicyy, keto, under RM2',
+      );
+      await tester.tap(find.text('Suggest for me'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('AI understood'), findsOneWidget);
+      expect(find.textContaining('Leaves out: manis, spicy'), findsOneWidget);
+      expect(find.textContaining('Up to RM 2.00 per item'), findsOneWidget);
+      expect(find.textContaining('Read "spicyy" as "spicy"'), findsOneWidget);
+      expect(find.textContaining('No product matched: keto'), findsOneWidget);
+      // Curry puff (spicy), roti kaya (sweet), Milo (over RM2) are out.
+      expect(find.textContaining('Mineral Water'), findsWidgets);
+      expect(find.textContaining('Curry Puff'), findsNothing);
+      expect(find.textContaining('Roti Kaya'), findsNothing);
+      expect(find.textContaining('Milo Ais'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('shows Malay text', (tester) async {

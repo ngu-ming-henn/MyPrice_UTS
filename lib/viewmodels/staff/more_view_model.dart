@@ -16,7 +16,8 @@ class MoreViewModel extends ViewModel {
   int get sampleProductCount => buildSampleProducts(DateTime.now()).length;
 
   /// Adds the sample products that are missing and fills in missing
-  /// descriptions and cost prices. Existing stock and prices are kept.
+  /// descriptions, ingredients, tags and cost prices. Existing stock and
+  /// prices are kept.
   Future<({int added, int described, int costed})> loadSampleProducts() =>
       run(() => _products.seedSampleProducts(_staffId));
 

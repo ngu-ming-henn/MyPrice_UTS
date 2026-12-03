@@ -160,12 +160,13 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _suggest(),
             decoration: InputDecoration(
-              hintText: context.tr('e.g. chocolate, milo, no spicy'),
+              hintText: context.tr('e.g. kurang manis, no peanuts, under RM3'),
               prefixIcon: const Icon(Icons.favorite_border),
               helperText: context.tr(
-                'Things you like go first. Write "no ..." to leave things out.',
+                'Things you like go first. "no ..." also checks the '
+                'ingredients. Allergy? Always check the pack.',
               ),
-              helperMaxLines: 2,
+              helperMaxLines: 3,
             ),
           ),
           const SizedBox(height: 20),
@@ -186,6 +187,15 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (combos != null &&
+              (!vm.usedWishes.isEmpty || vm.unmatched.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: _Understood(
+                wishes: vm.usedWishes,
+                unmatched: vm.unmatched,
+              ),
+            ),
           if (combos != null && combos.isEmpty)
             EmptyState(
               icon: Icons.savings_outlined,
@@ -209,6 +219,56 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
                 ),
               ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the AI read from the wishes, so the student can check it:
+/// likes, "no ..." words, the price limit, typos and unknown words.
+class _Understood extends StatelessWidget {
+  const _Understood({required this.wishes, required this.unmatched});
+
+  final Wishes wishes;
+  final List<String> unmatched;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lines = [
+      if (wishes.prefer.isNotEmpty)
+        '❤️ ${context.tr('Likes: {words}', {'words': wishes.prefer.join(', ')})}',
+      if (wishes.avoid.isNotEmpty)
+        '🚫 ${context.tr('Leaves out: {words}', {'words': wishes.avoid.join(', ')})}',
+      if (wishes.maxItemPriceSen != null)
+        '💰 ${context.tr('Up to {price} per item', {'price': formatRM(wishes.maxItemPriceSen!)})}',
+      if (wishes.cheap) '💰 ${context.tr('Cheaper items first')}',
+      for (final MapEntry(key: typed, value: word) in wishes.fixed.entries)
+        '✏️ ${context.tr('Read "{typed}" as "{word}"', {'typed': typed, 'word': word})}',
+      if (unmatched.isNotEmpty)
+        '❓ ${context.tr('No product matched: {words}. Staff will see it.', {'words': unmatched.join(', ')})}',
+    ];
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '✨ ${context.tr('AI understood')}',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final line in lines)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(line, style: theme.textTheme.bodyMedium),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -38,7 +38,7 @@ class ProfileScreen extends StatelessWidget {
     if (user == null) return const Scaffold(body: LoadingView());
 
     final sections = <Widget>[
-      if (!user.isStaff) _MemberQrCard(user: user),
+      if (!user.isOwner) _MemberQrCard(user: user),
       _Section(
         title: context.tr('Account'),
         children: [
@@ -54,7 +54,7 @@ class ProfileScreen extends StatelessWidget {
             subtitle: context.tr('Keep your account safe'),
             onTap: () => context.push('/account/password'),
           ),
-          if (!user.isStaff)
+          if (!user.isOwner)
             _Tile(
               icon: Icons.eco_outlined,
               iconColor: context.eco,
@@ -237,14 +237,24 @@ class _Header extends StatelessWidget {
               if (user.studentId.isNotEmpty)
                 _HeaderChip(icon: Icons.badge_outlined, label: user.studentId),
               _HeaderChip(
-                icon: user.isStaff ? Icons.storefront : Icons.school_outlined,
-                label: context.tr(user.isStaff ? 'Koperasi staff' : 'Student'),
+                icon: user.isOwner
+                    ? Icons.storefront
+                    : user.isCrew
+                    ? Icons.badge_outlined
+                    : Icons.school_outlined,
+                label: context.tr(
+                  user.isOwner
+                      ? 'Koperasi staff'
+                      : user.isCrew
+                      ? 'Crew (part-time)'
+                      : 'Student',
+                ),
               ),
               if (user.phone.isNotEmpty)
                 _HeaderChip(icon: Icons.phone_outlined, label: user.phone),
             ],
           ),
-          if (!user.isStaff) ...[
+          if (!user.isOwner) ...[
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),

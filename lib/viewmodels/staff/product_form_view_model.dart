@@ -109,6 +109,8 @@ class ProductFormViewModel extends ViewModel {
     required String code,
     required String name,
     required String description,
+    required String ingredients,
+    required String tags,
     required int priceSen,
     required int? costPriceSen,
     required int? saveFoodPriceSen,
@@ -127,6 +129,8 @@ class ProductFormViewModel extends ViewModel {
       expiryDate: expiryDate,
       imageUrl: imageUrl.trim().isEmpty ? null : imageUrl.trim(),
       description: description.trim().isEmpty ? null : description.trim(),
+      ingredients: ingredients.trim().isEmpty ? null : ingredients.trim(),
+      tags: parseTags(tags),
       isActive: isActive,
     );
     if (isNew) {

@@ -28,6 +28,7 @@ import 'package:smartshop/screens/staff/reports_screen.dart';
 import 'package:smartshop/screens/staff/restock_screen.dart';
 import 'package:smartshop/screens/staff/staff_accounts_screen.dart';
 import 'package:smartshop/screens/staff/stock_screen.dart';
+import 'package:smartshop/screens/staff/teach_ai_screen.dart';
 import 'package:smartshop/screens/student/cart_screen.dart';
 import 'package:smartshop/screens/student/green_points_screen.dart';
 import 'package:smartshop/screens/student/home_screen.dart';
@@ -36,6 +37,7 @@ import 'package:smartshop/screens/student/order_detail_screen.dart';
 import 'package:smartshop/screens/student/product_detail_screen.dart';
 import 'package:smartshop/screens/student/product_list_screen.dart';
 import 'package:smartshop/services/auth_service.dart';
+import 'package:smartshop/services/budget_planner_service.dart';
 import 'package:smartshop/services/expiry_scan_service.dart';
 import 'package:smartshop/services/money_service.dart';
 import 'package:smartshop/services/order_service.dart';
@@ -59,6 +61,7 @@ import 'package:smartshop/viewmodels/staff/reports_view_model.dart';
 import 'package:smartshop/viewmodels/staff/restock_view_model.dart';
 import 'package:smartshop/viewmodels/staff/staff_accounts_view_model.dart';
 import 'package:smartshop/viewmodels/staff/stock_view_model.dart';
+import 'package:smartshop/viewmodels/staff/teach_ai_view_model.dart';
 import 'package:smartshop/viewmodels/student/checkout_view_model.dart';
 import 'package:smartshop/viewmodels/student/green_points_view_model.dart';
 import 'package:smartshop/viewmodels/student/home_view_model.dart';
@@ -218,13 +221,48 @@ class FakeMoney implements MoneyService {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+/// The owner's money data: crew screens must never ask for it.
+class NoMoney implements MoneyService {
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw StateError('Crew asked for owner data: ${i.memberName}');
+}
+
 class FakeAuth implements AuthService {
   @override
   Stream<User?> authStateChanges() => const Stream.empty();
   @override
-  Stream<List<AppUser>> watchStaff() => Stream.value(const []);
+  Stream<List<AppUser>> watchTeam() => Stream.value(const [
+    AppUser(
+      uid: 'staff-1',
+      name: 'Aminah',
+      email: 'aminah@uts.edu.my',
+      studentId: '',
+      role: UserRoles.staff,
+      greenPoints: 0,
+    ),
+    AppUser(
+      uid: 'crew-1',
+      name: 'Ali',
+      email: 'ali@uts.edu.my',
+      studentId: 'BCS2301',
+      role: UserRoles.crew,
+      greenPoints: 10,
+    ),
+  ]);
   @override
-  Stream<List<String>> watchStaffInvites() => Stream.value(['new@uts.edu.my']);
+  Stream<List<TeamInvite>> watchInvites() =>
+      Stream.value(const [(email: 'new@uts.edu.my', role: UserRoles.crew)]);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class FakePlanner implements BudgetPlannerService {
+  @override
+  Stream<List<WishWord>> watchUnmatchedWords() => Stream.value([
+    WishWord('keto', 5, DateTime.now()),
+    const WishWord('coke', 2, null),
+  ]);
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -342,6 +380,19 @@ void main() {
   });
 
   group('staff screens open with their ViewModel', () {
+    testWidgets('Dashboard for crew: no owner data', (t) async {
+      await open(
+        t,
+        (_) => DashboardViewModel(
+          products,
+          orders,
+          NoMoney(),
+          'crew-1',
+          isOwner: false,
+        ),
+        const DashboardScreen(),
+      );
+    });
     testWidgets('Dashboard', (t) async {
       await open(
         t,
@@ -439,7 +490,7 @@ void main() {
         const CampusCalendarScreen(),
       );
     });
-    testWidgets('Reports, More, Staff accounts', (t) async {
+    testWidgets('Reports, More, Staff accounts, Teach the AI', (t) async {
       await open(
         t,
         (_) => ReportsViewModel(orders, stock),
@@ -454,6 +505,11 @@ void main() {
         t,
         (_) => StaffAccountsViewModel(FakeAuth(), 'staff-1'),
         const StaffAccountsScreen(),
+      );
+      await open(
+        t,
+        (_) => TeachAiViewModel(FakePlanner()),
+        const TeachAiScreen(),
       );
     });
   });

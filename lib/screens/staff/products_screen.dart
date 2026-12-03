@@ -4,13 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/strings.dart';
 import '../../models/product.dart';
+import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/staff/products_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/product_widgets.dart';
 import '../common/scanner_page.dart';
 
 /// Products: add / edit / disable; scan a barcode to fill in
-/// ([ProductsViewModel]).
+/// ([ProductsViewModel]). Crew only look up products and print QR labels.
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
 
@@ -87,13 +88,16 @@ class _ProductsScreenState extends State<ProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ProductsViewModel>();
+    final isOwner = context.select<AuthViewModel, bool>((a) => a.isOwner);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Products'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('Add product')),
-      ),
+      floatingActionButton: isOwner
+          ? FloatingActionButton.extended(
+              onPressed: _add,
+              icon: const Icon(Icons.add),
+              label: Text(context.tr('Add product')),
+            )
+          : null,
       body: Column(
         children: [
           Padding(
@@ -153,18 +157,26 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, i) {
                     final p = items[i];
+                    final code = Uri.encodeComponent(p.barcode);
+                    if (!isOwner) {
+                      return ProductTile(
+                        product: p,
+                        onTap: () => context.push('/staff/label/$code'),
+                        trailing: IconButton(
+                          tooltip: context.tr('QR label'),
+                          icon: const Icon(Icons.qr_code_2),
+                          onPressed: () => context.push('/staff/label/$code'),
+                        ),
+                      );
+                    }
                     return ProductTile(
                       product: p,
-                      onTap: () => context.push(
-                        '/staff/product/${Uri.encodeComponent(p.barcode)}',
-                      ),
+                      onTap: () => context.push('/staff/product/$code'),
                       trailing: PopupMenuButton<String>(
                         tooltip: context.tr('More'),
                         onSelected: (v) {
                           if (v == 'label') {
-                            context.push(
-                              '/staff/label/${Uri.encodeComponent(p.barcode)}',
-                            );
+                            context.push('/staff/label/$code');
                           } else if (v == 'toggle') {
                             _toggleActive(p);
                           }

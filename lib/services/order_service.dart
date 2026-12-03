@@ -178,6 +178,11 @@ class OrderService {
       if (!snap.exists) throw const AppException('Order not found.');
       final order = Order.fromDoc(snap);
       if (!order.isReady) throw AppException(notReadyMessage(order));
+      if (order.userId == staffId) {
+        throw const AppException(
+          'This is your own order. Ask another staff member to hand it over.',
+        );
+      }
       tx.update(orderRef, {
         'status': OrderStatus.collected,
         'paymentMethod': paymentMethod,
@@ -299,6 +304,11 @@ class OrderService {
     AppUser? member,
   }) async {
     if (requested.isEmpty) throw const AppException('No items scanned.');
+    if (member != null && member.uid == staffId) {
+      throw const AppException(
+        'This is your own member QR. Ask another staff member to serve you.',
+      );
+    }
     final orderRef = _orders.doc();
     await _db.runTransaction((tx) async {
       final products = await _readProducts(tx, requested);

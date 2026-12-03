@@ -113,6 +113,12 @@ const shortCodePrefix = 'SK-';
 class UserRoles {
   UserRoles._();
   static const student = 'student';
+
+  /// Part-time students working shifts: counter, orders and stock, but no
+  /// prices, profit or staff accounts.
+  static const crew = 'crew';
+
+  /// The koperasi owner (stored as 'staff', the name before crew existed).
   static const staff = 'staff';
 }
 

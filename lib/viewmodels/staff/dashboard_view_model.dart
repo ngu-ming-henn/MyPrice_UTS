@@ -13,19 +13,22 @@ import '../view_model.dart';
 /// Staff dashboard (MVVM): follows live Firestore streams (products, the
 /// order queue, today's orders, today's closing and the sales history) and
 /// turns them into the numbers on the screen. The View redraws by itself
-/// whenever any of them changes.
+/// whenever any of them changes. Crew ([isOwner] false) get the same
+/// dashboard without the owner's closings and plans (the rules block them).
 class DashboardViewModel extends ViewModel {
   DashboardViewModel(
     this._products,
     OrderService orders,
     MoneyService money,
     this._staffId, {
+    this.isOwner = true,
     DateTime? now,
   }) : _now = now {
     final today = dateOnly(now ?? DateTime.now());
     follow(_products.watchAllProducts(), (list) => _all = list);
     follow(orders.watchQueue(), (list) => _queue = list);
     follow(orders.watchOrdersSince(today), (list) => _today = list);
+    if (!isOwner) return;
     follow(money.watchClosing(today), (closing) {
       closedToday = closing;
       closingLoaded = true;
@@ -41,6 +44,9 @@ class DashboardViewModel extends ViewModel {
 
   final ProductService _products;
   final String _staffId;
+
+  /// False for crew: no close shop, restock plan, new products or samples.
+  final bool isOwner;
   final DateTime? _now;
   List<Product>? _all;
   List<Order> _queue = const [];

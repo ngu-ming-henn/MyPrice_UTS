@@ -1,6 +1,12 @@
 rules_version = '2';
 // UTS SmartShop — Firestore security rules (design document section 7.5).
 // Deploy: firebase deploy --only firestore:rules
+//
+// Roles (users/{uid}.role):
+//   'student' customers;
+//   'crew'    part-time students working shifts: counter, orders, stock,
+//             but no prices, cost prices, profit or team;
+//   'staff'   the koperasi owner: everything.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -8,42 +14,69 @@ service cloud.firestore {
     function myRole() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
-    function isStaff() { return signedIn() && myRole() == 'staff'; }
+    function isOwner() { return signedIn() && myRole() == 'staff'; }
+    function isCrew() { return signedIn() && myRole() == 'crew'; }
+    // Works at the koperasi (owner or crew).
+    function isStaff() { return signedIn() && myRole() in ['staff', 'crew']; }
 
-    // An admin added this email in More -> Staff accounts.
-    function invitedAsStaff() {
-      return exists(/databases/$(database)/documents/staffInvites/$(request.auth.token.email));
+    // The role the owner gave this email in More -> Team before it had an
+    // account ('' when not added). Invites from before crew existed have no
+    // role: owner.
+    function invitedRole() {
+      let invite = /databases/$(database)/documents/staffInvites/$(request.auth.token.email);
+      return exists(invite) ? get(invite).data.get('role', 'staff') : '';
     }
-    // The shop has no admin yet: the first staff writes config/setup in the
+    // The shop has no owner yet: the first one writes config/setup in the
     // same batch, so this works only once.
     function firstAdmin() {
       return !exists(/databases/$(database)/documents/config/setup)
           && existsAfter(/databases/$(database)/documents/config/setup);
     }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
 
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
-      // Students create their own profile, never with free points. A staff
-      // profile needs an invite from an admin (or is the very first admin).
+      // Your own profile; staff look one up (member QR at the counter); only
+      // the owner lists everybody (Team).
+      allow get: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow list: if isOwner();
+      // Students create their own profile, never with free points. Crew and
+      // owner profiles need the owner to have added the email in Team (or
+      // it is the very first owner).
       allow create: if signedIn() && request.auth.uid == uid
                     && request.resource.data.greenPoints == 0
                     && (request.resource.data.role == 'student'
+                        || (request.resource.data.role == 'crew'
+                            && invitedRole() == 'crew')
                         || (request.resource.data.role == 'staff'
-                            && (invitedAsStaff() || firstAdmin())));
-      // Students may edit their profile but not role or points; staff may update points
-      allow update: if isStaff() || (signedIn() && request.auth.uid == uid
-                    && request.resource.data.role == resource.data.role
-                    && request.resource.data.greenPoints == resource.data.greenPoints);
+                            && (invitedRole() == 'staff' || firstAdmin())));
+      // The owner may change anyone's role except their own (so there is
+      // always an owner). Crew may only add green points to someone else
+      // (when they hand over an order). Everyone may edit their own profile
+      // but not their role or points.
+      allow update: if (isOwner()
+                        && request.resource.data.role in ['student', 'crew', 'staff']
+                        && (request.auth.uid != uid
+                            || request.resource.data.role == resource.data.role))
+                    || (isCrew() && request.auth.uid != uid
+                        && changed().hasOnly(['greenPoints'])
+                        && request.resource.data.greenPoints > resource.data.greenPoints)
+                    || (signedIn() && request.auth.uid == uid
+                        && request.resource.data.role == resource.data.role
+                        && request.resource.data.greenPoints == resource.data.greenPoints);
     }
 
-    // Emails allowed to join as staff, managed by staff in the app.
+    // Emails the owner added in More -> Team, with the role they get.
     match /staffInvites/{email} {
-      allow read: if isStaff()
+      allow read: if isOwner()
                   || (signedIn() && request.auth.token.email == email);
-      allow create, delete: if isStaff();
+      allow create, update: if isOwner()
+                    && request.resource.data.role in ['crew', 'staff'];
+      allow delete: if isOwner();
     }
 
-    // config/setup: written once, together with the first admin's profile.
+    // config/setup: written once, together with the first owner's profile.
     match /config/{docId} {
       allow read: if signedIn();
       allow create: if signedIn() && docId == 'setup'
@@ -53,24 +86,47 @@ service cloud.firestore {
 
     match /products/{barcode} {
       allow read: if signedIn();
-      allow write: if isStaff();
+      allow create, delete: if isOwner();
+      // Crew change stock (sales, packing, stock in / out, the expiry date
+      // of new stock), never prices. Fresh stock may end a Save Food deal.
+      allow update: if isOwner()
+                    || (isCrew()
+                        && changed().hasOnly(['stock', 'soldCount', 'expiryDate',
+                                              'saveFoodPriceSen', 'updatedAt'])
+                        && (!changed().hasAny(['saveFoodPriceSen'])
+                            || request.resource.data.saveFoodPriceSen == null));
     }
 
+    // Every stock change is logged; the log is never edited (owner may).
     match /stock_movements/{id} {
-      allow read, write: if isStaff();
+      allow read, create: if isStaff();
+      allow update, delete: if isOwner();
     }
 
-    // Owner only: cost prices are kept out of `products` so students never
-    // see the koperasi's margins; the daily closings (cash count, profit)
-    // and the Campus calendar (exam / break / event weeks).
+    // Owner only: cost prices are kept out of `products` so students and
+    // crew never see the koperasi's margins; the daily closings (cash count,
+    // profit) and the Campus calendar (exam / break / event weeks).
     match /product_costs/{barcode} {
-      allow read, write: if isStaff();
+      allow read, write: if isOwner();
     }
     match /closings/{day} {
-      allow read, write: if isStaff();
+      allow read, write: if isOwner();
     }
     match /calendar/{week} {
-      allow read, write: if isStaff();
+      allow read, write: if isOwner();
+    }
+
+    // Words students typed in the AI Budget Planner that no product
+    // matched ("Teach the AI"). Only the word and a count, never who
+    // typed it; a student can only add 1 at a time.
+    match /wish_words/{word} {
+      allow read, delete: if isOwner();
+      allow create: if signedIn() && word.matches('^[a-z0-9]{3,20}$')
+                    && request.resource.data.keys().hasOnly(['count', 'lastAt'])
+                    && request.resource.data.count == 1;
+      allow update: if signedIn()
+                    && request.resource.data.keys().hasOnly(['count', 'lastAt'])
+                    && request.resource.data.count == resource.data.count + 1;
     }
 
     match /orders/{orderId} {
@@ -80,7 +136,8 @@ service cloud.firestore {
                     && request.resource.data.userId == request.auth.uid
                     && request.resource.data.type == 'preorder'
                     && request.resource.data.status == 'pending');
-      // Students may only cancel their own pending order; staff handle the rest
+      // Students may only cancel their own pending order; staff (owner and
+      // crew) handle the rest.
       allow update: if isStaff() || (signedIn()
                     && resource.data.userId == request.auth.uid
                     && resource.data.status == 'pending'

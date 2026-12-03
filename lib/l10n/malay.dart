@@ -353,6 +353,12 @@ const malayStrings = <String, String>{
   'Enter a name': 'Masukkan nama',
   'Description (optional)': 'Penerangan (pilihan)',
   'e.g. flavour, size, how to use it': 'cth. perisa, saiz, cara guna',
+  'Ingredients (optional)': 'Ramuan (pilihan)',
+  'Copy from the pack, e.g. wheat flour, palm oil, chilli':
+      'Salin dari bungkusan, cth. tepung gandum, minyak sawit, cili',
+  'Tags (optional)': 'Tag (pilihan)',
+  'e.g. energy, exam, sarapan': 'cth. tenaga, peperiksaan, sarapan',
+  'Words students might type, separated by commas. The AI Budget Planner and search use them.': 'Perkataan yang mungkin ditaip pelajar, dipisahkan dengan koma. Perancang Bajet AI dan carian menggunakannya.',
   'Category': 'Kategori',
   'Price': 'Harga',
   'Low-stock alert at': 'Amaran stok rendah pada',
@@ -469,8 +475,17 @@ const malayStrings = <String, String>{
   'What do you need?': 'Apa yang anda perlukan?',
   'Quick pick:': 'Pilihan pantas:',
   'Personalise (optional)': 'Peribadikan (pilihan)',
-  'e.g. chocolate, milo, no spicy': 'cth. coklat, milo, tak nak pedas',
-  'Things you like go first. Write "no ..." to leave things out.': 'Barang yang anda suka didahulukan. Tulis "tak nak ..." untuk mengecualikan.',
+  'e.g. kurang manis, no peanuts, under RM3':
+      'cth. kurang manis, tanpa kacang, bawah RM3',
+  'AI understood': 'AI faham',
+  'Likes: {words}': 'Suka: {words}',
+  'Leaves out: {words}': 'Tidak termasuk: {words}',
+  'Up to {price} per item': 'Sehingga {price} setiap barang',
+  'Cheaper items first': 'Barang lebih murah didahulukan',
+  'Read "{typed}" as "{word}"': 'Dibaca "{typed}" sebagai "{word}"',
+  'No product matched: {words}. Staff will see it.':
+      'Tiada produk sepadan: {words}. Staf akan melihatnya.',
+  'Things you like go first. "no ..." also checks the ingredients. Allergy? Always check the pack.': 'Barang yang anda suka didahulukan. "tak nak ..." juga menyemak ramuan. Ada alahan? Sentiasa semak bungkusan.',
   'Suggest for me': 'Cadangkan untuk saya',
   'Picks in-stock items you have bought before, popular items and Save Food deals. Pay at the counter when you collect.': 'Memilih barang dalam stok yang pernah anda beli, barang popular dan tawaran Save Food. Bayar di kaunter semasa mengambil.',
   'No combo fits this budget. Try a higher amount.': 'Tiada kombo yang sesuai dengan bajet ini. Cuba jumlah yang lebih tinggi.',
@@ -557,6 +572,7 @@ const malayStrings = <String, String>{
   'Scan again': 'Imbas semula',
   'Drag to turn': 'Seret untuk memusing',
   'About this product': 'Tentang produk ini',
+  'Ingredients': 'Ramuan',
   'SAVE FOOD': 'SAVE FOOD',
   'Expires: {date} ({label})': 'Luput: {date} ({label})',
   'You save {saving} and earn +{points} green points each. Thanks for helping reduce food waste!': 'Anda jimat {saving} dan dapat +{points} mata hijau setiap satu. Terima kasih kerana membantu mengurangkan pembaziran makanan!',
@@ -936,4 +952,73 @@ const malayStrings = <String, String>{
   'Closed at {time}': 'Ditutup pada {time}',
   'Saved by Save Food': 'Diselamatkan oleh Save Food',
   'Cash check': 'Semakan tunai',
+  // Teach the AI
+  'Teach the AI': 'Ajar AI',
+  'Words students typed that no product matched':
+      'Perkataan pelajar yang tiada produk sepadan',
+  'Words students typed': 'Perkataan yang ditaip pelajar',
+  'These were typed in the AI Budget Planner, but no product matched them.': 'Perkataan ini ditaip dalam Perancang Bajet AI, tetapi tiada produk yang sepadan.',
+  'Teach the AI: add the word as a tag on the right products (Products → edit → Tags).': 'Ajar AI: tambah perkataan itu sebagai tag pada produk yang sesuai (Produk → sunting → Tag).',
+  'Or stock it: if many students want something you do not sell, think about adding it.': 'Atau jual: jika ramai pelajar mahukan sesuatu yang anda tidak jual, fikirkan untuk menambahnya.',
+  'No new words yet': 'Belum ada perkataan baharu',
+  'When students type a word no product matches, it shows up here.': 'Apabila pelajar menaip perkataan yang tiada produk sepadan, ia akan muncul di sini.',
+  'Typed {count} times': 'Ditaip {count} kali',
+  'Typed {count} times · last {date}': 'Ditaip {count} kali · terakhir {date}',
+  'Dismiss': 'Abaikan',
+  // Team: owner and part-time crew
+  'Team': 'Pasukan',
+  'Add to team': 'Tambah ke pasukan',
+  'Type their email and choose their role.':
+      'Taip e-mel mereka dan pilih peranan mereka.',
+  'Crew': 'Krew',
+  'Owner': 'Pemilik',
+  'Crew: counter, orders and stock. No prices, profit or team.':
+      'Krew: kaunter, pesanan dan stok. Tiada harga, untung atau pasukan.',
+  'Owner: everything, also money and the team.':
+      'Pemilik: semua, termasuk wang dan pasukan.',
+  '{email} is now crew.': '{email} kini krew.',
+  '{email} is now an owner.': '{email} kini pemilik.',
+  '{email} added. They get the role when they register.':
+      '{email} ditambah. Mereka mendapat peranan itu apabila mendaftar.',
+  'Make {name} an owner?': 'Jadikan {name} pemilik?',
+  'They will see cost prices and profit, and can change the team.':
+      'Mereka akan melihat harga kos dan untung, dan boleh mengubah pasukan.',
+  'Make owner': 'Jadikan pemilik',
+  'Make crew': 'Jadikan krew',
+  'Remove {name} from the team?': 'Keluarkan {name} daripada pasukan?',
+  'They become a normal student. Their orders and green points stay.':
+      'Mereka menjadi pelajar biasa. Pesanan dan mata hijau mereka kekal.',
+  'They will not join the team.': 'Mereka tidak akan menyertai pasukan.',
+  'Change role': 'Tukar peranan',
+  'Remove from team': 'Keluarkan daripada pasukan',
+  'How it works': 'Cara ia berfungsi',
+  'Tap "Add to team", type their email and choose Crew or Owner.': 'Tekan "Tambah ke pasukan", taip e-mel mereka dan pilih Krew atau Pemilik.',
+  'Already have a SmartShop account? The change is made straight away.':
+      'Sudah ada akaun SmartShop? Perubahan dibuat serta-merta.',
+  'No account yet? Crew register as Student, owners as Koperasi staff, with that email.': 'Belum ada akaun? Krew mendaftar sebagai Pelajar, pemilik sebagai Kakitangan koperasi, dengan e-mel itu.',
+  'Owners ({count})': 'Pemilik ({count})',
+  'Crew ({count})': 'Krew ({count})',
+  'No crew yet.': 'Belum ada krew.',
+  'Becomes crew when they register': 'Menjadi krew apabila mendaftar',
+  'Becomes an owner when they register': 'Menjadi pemilik apabila mendaftar',
+  'You cannot change your own role.':
+      'Anda tidak boleh menukar peranan anda sendiri.',
+  'Owners and part-time crew: add, change role, remove':
+      'Pemilik dan krew separuh masa: tambah, tukar peranan, keluarkan',
+  'Shop as student': 'Beli-belah sebagai pelajar',
+  'Pre-order, AI Budget Planner, green points':
+      'Pra-tempah, Perancang Bajet AI, mata hijau',
+  'Crew (part-time)': 'Krew (separuh masa)',
+  'Shop': 'Beli-belah',
+  'Work': 'Kerja',
+  'The first staff to join becomes the owner.':
+      'Kakitangan pertama yang menyertai menjadi pemilik.',
+  'After that, the owner adds people in More → Team.':
+      'Selepas itu, pemilik menambah orang di Lagi → Pasukan.',
+  'For the koperasi owner. Your email must be added in Team first (the very first one becomes the owner). Part-time crew: register as Student.': 'Untuk pemilik koperasi. E-mel anda perlu ditambah dalam Pasukan dahulu (yang pertama sekali menjadi pemilik). Krew separuh masa: daftar sebagai Pelajar.',
+  'Your email is not on the team yet. Ask the koperasi owner to add it in More → Team.': 'E-mel anda belum ada dalam pasukan. Minta pemilik koperasi menambahnya di Lagi → Pasukan.',
+  'This is your own order. Ask another staff member to hand it over.':
+      'Ini pesanan anda sendiri. Minta kakitangan lain menyerahkannya.',
+  'This is your own member QR. Ask another staff member to serve you.':
+      'Ini QR ahli anda sendiri. Minta kakitangan lain melayan anda.',
 };

@@ -20,6 +20,8 @@ class Product {
     this.expiryDate,
     this.imageUrl,
     this.description,
+    this.ingredients,
+    this.tags = const [],
     this.isActive = true,
     this.updatedAt,
   });
@@ -35,6 +37,8 @@ class Product {
   final DateTime? expiryDate; // nearest expiry date
   final String? imageUrl;
   final String? description; // "About this product" on the product page
+  final String? ingredients; // as printed on the pack; read by the AI planner
+  final List<String> tags; // words students might type, e.g. "energy"
   final bool isActive;
   final DateTime? updatedAt;
 
@@ -82,6 +86,7 @@ class Product {
     final d = doc.data()!;
     final imageUrl = (d['imageUrl'] as String?)?.trim();
     final description = (d['description'] as String?)?.trim();
+    final ingredients = (d['ingredients'] as String?)?.trim();
     return Product(
       barcode: doc.id,
       name: d['name'] as String? ?? doc.id,
@@ -99,6 +104,10 @@ class Product {
       description: description == null || description.isEmpty
           ? null
           : description,
+      ingredients: ingredients == null || ingredients.isEmpty
+          ? null
+          : ingredients,
+      tags: parseTags(((d['tags'] as List?) ?? const []).join(',')),
       isActive: d['isActive'] as bool? ?? true,
       updatedAt: readDate(d['updatedAt']),
     );
@@ -116,6 +125,8 @@ class Product {
     'expiryDate': toTimestamp(expiryDate),
     'imageUrl': imageUrl,
     'description': description,
+    'ingredients': ingredients,
+    'tags': tags,
     'isActive': isActive,
     'updatedAt': FieldValue.serverTimestamp(),
   };
@@ -126,3 +137,10 @@ class Product {
     'soldCount': soldCount,
   };
 }
+
+/// Tags typed by staff ("Energy, exam , sarapan") as clean words:
+/// lower case, no blanks, no repeats.
+List<String> parseTags(String text) => {
+  for (final t in text.split(','))
+    if (t.trim().isNotEmpty) t.trim().toLowerCase(),
+}.toList();

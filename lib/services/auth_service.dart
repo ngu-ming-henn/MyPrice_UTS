@@ -33,8 +33,9 @@ class AuthService {
   Future<void> signIn({required String email, required String password}) =>
       _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
 
-  /// Students self-register. Staff can too ([asStaff]) if an admin has
-  /// added their email in More -> Staff accounts (see [joinAsStaff]).
+  /// Students self-register; a student the owner already added as crew in
+  /// More -> Team starts as crew. The owner joins with [asStaff] (see
+  /// [joinAsStaff]).
   Future<void> register({
     required String name,
     required String email,
@@ -43,6 +44,7 @@ class AuthService {
     String phone = '',
     bool asStaff = false,
   }) async {
+    final id = email.trim().toLowerCase();
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
@@ -50,18 +52,17 @@ class AuthService {
     final user = cred.user!;
     await user.updateDisplayName(name.trim());
     if (asStaff) {
-      return joinAsStaff(
-        uid: user.uid,
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-      );
+      return joinAsStaff(uid: user.uid, name: name.trim(), email: id);
     }
     await createStudentProfile(
       uid: user.uid,
       name: name.trim(),
-      email: email.trim(),
+      email: id,
       studentId: studentId.trim().toUpperCase(),
       phone: phone.trim(),
+      role: await _invitedRole(id) == UserRoles.crew
+          ? UserRoles.crew
+          : UserRoles.student,
     );
   }
 
@@ -71,14 +72,29 @@ class AuthService {
     required String email,
     required String studentId,
     String phone = '',
+    String role = UserRoles.student,
   }) => _userRef(uid).set(
     AppUser.newStudentMap(
       name: name,
       email: email,
       studentId: studentId,
       phone: phone,
+      role: role,
     ),
   );
+
+  /// The role the owner gave this email in Team before it had an account
+  /// (an invite without a role is from before crew existed: owner); null
+  /// when not invited.
+  Future<String?> _invitedRole(String email) async {
+    try {
+      final invite = await _invites.doc(email).get();
+      if (!invite.exists) return null;
+      return invite.data()?['role'] as String? ?? UserRoles.staff;
+    } on FirebaseException {
+      return null;
+    }
+  }
 
   /// Name, Student ID and phone; role and points are protected by the rules.
   Future<void> updateProfile(
@@ -133,18 +149,25 @@ class AuthService {
   CollectionReference<Map<String, dynamic>> get _invites =>
       _db.collection('staffInvites');
 
-  /// Creates a staff profile. The security rules allow it only if an admin
-  /// added this email (More -> Staff accounts), or if the shop has no admin
-  /// yet: then this person becomes the first admin and `config/setup` is
-  /// written in the same batch, so it can never happen again.
+  /// Creates a staff profile with the role the owner chose in Team (crew
+  /// or owner). The security rules allow it only for an email added there,
+  /// or if the shop has no owner yet: then this person becomes the first
+  /// owner and `config/setup` is written in the same batch, so it can never
+  /// happen again.
   Future<void> joinAsStaff({
     required String uid,
     required String name,
     required String email,
   }) async {
     final firstAdmin = !(await _setup.get()).exists;
+    final role = firstAdmin
+        ? UserRoles.staff
+        : await _invitedRole(email) ?? UserRoles.staff;
     final batch = _db.batch()
-      ..set(_userRef(uid), AppUser.newStaffMap(name: name, email: email));
+      ..set(
+        _userRef(uid),
+        AppUser.newStaffMap(name: name, email: email, role: role),
+      );
     if (firstAdmin) {
       batch.set(_setup, {
         'firstAdmin': uid,
@@ -156,35 +179,73 @@ class AuthService {
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied') {
         throw const AppException(
-          'Your email is not on the staff list yet. Ask a koperasi admin to '
-          'add it in More → Staff accounts.',
+          'Your email is not on the team yet. Ask the koperasi owner to add '
+          'it in More → Team.',
         );
       }
       rethrow;
     }
   }
 
-  /// Staff accounts (for More -> Staff accounts).
-  Stream<List<AppUser>> watchStaff() => _db
+  // ------------------------------------------------------------------- team
+
+  /// Owners and crew (More -> Team).
+  Stream<List<AppUser>> watchTeam() => _db
       .collection('users')
-      .where('role', isEqualTo: UserRoles.staff)
+      .where('role', whereIn: [UserRoles.staff, UserRoles.crew])
       .snapshots()
       .map((s) => s.docs.map(AppUser.fromDoc).toList());
 
-  /// Emails allowed to join as staff.
-  Stream<List<String>> watchStaffInvites() =>
-      _invites.snapshots().map((s) => s.docs.map((d) => d.id).toList()..sort());
+  /// Emails added to the team, with the role they get when they register.
+  Stream<List<TeamInvite>> watchInvites() => _invites.snapshots().map(
+    (s) => [
+      for (final d in s.docs)
+        (email: d.id, role: d.data()['role'] as String? ?? UserRoles.staff),
+    ]..sort((a, b) => a.email.compareTo(b.email)),
+  );
 
-  Future<void> inviteStaff(String email, {required String byUid}) {
+  /// Gives [email] the [role] (crew or owner). Someone who already has an
+  /// account changes straight away (true); otherwise the email waits until
+  /// they register (false).
+  Future<bool> addToTeam(
+    String email,
+    String role, {
+    required String byUid,
+  }) async {
     final id = email.trim().toLowerCase();
-    return _invites.doc(id).set({
-      'email': id,
-      'invitedBy': byUid,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    // Accounts made before emails were saved in lower case: also as typed.
+    final found = await _db
+        .collection('users')
+        .where('email', whereIn: {id, email.trim()}.toList())
+        .limit(1)
+        .get();
+    if (found.docs.isEmpty) {
+      await _invites.doc(id).set({
+        'email': id,
+        'role': role,
+        'invitedBy': byUid,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return false;
+    }
+    final user = AppUser.fromDoc(found.docs.first);
+    if (user.uid == byUid) {
+      throw const AppException('You cannot change your own role.');
+    }
+    await setRole(user, role);
+    return true;
   }
 
-  Future<void> removeStaffInvite(String email) => _invites.doc(email).delete();
+  /// Owner, crew or back to student. The rules let only owners do this, and
+  /// never on themselves. The email's old invite goes, so it does not wait
+  /// in the list again.
+  Future<void> setRole(AppUser user, String role) =>
+      (_db.batch()
+            ..update(_userRef(user.uid), {'role': role})
+            ..delete(_invites.doc(user.email.trim().toLowerCase())))
+          .commit();
+
+  Future<void> removeInvite(String email) => _invites.doc(email).delete();
 
   Future<void> signOut() => _auth.signOut();
 }

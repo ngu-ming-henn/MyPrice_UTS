@@ -19,8 +19,12 @@ class BudgetPlannerViewModel extends ViewModel {
   /// Null until the student asks for suggestions.
   List<Combo>? combos;
 
-  /// The wishes the shown combos were made for (hearts on liked items).
+  /// The wishes the shown combos were made for (hearts on liked items,
+  /// and "AI understood ...").
   Wishes usedWishes = Wishes.none;
+
+  /// Typed words that no product matched.
+  List<String> unmatched = const [];
 
   bool isPicked(String category) => _categories.contains(category);
   bool get hasCategories => _categories.isNotEmpty;
@@ -42,10 +46,14 @@ class BudgetPlannerViewModel extends ViewModel {
   /// purchases and popular items.
   Future<void> suggest({required int budgetSen, required String wishes}) =>
       run(() async {
-        final parsed = Wishes.parse(wishes);
         final products = await _products.getActiveProducts();
         final myCounts = await _planner.myPurchaseCounts(_uid);
+        // Small typos are read as the closest word the AI knows.
+        final parsed = Wishes.parse(wishes).withTyposFixed(products);
         usedWishes = parsed;
+        unmatched = parsed.unmatched(products);
+        // For staff to teach the AI; the plan does not wait for it.
+        _planner.recordUnmatchedWords(unmatched).ignore();
         combos = _planner.suggest(
           budgetSen: budgetSen,
           products: products,

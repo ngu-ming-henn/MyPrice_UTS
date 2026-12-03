@@ -5,6 +5,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/constants.dart';
 import '../core/utils/firestore_helpers.dart';
 
+/// An email the owner added in More -> Team before it had an account, and
+/// the role it gets on registering.
+typedef TeamInvite = ({String email, String role});
+
 /// A document in `users/{uid}`.
 class AppUser {
   const AppUser({
@@ -23,13 +27,20 @@ class AppUser {
   final String name;
   final String email;
   final String studentId;
-  final String role; // 'student' or 'staff'
+  final String role; // 'student', 'crew' or 'staff' (owner)
   final int greenPoints;
   final String phone; // optional, e.g. "012-345 6789"
   final Uint8List? photo; // small JPEG, saved in the profile document
   final DateTime? createdAt;
 
-  bool get isStaff => role == UserRoles.staff;
+  /// The koperasi owner: everything, also money and the team.
+  bool get isOwner => role == UserRoles.staff;
+
+  /// A part-time student working shifts; also shops like a student.
+  bool get isCrew => role == UserRoles.crew;
+
+  /// Works at the koperasi (owner or crew).
+  bool get isStaff => isOwner || isCrew;
 
   /// Shown as a QR code on the profile; staff scan it at the counter.
   String get memberQrData => '$memberQrPrefix$uid';
@@ -49,34 +60,36 @@ class AppUser {
     );
   }
 
-  /// A new self-registered profile. The security rules only accept
-  /// role 'student' with 0 points here.
+  /// A new self-registered profile. The security rules only accept 0
+  /// points, and role 'crew' only for an email the owner added in Team.
   static Map<String, dynamic> newStudentMap({
     required String name,
     required String email,
     required String studentId,
     String phone = '',
+    String role = UserRoles.student,
   }) => {
     'name': name,
     'email': email,
     'studentId': studentId,
     'phone': phone,
-    'role': UserRoles.student,
+    'role': role,
     'greenPoints': 0,
     'createdAt': FieldValue.serverTimestamp(),
   };
 
-  /// A staff profile. The rules accept it only for emails an admin added in
-  /// More -> Staff accounts, or for the very first admin.
+  /// A staff profile. The rules accept it only for emails the owner added
+  /// in More -> Team (with that [role]), or for the very first owner.
   static Map<String, dynamic> newStaffMap({
     required String name,
     required String email,
+    String role = UserRoles.staff,
   }) => {
     'name': name,
     'email': email,
     'studentId': '',
     'phone': '',
-    'role': UserRoles.staff,
+    'role': role,
     'greenPoints': 0,
     'createdAt': FieldValue.serverTimestamp(),
   };

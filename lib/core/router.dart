@@ -27,6 +27,7 @@ import '../viewmodels/staff/qr_label_view_model.dart';
 import '../viewmodels/staff/reports_view_model.dart';
 import '../viewmodels/staff/restock_view_model.dart';
 import '../viewmodels/staff/staff_accounts_view_model.dart';
+import '../viewmodels/staff/teach_ai_view_model.dart';
 import '../viewmodels/staff/stock_view_model.dart';
 import '../viewmodels/student/budget_planner_view_model.dart';
 import '../viewmodels/student/checkout_view_model.dart';
@@ -61,6 +62,7 @@ import '../screens/staff/qr_label_screen.dart';
 import '../screens/staff/reports_screen.dart';
 import '../screens/staff/restock_screen.dart';
 import '../screens/staff/staff_accounts_screen.dart';
+import '../screens/staff/teach_ai_screen.dart';
 import '../screens/staff/staff_shell.dart';
 import '../screens/staff/stock_screen.dart';
 import '../screens/student/budget_planner_screen.dart';
@@ -83,6 +85,22 @@ bool _isShared(String loc) =>
     loc == '/settings' ||
     loc == '/shop' ||
     loc == '/scanner';
+
+/// Staff pages only the owner may open (money, planning, product details,
+/// the team). Crew are sent back to their dashboard; the security rules
+/// block the data as well.
+bool isOwnerOnlyRoute(String loc) =>
+    const {
+      '/staff/money',
+      '/staff/reports',
+      '/staff/close',
+      '/staff/restock',
+      '/staff/calendar',
+      '/staff/product-new',
+      '/staff/accounts',
+      '/staff/teach-ai',
+    }.contains(loc) ||
+    loc.startsWith('/staff/product/');
 
 /// Keeps the opening animation on screen until it has finished playing.
 class SplashGate extends ChangeNotifier {
@@ -132,8 +150,7 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
         case AuthStatus.profileMissing:
           return loc == '/profile-missing' ? null : '/profile-missing';
         case AuthStatus.signedIn:
-          final isStaff = auth.isStaff;
-          final home = isStaff ? '/staff' : '/home';
+          final home = auth.isStaff ? '/staff' : '/home';
           if (_authPages.contains(loc) ||
               loc == '/splash' ||
               loc == '/profile-missing') {
@@ -141,8 +158,10 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
           }
           if (_isShared(loc)) return null;
           final staffRoute = loc == '/staff' || loc.startsWith('/staff/');
-          if (isStaff && !staffRoute) return '/staff';
-          if (!isStaff && staffRoute) return '/home';
+          // Crew are students too: they may also shop (student pages).
+          if (auth.isOwner && !staffRoute) return '/staff';
+          if (!auth.isStaff && staffRoute) return '/home';
+          if (auth.isCrew && isOwnerOnlyRoute(loc)) return '/staff';
           return null;
       }
     },
@@ -309,6 +328,7 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
                 c.read<OrderService>(),
                 c.read<MoneyService>(),
                 uid(),
+                isOwner: auth.isOwner,
               ),
               const DashboardScreen(),
             ),
@@ -465,6 +485,13 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
         builder: (_, _) => _mvvm(
           (c) => StaffAccountsViewModel(c.read<AuthService>(), uid()),
           const StaffAccountsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/staff/teach-ai',
+        builder: (_, _) => _mvvm(
+          (c) => TeachAiViewModel(c.read<BudgetPlannerService>()),
+          const TeachAiScreen(),
         ),
       ),
     ],

@@ -34,7 +34,9 @@ String? validatePhone(String? v) {
   return null;
 }
 
-/// Students self-register. Staff accounts are made in the Firebase Console.
+/// Students (also part-time crew) self-register; the koperasi owner picks
+/// "Koperasi staff" (allowed by the rules only for an email added in Team,
+/// or the very first owner).
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -116,8 +118,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       padding: const EdgeInsets.only(top: 10),
                       child: Text(
                         context.tr(
-                          'No Student ID needed. An admin must add your '
-                          'email first (the very first staff becomes the admin).',
+                          'For the koperasi owner. Your email must be added in '
+                          'Team first (the very first one becomes the owner). '
+                          'Part-time crew: register as Student.',
                         ),
                         style: theme.textTheme.bodySmall,
                       ),

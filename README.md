@@ -20,7 +20,7 @@ Team **Sustainable Smart Campus**. The build guide is `MAD_SmartShop_App_Develop
 | S1 | "Order ready" notification (plus Save Food deals for students, stock alerts for staff) | `services/notification_watcher.dart` |
 | S2 | Green points: +5 for no plastic bag (+10 per Save Food item) | Cart, Green Points, Profile |
 | S3 | Sales chart, top products, sustainability metrics (section 10) | Staff → Reports |
-| S4 | ⭐ AI Budget Planner: budget + any categories + "personalise" text (e.g. `chocolate, no spicy` / `tak nak pedas`) → 3 best combos → pre-order in one tap | Student Home → AI Budget Planner |
+| S4 | ⭐ AI Budget Planner: budget + any categories + "personalise" text (e.g. `kurang manis, no peanuts, under RM3` / `tak nak pedas`) → 3 best combos → pre-order in one tap. Checks product names, staff tags and ingredients, reads small typos, and shows what it understood | Student Home → AI Budget Planner |
 | S5 | ⭐ AI Expiry-Date Scanner (Google ML Kit, on-device, works offline) and near-expiry alerts | Stock in, Product form, Alerts |
 | S6 | Cancel uncollected orders after the pickup window; stock returned | Staff → Orders → Ready |
 | S7 | Counter sale: scan items (+ member QR), checkout in a transaction, digital receipt | Staff → Counter sale |
@@ -28,10 +28,23 @@ Team **Sustainable Smart Campus**. The build guide is `MAD_SmartShop_App_Develop
 | C2 | QR labels for items without a barcode (`SK-000123` codes) | Products → ⋮ → QR label |
 | C4 | English / Bahasa Melayu, plus light / dark mode | Profile → Preferences |
 | Extra | Profile: edit name, ID and phone; change password (with strength line); member QR | Profile |
+| Extra | ⭐ **Teach the AI**: words students typed in the planner that no product matched, most asked first. Staff add them as product **tags** (or stock what students want) | Staff → More → Teach the AI |
+| Extra | Product **ingredients** and **tags**, shown on the product page; search also finds tags | Products → edit |
+
+### Roles: student, crew and owner
+
+| Role | Who | Can do | Joins by |
+|---|---|---|---|
+| 🎓 **Student** (`student`) | Customers | Browse, pre-order, AI Budget Planner, green points | Registering as Student |
+| 🧑‍🍳 **Crew** (`crew`) | Part-time students working shifts | Everything a student can (**Shop** tab), plus the **Work** tab: orders queue, counter sale, stock in/out with the expiry scanner, alerts (write-off), QR labels. **No** prices, cost prices, profit, Money tab, planning, Teach the AI or team | The owner adds their email in **More → Team** as Crew; they register as Student (or are changed straight away if they already have an account) |
+| 👑 **Owner** (`staff`) | Koperasi owner / manager | Everything | The very first "Koperasi staff" account, or added as Owner in **More → Team** |
+
+- **Team** (More → Team, owner only): add by email (Crew or Owner), **Make owner / Make crew / Remove from team** (back to student; their orders and points stay). Nobody can change their own role, so there is always an owner.
+- The limits are enforced in `firestore.rules`, not only hidden in the menus: crew can change stock but not prices, can add green points to others but not to themselves, and can't read `product_costs`, `closings`, `calendar` or `wish_words`. In the app, staff can't hand over their own order or scan their own member QR.
 
 ### Owner features (money and planning)
 
-The koperasi has one owner who also runs the counter, so these are added to the staff side (no new role).
+These are on the owner's side only.
 
 | # | Feature | Where |
 |---|---|---|
@@ -98,12 +111,11 @@ flutter test
    ```
    `flutterfire configure` overwrites `lib/firebase_options.dart` and adds `google-services.json`. The Android package is `com.ssc.smartshop`. Until you run it, the app opens on a "Firebase could not start" screen.
 
-### 3. Create a staff account
+### 3. Create the owner account and the team
 Users can't make themselves staff, because the security rules block it.
-1. Register in the app like a student, or add a user in the Console under **Authentication**.
-2. In **Firestore → users → {uid}**, change `role` from `student` to `staff`.
-3. Log in again. You land on the Staff Dashboard.
-4. Go to **More → Load sample products** to add the demo products (with cost prices). They use GS1 "200" in-store barcodes, so they never clash with real products, and come with a starting `soldCount` so "Popular now" and the AI Budget Planner have data. To use real products, scan their barcodes from **Products → Add product**. Then **More → Load sample sales history** adds 8 weeks of sample closed days (marked "Sample"), a semester break, an exam week and an event week in the Campus calendar, and an exam week next week, so the Money tab and the restock plan have data for the demo.
+1. **The first owner:** register in the app and choose **Koperasi staff**. The very first one becomes the owner (`config/setup` is written, so this works only once). If a test owner already exists, that owner adds the real owner in **More → Team** as Owner first.
+2. **More owners or part-time crew:** the owner opens **More → Team → Add to team**, types the email and picks **Crew** or **Owner**. Someone who already has an account changes straight away; otherwise they register with that email (crew as **Student**, owners as **Koperasi staff**).
+3. Go to **More → Load sample products** to add the demo products (with cost prices). They use GS1 "200" in-store barcodes, so they never clash with real products, and come with a starting `soldCount` so "Popular now" and the AI Budget Planner have data. To use real products, scan their barcodes from **Products → Add product**. Then **More → Load sample sales history** adds 8 weeks of sample closed days (marked "Sample"), a semester break, an exam week and an event week in the Campus calendar, and an exam week next week, so the Money tab and the restock plan have data for the demo.
 
 ### 4. Run on a phone
 Turn on USB debugging, plug the phone in, then run `flutter run`. Use a real phone for scanning, because the emulator camera is limited. For the demo, use one phone logged in as **staff** and one as a **student**.
@@ -117,7 +129,7 @@ flutter run --dart-define=USE_FIREBASE_EMULATOR=true
 This uses the Firebase Local Emulator Suite with the real `firestore.rules`. The emulator UI is at http://localhost:4000, where you can set a user's `role` to `staff`. Debug builds allow plain HTTP to `10.0.2.2`/`localhost` for this (`android/app/src/debug/res/xml/network_security_config.xml`). Release builds don't.
 
 ## Design notes
-- **Owner data is staff only.** `product_costs`, `closings` and `calendar` can only be read and written by staff (`firestore.rules`). Run `firebase deploy --only firestore:rules` after updating, or these screens show "You do not have permission".
+- **Owner data is owner only.** `product_costs`, `closings`, `calendar` and `wish_words` can only be read by the owner (`firestore.rules`). Run `firebase deploy --only firestore:rules` after updating, or these screens show "You do not have permission" and crew can't join.
 - **A closed day is the record.** Close shop saves the day's totals and a short line per product. The Money tab uses the saved summary for days already closed and adds up the orders only for today (and days that were not closed). The restock plan and the week comparison read one document per day, which keeps Firestore reads low on the Spark plan.
 - **Expected cash** = float + cash sales (orders paid in cash, or collected before the app asked how). DuitNow QR goes to the bank, so it is not in the drawer.
 - **Restock plan:** for each of the next `AppRules.restockCoverDays` (7) days the koperasi is open (`AppRules.openWeekdays`, Mon–Fri), it uses the product's sales per day in that kind of campus week (or all weeks if there is no history for that kind). Order = expected sales + low-stock level − (stock − pending pre-orders).
@@ -128,6 +140,8 @@ This uses the Firebase Local Emulator Suite with the real `firestore.rules`. The
 - **The app total is never trusted.** "Accept & pack" and counter sales re-price items from the current product data. Payment is "Pay at counter".
 - **Pickup window.** A READY order can be collected until the koperasi closes (`AppRules.closingHour`, 6 pm) on the day it was packed. After that, **Cancel uncollected** cancels it, restores the stock and sets `cancelReason: 'not_collected'`, so the student sees "Cancelled: not collected".
 - **AI Budget Planner** (`services/budget_planner_service.dart`) runs in the app, with no paid AI service. Breakfast uses Food + Drinks, Lunch uses Food + Drinks + Snacks, and Snack uses Drinks + Snacks.
+- **What the planner understands** (`models/budget_plan.dart`): likes (name or tag +10, only the ingredients +4), "no / tak / tanpa / kurang ..." (name, tags or ingredients; "coconut milk" is not dairy), "under RM3" / "bawah RM3" (price per item), "murah" / "cheap" (cheaper items first) and small typos. It is keyword matching, not a language model: new words are taught with tags.
+- **Teach the AI** saves only the word and a count in `wish_words/{word}`, never who typed it. Students can only add 1; only staff can read or delete. Deploy the rules (`firebase deploy --only firestore:rules`) or the list stays empty.
 - **No composite indexes needed.** "My orders" filters by `userId` and sorts on the phone.
 - **Spark plan:** product images are URLs, and notifications come from Firestore listeners + `flutter_local_notifications`. They work while the app is open or in the background. Push notifications when the app is closed need Blaze (Cloud Functions + FCM).
 

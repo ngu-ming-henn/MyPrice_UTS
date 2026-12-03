@@ -9,6 +9,7 @@ import '../../core/utils/format.dart';
 import '../../core/utils/points.dart';
 import '../../l10n/strings.dart';
 import '../../models/product.dart';
+import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/staff/alerts_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/product_widgets.dart';
@@ -253,6 +254,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
         }),
       );
     }
+    // Save Food prices are the owner's call; crew can still write off.
+    final isOwner = context.read<AuthViewModel>().isOwner;
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
@@ -323,7 +326,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         icon: const Icon(Icons.delete_outline),
                         label: Text(context.tr('Write off')),
                       )
-                    else ...[
+                    else if (isOwner) ...[
                       if (p.isOnSaveFood)
                         TextButton(
                           onPressed: () => _endDeal(p),

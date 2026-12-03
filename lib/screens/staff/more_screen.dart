@@ -92,6 +92,9 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().user;
+    // Crew see their own tools only; money, planning, products and the
+    // team are the owner's (the security rules block them too).
+    final isOwner = user?.isOwner ?? false;
     Widget tile(
       IconData icon,
       String title,
@@ -116,7 +119,8 @@ class MoreScreen extends StatelessWidget {
               leading: UserAvatar(name: user?.name ?? '', photo: user?.photo),
               title: Text(user?.name ?? ''),
               subtitle: Text(
-                '${user?.email ?? ''} · ${context.tr('Koperasi staff')}',
+                '${user?.email ?? ''} · '
+                '${context.tr(isOwner ? 'Koperasi staff' : 'Crew (part-time)')}',
               ),
               onTap: () => context.push('/staff/profile'),
             ),
@@ -126,46 +130,49 @@ class MoreScreen extends StatelessWidget {
           // as the student Profile.
           const PreferencesCard(),
           const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: [
-                tile(
-                  Icons.lock_clock,
-                  'Close shop',
-                  'Count the cash and save the day',
-                  () => context.push('/staff/close'),
-                ),
-                tile(
-                  Icons.local_shipping_outlined,
-                  'Restock plan',
-                  'What to order for the coming week',
-                  () => context.push('/staff/restock'),
-                ),
-                tile(
-                  Icons.calendar_month,
-                  'Campus calendar',
-                  'Mark exam weeks, semester breaks and events',
-                  () => context.push('/staff/calendar'),
-                ),
-                tile(
-                  Icons.bar_chart,
-                  'Sales & sustainability report',
-                  'Sales chart, top products, green impact',
-                  () => context.push('/staff/reports'),
-                ),
-              ],
+          if (isOwner) ...[
+            Card(
+              child: Column(
+                children: [
+                  tile(
+                    Icons.lock_clock,
+                    'Close shop',
+                    'Count the cash and save the day',
+                    () => context.push('/staff/close'),
+                  ),
+                  tile(
+                    Icons.local_shipping_outlined,
+                    'Restock plan',
+                    'What to order for the coming week',
+                    () => context.push('/staff/restock'),
+                  ),
+                  tile(
+                    Icons.calendar_month,
+                    'Campus calendar',
+                    'Mark exam weeks, semester breaks and events',
+                    () => context.push('/staff/calendar'),
+                  ),
+                  tile(
+                    Icons.bar_chart,
+                    'Sales & sustainability report',
+                    'Sales chart, top products, green impact',
+                    () => context.push('/staff/reports'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
+          ],
           Card(
             child: Column(
               children: [
-                tile(
-                  Icons.inventory_2_outlined,
-                  'Products',
-                  'Add, edit, disable',
-                  () => context.push('/staff/products'),
-                ),
+                if (isOwner)
+                  tile(
+                    Icons.inventory_2_outlined,
+                    'Products',
+                    'Add, edit, disable',
+                    () => context.push('/staff/products'),
+                  ),
                 tile(
                   Icons.point_of_sale,
                   'Counter sale',
@@ -184,6 +191,13 @@ class MoreScreen extends StatelessWidget {
                   'For items without a barcode',
                   () => context.push('/staff/products'),
                 ),
+                if (isOwner)
+                  tile(
+                    Icons.psychology_outlined,
+                    'Teach the AI',
+                    'Words students typed that no product matched',
+                    () => context.push('/staff/teach-ai'),
+                  ),
               ],
             ),
           ),
@@ -191,26 +205,34 @@ class MoreScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
-                tile(
-                  Icons.dataset_outlined,
-                  'Load sample products',
-                  'For testing and the demo',
-                  () => _seed(context),
-                  color: const Color(0xFF1565C0),
-                ),
-                tile(
-                  Icons.history,
-                  'Load sample sales history',
-                  'For the Money tab and the restock plan demo',
-                  () => _seedHistory(context),
-                  color: const Color(0xFF1565C0),
-                ),
-                tile(
-                  Icons.group_add_outlined,
-                  'Staff accounts',
-                  'Add or remove koperasi staff',
-                  () => context.push('/staff/accounts'),
-                ),
+                if (isOwner) ...[
+                  tile(
+                    Icons.dataset_outlined,
+                    'Load sample products',
+                    'For testing and the demo',
+                    () => _seed(context),
+                    color: const Color(0xFF1565C0),
+                  ),
+                  tile(
+                    Icons.history,
+                    'Load sample sales history',
+                    'For the Money tab and the restock plan demo',
+                    () => _seedHistory(context),
+                    color: const Color(0xFF1565C0),
+                  ),
+                  tile(
+                    Icons.group_add_outlined,
+                    'Team',
+                    'Owners and part-time crew: add, change role, remove',
+                    () => context.push('/staff/accounts'),
+                  ),
+                ] else
+                  tile(
+                    Icons.shopping_bag_outlined,
+                    'Shop as student',
+                    'Pre-order, AI Budget Planner, green points',
+                    () => context.go('/home'),
+                  ),
                 tile(
                   Icons.location_on_outlined,
                   'Find the koperasi',

@@ -26,6 +26,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _code = TextEditingController();
   final _name = TextEditingController();
   final _description = TextEditingController();
+  final _ingredients = TextEditingController();
+  final _tags = TextEditingController();
   final _price = TextEditingController();
   final _cost = TextEditingController();
   final _saveFoodPrice = TextEditingController();
@@ -55,6 +57,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _code,
       _name,
       _description,
+      _ingredients,
+      _tags,
       _price,
       _cost,
       _saveFoodPrice,
@@ -79,6 +83,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _code.text = p.barcode;
       _name.text = p.name;
       _description.text = p.description ?? '';
+      _ingredients.text = p.ingredients ?? '';
+      _tags.text = p.tags.join(', ');
       _price.text = senToInput(p.priceSen);
       final cost = _vm.originalCostSen;
       _cost.text = cost == null ? '' : senToInput(cost);
@@ -161,6 +167,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         code: _code.text,
         name: _name.text,
         description: _description.text,
+        ingredients: _ingredients.text,
+        tags: _tags.text,
         priceSen: parseRMToSen(_price.text)!,
         costPriceSen: _cost.text.trim().isEmpty
             ? null
@@ -281,6 +289,37 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       labelText: context.tr('Description (optional)'),
                       hintText: context.tr('e.g. flavour, size, how to use it'),
                       alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // The AI Budget Planner reads these for "no spicy",
+                  // "no peanuts" ...
+                  TextFormField(
+                    controller: _ingredients,
+                    minLines: 2,
+                    maxLines: 6,
+                    maxLength: 600,
+                    decoration: InputDecoration(
+                      labelText: context.tr('Ingredients (optional)'),
+                      hintText: context.tr(
+                        'Copy from the pack, e.g. wheat flour, palm oil, chilli',
+                      ),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Teaches the AI Budget Planner and search new words.
+                  TextFormField(
+                    controller: _tags,
+                    decoration: InputDecoration(
+                      labelText: context.tr('Tags (optional)'),
+                      hintText: context.tr('e.g. energy, exam, sarapan'),
+                      helperText: context.tr(
+                        'Words students might type, separated by commas. '
+                        'The AI Budget Planner and search use them.',
+                      ),
+                      helperMaxLines: 2,
+                      prefixIcon: const Icon(Icons.sell_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),

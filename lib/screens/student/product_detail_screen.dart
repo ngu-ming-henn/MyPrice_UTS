@@ -135,35 +135,21 @@ class ProductDetailScreen extends StatelessWidget {
         ),
         if (product.description != null) ...[
           const SizedBox(height: 16),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.info_outline, size: 20, color: context.brand),
-                      const SizedBox(width: 8),
-                      Text(
-                        context.tr('About this product'),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    // Sample descriptions have a Malay entry; text typed
-                    // by staff has none and is shown as written.
-                    context.tr(product.description!),
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
-                  ),
-                ],
-              ),
-            ),
+          _InfoCard(
+            icon: Icons.info_outline,
+            title: context.tr('About this product'),
+            // Sample descriptions have a Malay entry; text typed by staff
+            // has none and is shown as written.
+            text: context.tr(product.description!),
+          ),
+        ],
+        if (product.ingredients != null) ...[
+          const SizedBox(height: 16),
+          _InfoCard(
+            icon: Icons.list_alt,
+            title: context.tr('Ingredients'),
+            // As printed on the pack.
+            text: product.ingredients!,
           ),
         ],
         if (product.isOnSaveFood) ...[
@@ -253,6 +239,55 @@ class ProductDetailScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A titled card of text on the product page ("About this product",
+/// "Ingredients").
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 20, color: context.brand),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

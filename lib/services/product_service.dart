@@ -154,8 +154,9 @@ class ProductService {
 
   /// Adds the demo catalogue (section 14: "create ~50 sample products").
   /// Existing products keep their stock and prices; sample products loaded
-  /// before descriptions or cost prices existed get them. Returns how many
-  /// products were added, got a description and got a cost price.
+  /// before descriptions, ingredients, tags or cost prices existed get
+  /// them. Returns how many products were added, got a description,
+  /// ingredients or tags, and got a cost price.
   Future<({int added, int described, int costed})> seedSampleProducts(
     String staffId,
   ) async {
@@ -175,12 +176,23 @@ class ProductService {
         if (old != null) newCosts++;
       }
       if (old != null) {
-        // Only fill it in if staff have not renamed or described it.
-        final hasText = ((old['description'] as String?) ?? '').trim() != '';
-        if (!hasText && old['name'] == p.name && p.description != null) {
-          batch.update(_products.doc(p.barcode), {
+        // Only fill them in if staff have not renamed the product or
+        // written their own.
+        bool isEmpty(String field) =>
+            ((old[field] as String?) ?? '').trim().isEmpty;
+        final sameName = old['name'] == p.name;
+        final update = {
+          if (sameName && isEmpty('description') && p.description != null)
             'description': p.description,
-          });
+          if (sameName && isEmpty('ingredients') && p.ingredients != null)
+            'ingredients': p.ingredients,
+          if (sameName &&
+              ((old['tags'] as List?) ?? const []).isEmpty &&
+              p.tags.isNotEmpty)
+            'tags': p.tags,
+        };
+        if (update.isNotEmpty) {
+          batch.update(_products.doc(p.barcode), update);
           described++;
         }
         continue;

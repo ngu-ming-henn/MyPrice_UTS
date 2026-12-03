@@ -31,6 +31,9 @@ class DashboardScreen extends StatelessWidget {
           if (vm.error != null) return ErrorView(error: vm.error!);
           final todayOrders = vm.todaySales;
           final columns = gridColumns(context, minTileWidth: 160);
+          // Card height grows with the phone's text size (icon + value +
+          // 2-line label), so big text never overflows.
+          final textScale = MediaQuery.textScalerOf(context).scale(1);
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -48,19 +51,21 @@ class DashboardScreen extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
-              if (vm.shopIsEmpty)
+              if (vm.shopIsEmpty && vm.isOwner)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 16),
                   child: _EmptyShopCard(),
                 ),
               FadeSlideIn(
-                child: GridView.count(
-                  crossAxisCount: columns,
+                child: GridView(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    mainAxisExtent: 88 + 66 * textScale,
+                  ),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1.25,
                   children: [
                     StatCard(
                       label: context.tr("Today's sales ({count} orders)", {
@@ -69,7 +74,10 @@ class DashboardScreen extends StatelessWidget {
                       value: formatRM(vm.salesTodaySen),
                       icon: Icons.payments_outlined,
                       color: context.brand,
-                      onTap: () => context.go('/staff/money'),
+                      // The Money tab is the owner's.
+                      onTap: vm.isOwner
+                          ? () => context.go('/staff/money')
+                          : null,
                     ),
                     StatCard(
                       label: context.tr('Pending orders · {ready} ready', {
@@ -98,10 +106,13 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const FadeSlideIn(
-                delay: Duration(milliseconds: 80),
-                child: Column(children: [_CloseShopCard(), _RestockPlanCard()]),
-              ),
+              if (vm.isOwner)
+                const FadeSlideIn(
+                  delay: Duration(milliseconds: 80),
+                  child: Column(
+                    children: [_CloseShopCard(), _RestockPlanCard()],
+                  ),
+                ),
               SectionHeader(title: context.tr('Quick actions')),
               FadeSlideIn(
                 delay: const Duration(milliseconds: 150),
@@ -132,12 +143,20 @@ class DashboardScreen extends StatelessWidget {
                           label: context.tr('Pickup'),
                           onTap: () => context.go('/staff/orders'),
                         ),
-                        _QuickAction(
-                          icon: Icons.add_box_outlined,
-                          color: const Color(0xFF8E24AA),
-                          label: context.tr('Add product'),
-                          onTap: () => context.push('/staff/product-new'),
-                        ),
+                        if (vm.isOwner)
+                          _QuickAction(
+                            icon: Icons.add_box_outlined,
+                            color: const Color(0xFF8E24AA),
+                            label: context.tr('Add product'),
+                            onTap: () => context.push('/staff/product-new'),
+                          )
+                        else
+                          _QuickAction(
+                            icon: Icons.notifications_active_outlined,
+                            color: const Color(0xFF8E24AA),
+                            label: context.tr('Alerts'),
+                            onTap: () => context.push('/staff/alerts'),
+                          ),
                       ],
                     ),
                   ),

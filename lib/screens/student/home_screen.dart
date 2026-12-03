@@ -36,7 +36,14 @@ class StudentHomeScreen extends StatelessWidget {
           children: [
             SmartShopLogo(size: 34, shadow: false),
             SizedBox(width: 10),
-            Text('SmartShop', style: TextStyle(fontWeight: FontWeight.w700)),
+            // Shortens instead of overflowing with large phone text.
+            Flexible(
+              child: Text(
+                'SmartShop',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
         ),
         actions: [

@@ -233,8 +233,8 @@ class _ProfileMissingScreenState extends State<ProfileMissingScreen> {
                 const SizedBox(height: 8),
                 Text(
                   '• ${context.tr('No Student ID needed for staff.')}\n'
-                  '• ${context.tr('The first staff to join becomes the admin.')}\n'
-                  '• ${context.tr('After that, an admin adds new staff emails in More → Staff accounts.')}',
+                  '• ${context.tr('The first staff to join becomes the owner.')}\n'
+                  '• ${context.tr('After that, the owner adds people in More → Team.')}',
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
                 ),
               ],

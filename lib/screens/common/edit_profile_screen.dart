@@ -77,7 +77,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         textCapitalization: TextCapitalization.characters,
         textInputAction: TextInputAction.next,
         decoration: InputDecoration(
-          labelText: context.tr(_user.isStaff ? 'Staff ID' : 'Student ID'),
+          labelText: context.tr(_user.isOwner ? 'Staff ID' : 'Student ID'),
           prefixIcon: const Icon(Icons.badge_outlined),
         ),
         validator: validateStudentId,

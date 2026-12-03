@@ -41,6 +41,8 @@ List<Product> buildSampleProducts(DateTime now) {
     lowStockThreshold: threshold,
     expiryDate: expiresInDays == null ? null : inDays(expiresInDays),
     description: about,
+    ingredients: _sampleIngredients[name],
+    tags: _sampleTags[name] ?? const [],
   );
 
   return [
@@ -472,6 +474,106 @@ List<Product> buildSampleProducts(DateTime now) {
     ),
   ];
 }
+
+/// Demo ingredients for the food, drinks and snacks, so "no spicy" or "no
+/// peanuts" in the AI Budget Planner has something to check. Simplified
+/// for the demo, not copied from real packs.
+const _sampleIngredients = <String, String>{
+  // Drinks
+  'Milo Can 400g':
+      'Malt extract (barley), milk powder, sugar, cocoa powder, palm oil, '
+      'vitamins and minerals.',
+  'Mineral Water 500ml': 'Natural mineral water.',
+  '100Plus Isotonic 500ml':
+      'Carbonated water, sugar, citric acid, sodium citrate, potassium '
+      'chloride, flavouring.',
+  'Teh Tarik 3-in-1 (10 sachets)':
+      'Sugar, creamer (glucose syrup, palm oil), milk powder, instant tea.',
+  'Fresh Milk 1L': 'Fresh full cream milk (100% from cows).',
+  'Milo Ais (cup)':
+      'Milo (malt extract from barley, milk powder, cocoa), sweetened '
+      'condensed milk, ice.',
+  'Teh Ais (cup)':
+      'Tea, evaporated milk, sweetened condensed milk, sugar, ice.',
+  'Coca-Cola Can 320ml':
+      'Carbonated water, sugar, caramel colour, phosphoric acid, natural '
+      'flavourings, caffeine.',
+  'Chocolate Milk 200ml': 'Milk, sugar, cocoa powder, stabiliser.',
+  'Nescafe Latte Can 240ml':
+      'Water, milk, sugar, coffee, emulsifier, stabiliser.',
+  // Food
+  'White Bread Loaf':
+      'Wheat flour, water, sugar, yeast, palm oil, salt, emulsifier.',
+  'Kuih Lapis':
+      'Rice flour, tapioca flour, coconut milk, sugar, pandan, food colouring.',
+  'Curry Puff':
+      'Pastry (wheat flour, margarine, water), potato, onion, curry powder, '
+      'chilli, salt.',
+  'Nasi Lemak Bungkus':
+      'Rice cooked in coconut milk, sambal (chilli, onion, anchovies, '
+      'sugar), boiled egg, fried peanuts, cucumber.',
+  'Tuna Sandwich':
+      'Bread (wheat flour, water, yeast, sugar), tuna, mayonnaise (soybean '
+      'oil, egg yolk, vinegar), lettuce, black pepper.',
+  'Strawberry Yogurt Cup':
+      'Yogurt (milk, live cultures), sugar, strawberry pieces, stabiliser.',
+  'Gardenia Classic Bread':
+      'Wheat flour, water, sugar, yeast, vegetable oil, milk powder, salt.',
+  'Roti Kaya (bun)':
+      'Bun (wheat flour, sugar, yeast, butter, egg), kaya (coconut milk, '
+      'egg, sugar, pandan).',
+  'Maggi Curry Cup Noodles':
+      'Noodles (wheat flour, palm oil, salt), seasoning (salt, sugar, curry '
+      'powder, chilli powder, onion, garlic, chicken flavour).',
+  'Indomie Mi Goreng':
+      'Noodles (wheat flour, palm oil, salt), sweet soy sauce (sugar, '
+      'soybean, wheat), chilli sauce, garlic, fried shallots.',
+  'Chicken Curry Puff':
+      'Pastry (wheat flour, margarine, water), chicken, potato, onion, '
+      'curry powder, chilli, salt.',
+  // Snacks
+  'Instant Noodle Snack':
+      'Noodles (wheat flour, palm oil, salt), seasoning (sugar, salt, '
+      'chilli powder, chicken flavour).',
+  'Potato Chips 60g': 'Potatoes, palm oil, salt.',
+  'Chocolate Bar':
+      'Milk chocolate (sugar, cocoa butter, milk powder, cocoa mass, soy '
+      'lecithin). May contain peanuts.',
+  'Cream Crackers': 'Wheat flour, palm oil, salt, yeast, raising agent.',
+  'Chocolate Muffin':
+      'Wheat flour, sugar, egg, palm oil, milk, cocoa powder, chocolate '
+      'chips, raising agent.',
+  'Twisties Cheese 60g':
+      'Corn, palm oil, cheese powder (milk), salt, flavour enhancer (MSG).',
+  'Oreo Original 133g':
+      'Wheat flour, sugar, palm oil, cocoa powder, glucose syrup, raising '
+      'agents, salt, soy lecithin, flavouring.',
+  'Peanut Butter Biscuits':
+      'Wheat flour, sugar, peanut butter (peanuts, salt), palm oil, raising '
+      'agent.',
+};
+
+/// Demo tags: words students type that are not in the product names, so
+/// "something for energy" or "nak sarapan" find these items.
+const _sampleTags = <String, List<String>>{
+  'Milo Can 400g': ['energy', 'tenaga', 'breakfast', 'sarapan'],
+  'Milo Ais (cup)': ['energy', 'tenaga'],
+  'Nescafe Latte Can 240ml': [
+    'energy', 'tenaga', 'awake', 'mengantuk', 'exam', 'peperiksaan', //
+  ],
+  'Teh Tarik 3-in-1 (10 sachets)': ['awake', 'mengantuk', 'breakfast'],
+  '100Plus Isotonic 500ml': ['sports', 'sukan', 'energy', 'tenaga'],
+  'Mineral Water 500ml': ['sports', 'sukan'],
+  'Chocolate Bar': ['energy', 'tenaga'],
+  'White Bread Loaf': ['breakfast', 'sarapan'],
+  'Gardenia Classic Bread': ['breakfast', 'sarapan'],
+  'Roti Kaya (bun)': ['breakfast', 'sarapan'],
+  'Nasi Lemak Bungkus': ['breakfast', 'sarapan', 'filling', 'kenyang'],
+  'Strawberry Yogurt Cup': ['light', 'ringan'],
+  'Scientific Calculator': ['exam', 'peperiksaan'],
+  'Pencil (loose)': ['exam', 'peperiksaan'],
+  'Foldable Umbrella': ['rain', 'hujan'],
+};
 
 /// Demo cost price (what the koperasi pays the supplier): about 70% of the
 /// selling price, rounded to 10 sen.

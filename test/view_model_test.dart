@@ -2,14 +2,21 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartshop/core/constants.dart';
+import 'package:smartshop/core/router.dart';
+import 'package:smartshop/models/app_user.dart';
 import 'package:smartshop/models/money.dart';
 import 'package:smartshop/models/order.dart';
 import 'package:smartshop/models/product.dart';
 import 'package:smartshop/services/money_service.dart';
+import 'package:smartshop/services/auth_service.dart';
+import 'package:smartshop/services/budget_planner_service.dart';
 import 'package:smartshop/services/order_service.dart';
 import 'package:smartshop/services/product_service.dart';
+import 'package:smartshop/viewmodels/cart_view_model.dart';
 import 'package:smartshop/viewmodels/staff/dashboard_view_model.dart';
 import 'package:smartshop/viewmodels/staff/orders_queue_view_model.dart';
+import 'package:smartshop/viewmodels/staff/staff_accounts_view_model.dart';
+import 'package:smartshop/viewmodels/student/budget_planner_view_model.dart';
 import 'package:smartshop/viewmodels/student/product_list_view_model.dart';
 
 // MVVM pays off here: ViewModels are tested with fake services, without a
@@ -26,8 +33,53 @@ class FakeProducts implements ProductService {
   Stream<List<Product>> watchActiveProducts() =>
       all.stream.map((l) => l.where((p) => p.isActive).toList());
 
+  /// What the AI Budget Planner loads.
+  List<Product> active = const [];
+
+  @override
+  Future<List<Product>> getActiveProducts() async => active;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+AppUser person(String uid, String role, {String? email}) => AppUser(
+  uid: uid,
+  name: uid,
+  email: email ?? '$uid@uts.edu.my',
+  studentId: '',
+  role: role,
+  greenPoints: 0,
+);
+
+/// Team data the test controls; records the role changes.
+class FakeTeam implements AuthService {
+  final team = StreamController<List<AppUser>>.broadcast();
+  final invites = StreamController<List<TeamInvite>>.broadcast();
+  final roles = <String, String>{};
+
+  @override
+  Stream<List<AppUser>> watchTeam() => team.stream;
+  @override
+  Stream<List<TeamInvite>> watchInvites() => invites.stream;
+  @override
+  Future<void> setRole(AppUser user, String role) async =>
+      roles[user.uid] = role;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The planner without Firebase: no past purchases; records the words it
+/// would save for "Teach the AI".
+class FakePlanner extends BudgetPlannerService {
+  final recorded = <String>[];
+
+  @override
+  Future<Map<String, int>> myPurchaseCounts(String uid) async => const {};
+
+  @override
+  Future<void> recordUnmatchedWords(List<String> words) async =>
+      recorded.addAll(words);
 }
 
 /// Live orders the test controls; records staff actions.
@@ -220,6 +272,93 @@ void main() {
     vm.showCategory(null);
     vm.search('mil');
     expect(vm.items!.map((p) => p.name), ['Milo']);
+    vm.dispose();
+  });
+
+  test('planner fixes typos and passes unknown words on to staff', () async {
+    final products = FakeProducts()
+      ..active = [
+        product('Nescafe Latte', category: 'Drinks'),
+        product('Maggi Kari'),
+        product('Roti Kaya'),
+      ];
+    final planner = FakePlanner();
+    final vm = BudgetPlannerViewModel(
+      planner,
+      products,
+      CartViewModel(),
+      'student-1',
+    );
+    await vm.suggest(budgetSen: 1000, wishes: 'nescaffe, keto, no spicy');
+    expect(vm.usedWishes.fixed, {'nescaffe': 'nescafe'});
+    expect(vm.unmatched, ['keto']);
+    expect(planner.recorded, ['keto']);
+    final names = vm.combos!.expand((c) => c.items).map((p) => p.name);
+    expect(names, isNot(contains('Maggi Kari')));
+    expect(
+      vm.combos!.first.items.map((p) => p.name),
+      contains('Nescafe Latte'),
+    );
+    vm.dispose();
+  });
+
+  test('roles: crew are students who work; the owner does everything', () {
+    final crew = person('ali', UserRoles.crew);
+    final owner = person('aminah', UserRoles.staff);
+    final student = person('siti', UserRoles.student);
+    expect([crew.isStaff, crew.isCrew, crew.isOwner], [true, true, false]);
+    expect([owner.isStaff, owner.isCrew, owner.isOwner], [true, false, true]);
+    expect([student.isStaff, student.isCrew], [false, false]);
+  });
+
+  test('crew may not open the owner pages', () {
+    for (final loc in [
+      '/staff/money',
+      '/staff/close',
+      '/staff/restock',
+      '/staff/calendar',
+      '/staff/reports',
+      '/staff/product-new',
+      '/staff/product/SK-000001',
+      '/staff/accounts',
+      '/staff/teach-ai',
+    ]) {
+      expect(isOwnerOnlyRoute(loc), isTrue, reason: loc);
+    }
+    for (final loc in [
+      '/staff',
+      '/staff/orders',
+      '/staff/stock',
+      '/staff/counter',
+      '/staff/alerts',
+      '/staff/products',
+      '/staff/label/SK-000001',
+      '/staff/more',
+    ]) {
+      expect(isOwnerOnlyRoute(loc), isFalse, reason: loc);
+    }
+  });
+
+  test('team: owners, crew and who is still waiting to join', () async {
+    final auth = FakeTeam();
+    final vm = StaffAccountsViewModel(auth, 'aminah');
+    expect(vm.loading, isTrue);
+    final ali = person('ali', UserRoles.crew, email: 'Ali@uts.edu.my');
+    auth.team.add([person('aminah', UserRoles.staff), ali]);
+    auth.invites.add([
+      (email: 'ali@uts.edu.my', role: UserRoles.crew), // already joined
+      (email: 'mei@uts.edu.my', role: UserRoles.crew),
+    ]);
+    await settle();
+    expect(vm.owners.map((u) => u.uid), ['aminah']);
+    expect(vm.crew.map((u) => u.uid), ['ali']);
+    expect(vm.waiting.map((i) => i.email), ['mei@uts.edu.my']);
+    expect(vm.isMe(vm.owners.single), isTrue);
+
+    await vm.makeOwner(ali);
+    expect(auth.roles['ali'], UserRoles.staff);
+    await vm.removeFromTeam(ali);
+    expect(auth.roles['ali'], UserRoles.student);
     vm.dispose();
   });
 }

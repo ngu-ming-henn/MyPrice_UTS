@@ -36,7 +36,9 @@ class ProductListViewModel extends ViewModel {
       if (_saveFood && !p.isOnSaveFood) return false;
       if (_inStockOnly && p.isOutOfStock) return false;
       if (q.isEmpty) return true;
-      return p.name.toLowerCase().contains(q) || p.barcode.toLowerCase() == q;
+      return p.name.toLowerCase().contains(q) ||
+          p.barcode.toLowerCase() == q ||
+          p.tags.any((t) => t.contains(q));
     }).toList();
   }
 
