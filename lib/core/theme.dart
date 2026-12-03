@@ -10,7 +10,7 @@ class AppColors {
   static const primaryLight = Color(0xFFDCDDF7); // chips, highlights
   static const accent = Color(0xFFD4AF37); // UTS gold: badges, "Ready"
   static const eco = Color(0xFF2E7D32); // green: points and sustainability
-  static const background = Color(0xFFF4F6FB);
+  static const background = Color(0xFFF5F4FB); // soft pearl
   static const error = Color(0xFFD32F2F); // out of stock, errors
   static const warning = Color(
     0xFFE65100,
@@ -34,6 +34,28 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [primary, primaryBright],
+  );
+
+  /// Pearl background of the student Home and the AI assistant: white,
+  /// then a touch of lavender and mint (soft AI-assistant look).
+  static const pearlGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFBFAFE), Color(0xFFF1EFFB), Color(0xFFE3F4F1)],
+    stops: [0, 0.6, 1],
+  );
+  static const pearlGradientDark = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF0E1022), Color(0xFF16163A), Color(0xFF0F2A2C)],
+    stops: [0, 0.6, 1],
+  );
+
+  /// The AI orb: light blue centre, UTS navy edge.
+  static const orbGradient = RadialGradient(
+    center: Alignment(-0.3, -0.35),
+    colors: [Color(0xFFBFD0FF), primaryBright, primary],
+    stops: [0, 0.45, 1],
   );
 }
 
@@ -91,14 +113,22 @@ ThemeData buildAppTheme({
     textTheme: useGoogleFonts
         ? GoogleFonts.poppinsTextTheme(base.textTheme)
         : base.textTheme,
+    // Light, airy app bars (soft AI-assistant look) with UTS navy text.
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? AppColors.appBarDark : AppColors.primary,
-      foregroundColor: Colors.white,
+      backgroundColor: dark ? AppColors.backgroundDark : AppColors.background,
+      foregroundColor: dark ? Colors.white : AppColors.primary,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
+      titleTextStyle: base.textTheme.titleLarge?.copyWith(
+        color: dark ? Colors.white : AppColors.primary,
+        fontWeight: FontWeight.w700,
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
       indicatorColor: scheme.secondaryContainer,
       labelTextStyle: WidgetStatePropertyAll(
         base.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -129,19 +159,31 @@ ThemeData buildAppTheme({
       focusedErrorBorder: border(scheme.error, 2),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
+    // Frosted-glass cards: almost white, a soft lavender edge.
     cardTheme: CardThemeData(
-      color: scheme.surface,
+      color: dark
+          ? AppColors.surfaceDark.withValues(alpha: 0.92)
+          : Colors.white.withValues(alpha: 0.9),
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.07),
+          color: dark
+              ? Colors.white.withValues(alpha: 0.08)
+              : AppColors.primaryLight.withValues(alpha: 0.9),
         ),
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: const StadiumBorder(),
+      backgroundColor: dark ? AppColors.surfaceDark : Colors.white,
+      side: BorderSide(
+        color: dark
+            ? Colors.white.withValues(alpha: 0.12)
+            : AppColors.primaryLight,
+      ),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );

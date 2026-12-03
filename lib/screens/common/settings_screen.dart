@@ -93,6 +93,34 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          // The campus photos are free to use with this credit (licence).
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 80),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('Photo credits'),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '• ${context.tr('UTS campus, Sibu: Cerevisae')}\n'
+                      '• ${context.tr('Green atrium, UTS: Rain8029')}\n'
+                      '${context.tr('Both from Wikimedia Commons, licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).')}',
+                      style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

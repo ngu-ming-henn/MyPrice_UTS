@@ -29,6 +29,7 @@ import 'package:smartshop/screens/staff/restock_screen.dart';
 import 'package:smartshop/screens/staff/staff_accounts_screen.dart';
 import 'package:smartshop/screens/staff/stock_screen.dart';
 import 'package:smartshop/screens/staff/teach_ai_screen.dart';
+import 'package:smartshop/screens/student/assistant_screen.dart';
 import 'package:smartshop/screens/student/cart_screen.dart';
 import 'package:smartshop/screens/student/green_points_screen.dart';
 import 'package:smartshop/screens/student/home_screen.dart';
@@ -42,6 +43,7 @@ import 'package:smartshop/services/expiry_scan_service.dart';
 import 'package:smartshop/services/money_service.dart';
 import 'package:smartshop/services/order_service.dart';
 import 'package:smartshop/services/product_service.dart';
+import 'package:smartshop/services/speech_service.dart';
 import 'package:smartshop/services/stock_service.dart';
 import 'package:smartshop/viewmodels/auth_view_model.dart';
 import 'package:smartshop/viewmodels/cart_view_model.dart';
@@ -62,6 +64,7 @@ import 'package:smartshop/viewmodels/staff/restock_view_model.dart';
 import 'package:smartshop/viewmodels/staff/staff_accounts_view_model.dart';
 import 'package:smartshop/viewmodels/staff/stock_view_model.dart';
 import 'package:smartshop/viewmodels/staff/teach_ai_view_model.dart';
+import 'package:smartshop/viewmodels/student/assistant_view_model.dart';
 import 'package:smartshop/viewmodels/student/checkout_view_model.dart';
 import 'package:smartshop/viewmodels/student/green_points_view_model.dart';
 import 'package:smartshop/viewmodels/student/home_view_model.dart';
@@ -167,6 +170,8 @@ class FakeProducts implements ProductService {
   @override
   Stream<List<Product>> watchActiveProducts() => Stream.value([maggi]);
   @override
+  Future<List<Product>> getActiveProducts() async => [maggi];
+  @override
   Stream<Product?> watchProduct(String barcode) => Stream.value(maggi);
   @override
   Future<Product?> findByBarcode(String code) async => maggi;
@@ -257,12 +262,23 @@ class FakeAuth implements AuthService {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-class FakePlanner implements BudgetPlannerService {
+/// The real planner (suggest) over fake data.
+class FakePlanner extends BudgetPlannerService {
   @override
   Stream<List<WishWord>> watchUnmatchedWords() => Stream.value([
     WishWord('keto', 5, DateTime.now()),
     const WishWord('coke', 2, null),
   ]);
+  @override
+  Future<Map<String, int>> myPurchaseCounts(String uid) async => const {};
+  @override
+  Future<void> recordUnmatchedWords(List<String> words) async {}
+}
+
+/// A phone without a speech recogniser: the assistant offers typing.
+class NoSpeech implements SpeechService {
+  @override
+  Future<bool> init() async => false;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -338,6 +354,28 @@ void main() {
         t,
         (_) => ProductListViewModel(products),
         const ProductListScreen(),
+      );
+    });
+    testWidgets('SmartShop AI: waiting, then with an answer', (t) async {
+      AssistantViewModel assistant(BuildContext c) => AssistantViewModel(
+        NoSpeech(),
+        products,
+        orders,
+        FakePlanner(),
+        c.read<CartViewModel>(),
+        'student-1',
+        languageCode: 'en',
+      );
+      await open(t, assistant, const AssistantScreen());
+      await open(
+        t,
+        assistant,
+        const AssistantScreen(initialQuestion: 'Lunch under RM15, tak pedas'),
+      );
+      await open(
+        t,
+        assistant,
+        const AssistantScreen(initialQuestion: 'Where is my order?'),
       );
     });
     testWidgets('Product page', (t) async {

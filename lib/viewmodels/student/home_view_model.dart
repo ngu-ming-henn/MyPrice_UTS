@@ -4,16 +4,34 @@ import '../../services/order_service.dart';
 import '../../services/product_service.dart';
 import '../view_model.dart';
 
+/// Morning, afternoon or evening: the Home greeting and the meal the AI
+/// suggests.
+enum DayPart { morning, afternoon, evening }
+
+DayPart dayPartOf(DateTime time) => time.hour < 11
+    ? DayPart.morning
+    : time.hour < 17
+    ? DayPart.afternoon
+    : DayPart.evening;
+
 /// Home: live products (Save Food deals, popular, the Hot Deal advert) and
 /// the student's orders that are ready for pickup.
 class HomeViewModel extends ViewModel {
-  HomeViewModel(ProductService products, OrderService orders, String uid) {
+  HomeViewModel(
+    ProductService products,
+    OrderService orders,
+    String uid, {
+    DateTime? now,
+  }) : _now = now {
     follow(products.watchActiveProducts(), (list) => _products = list);
     follow(orders.watchMyOrders(uid), (list) => _orders = list);
   }
 
+  final DateTime? _now;
   List<Product>? _products;
   List<Order> _orders = const [];
+
+  DayPart get dayPart => dayPartOf(_now ?? DateTime.now());
 
   /// Null while loading.
   List<Product>? get products => _products;
@@ -42,14 +60,4 @@ class HomeViewModel extends ViewModel {
       [...deals, ...popular.where((p) => !p.isOnSaveFood)].take(6).toList();
 
   List<Order> get readyOrders => _orders.where((o) => o.isReady).toList();
-
-  /// The "Find the koperasi" card was closed with ✕. Kept until the app is
-  /// opened again (on purpose not saved), so it is shared by every Home.
-  static bool _shopCardHidden = false;
-  bool get shopCardHidden => _shopCardHidden;
-
-  void hideShopCard() {
-    _shopCardHidden = true;
-    notify();
-  }
 }

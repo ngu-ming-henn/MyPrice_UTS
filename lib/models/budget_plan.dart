@@ -74,7 +74,9 @@ class Wishes {
     'sangat', 'terlalu', 'but', 'tapi', 'also', 'juga', 'keep', 'get',
     'have', 'can', 'boleh', 'today', 'hari', 'ini', 'lah', 'food',
     'makanan', 'minuman', 'drinks', 'anything', 'apa', 'lagi', 'ringgit',
-    'sen', //
+    'sen', 'order', 'orders', 'buy', 'beli', 'pesan', 'tempah', 'give',
+    'bagi', 'show', 'find', 'cari', 'tunjuk', 'recommend', 'suggest',
+    'cadang', 'budget', 'bajet', 'only', 'jer', 'saja', 'tolong', 'could', //
   };
   static const _cheapWords = {
     'cheap', 'cheaper', 'cheapest', 'murah', 'termurah', 'jimat',

@@ -7,10 +7,12 @@ import '../services/budget_planner_service.dart';
 import '../services/location_service.dart';
 import '../services/money_service.dart';
 import '../services/order_service.dart';
+import '../services/speech_service.dart';
 import '../services/product_service.dart';
 import '../services/stock_service.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/cart_view_model.dart';
+import '../viewmodels/settings_view_model.dart';
 import '../viewmodels/common/order_view_model.dart';
 import '../viewmodels/shop_map_view_model.dart';
 import '../viewmodels/staff/alerts_view_model.dart';
@@ -29,6 +31,7 @@ import '../viewmodels/staff/restock_view_model.dart';
 import '../viewmodels/staff/staff_accounts_view_model.dart';
 import '../viewmodels/staff/teach_ai_view_model.dart';
 import '../viewmodels/staff/stock_view_model.dart';
+import '../viewmodels/student/assistant_view_model.dart';
 import '../viewmodels/student/budget_planner_view_model.dart';
 import '../viewmodels/student/checkout_view_model.dart';
 import '../viewmodels/student/green_points_view_model.dart';
@@ -65,6 +68,7 @@ import '../screens/staff/staff_accounts_screen.dart';
 import '../screens/staff/teach_ai_screen.dart';
 import '../screens/staff/staff_shell.dart';
 import '../screens/staff/stock_screen.dart';
+import '../screens/student/assistant_screen.dart';
 import '../screens/student/budget_planner_screen.dart';
 import '../screens/student/cart_screen.dart';
 import '../screens/student/green_points_screen.dart';
@@ -260,6 +264,25 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
             uid(),
           ),
           const BudgetPlannerScreen(),
+        ),
+      ),
+      // 🎙️ Voice AI: /assistant?listen=1 starts listening, ?q=... asks.
+      GoRoute(
+        path: '/assistant',
+        builder: (_, state) => _mvvm(
+          (c) => AssistantViewModel(
+            c.read<SpeechService>(),
+            c.read<ProductService>(),
+            c.read<OrderService>(),
+            c.read<BudgetPlannerService>(),
+            c.read<CartViewModel>(),
+            uid(),
+            languageCode: c.read<SettingsViewModel>().language,
+          ),
+          AssistantScreen(
+            initialQuestion: state.uri.queryParameters['q'],
+            listenOnOpen: state.uri.queryParameters['listen'] == '1',
+          ),
         ),
       ),
       GoRoute(

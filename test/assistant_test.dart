@@ -1,0 +1,272 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smartshop/core/constants.dart';
+import 'package:smartshop/models/assistant.dart';
+import 'package:smartshop/models/budget_plan.dart';
+import 'package:smartshop/models/order.dart';
+import 'package:smartshop/models/product.dart';
+import 'package:smartshop/services/budget_planner_service.dart';
+import 'package:smartshop/services/order_service.dart';
+import 'package:smartshop/services/product_service.dart';
+import 'package:smartshop/services/speech_service.dart';
+import 'package:smartshop/viewmodels/cart_view_model.dart';
+import 'package:smartshop/viewmodels/student/assistant_view_model.dart';
+
+Product item(
+  String name,
+  String category,
+  int priceSen, {
+  int? saveFoodPriceSen,
+  String? ingredients,
+  List<String> tags = const [],
+}) => Product(
+  barcode: name,
+  name: name,
+  category: category,
+  priceSen: priceSen,
+  saveFoodPriceSen: saveFoodPriceSen,
+  stock: 10,
+  lowStockThreshold: 5,
+  ingredients: ingredients,
+  tags: tags,
+);
+
+Order order(String id, String status) => Order(
+  id: id,
+  type: OrderType.preorder,
+  userId: 'stu1',
+  customerName: 'Siti',
+  items: const [],
+  totalSen: 300,
+  status: status,
+  noPlasticBag: true,
+  pickupCode: 'ABC234',
+  pointsEarned: 5,
+  createdAt: DateTime(2026, 12, 3, 8),
+);
+
+final shop = [
+  item('Roti Kaya (bun)', 'Food', 180, tags: ['breakfast', 'sarapan']),
+  item('Curry Puff', 'Food', 150, ingredients: 'Potato, curry powder, chilli.'),
+  item('Teh Ais (cup)', 'Drinks', 250),
+  item('Milo Ais (cup)', 'Drinks', 300),
+  item('Chocolate Bar', 'Snacks', 320),
+  item('Bread', 'Food', 390, saveFoodPriceSen: 200),
+];
+
+class FakeProducts implements ProductService {
+  @override
+  Future<List<Product>> getActiveProducts() async => shop;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class FakeOrders implements OrderService {
+  List<Order> mine = const [];
+  @override
+  Stream<List<Order>> watchMyOrders(String uid) => Stream.value(mine);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class FakePlanner extends BudgetPlannerService {
+  final recorded = <String>[];
+  @override
+  Future<Map<String, int>> myPurchaseCounts(String uid) async => const {};
+  @override
+  Future<void> recordUnmatchedWords(List<String> words) async =>
+      recorded.addAll(words);
+}
+
+/// A microphone the test speaks into.
+class FakeSpeech implements SpeechService {
+  FakeSpeech({this.available = true});
+  final bool available;
+  void Function(String words, bool done)? speak;
+  void Function(double level)? loudness;
+  String? language;
+
+  @override
+  Future<bool> init() async => available;
+  @override
+  Future<void> listen({
+    required String languageCode,
+    required void Function(String words, bool done) onWords,
+    required void Function(double level) onLevel,
+    required void Function() onStopped,
+    required void Function(String error) onError,
+  }) async {
+    language = languageCode;
+    speak = onWords;
+    loudness = onLevel;
+  }
+
+  @override
+  Future<void> stop() async {}
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+void main() {
+  group('understands what the student says', () {
+    test('a meal with a budget, in Malay or English', () {
+      for (final said in [
+        'Nak sarapan bawah RM5, tak pedas',
+        'breakfast under rm 5, no spicy',
+        'sarapan lima ringgit tak nak pedas',
+      ]) {
+        final r = AssistantRequest.parse(said);
+        expect(r.task, AssistantTask.plan, reason: said);
+        expect(r.budgetSen, 500, reason: said);
+        expect(r.budgetHeard, isTrue, reason: said);
+        expect(r.slots, MealType.breakfast.slots, reason: said);
+        // Said aloud, "under RM5" is the whole budget, not per item.
+        expect(r.wishes.maxItemPriceSen, isNull, reason: said);
+        expect(r.wishes.avoid.single, anyOf('pedas', 'spicy'), reason: said);
+      }
+    });
+
+    test('no amount: RM10; drinks only for "cold drink"', () {
+      final r = AssistantRequest.parse('Cold drink, kurang manis');
+      expect(r.budgetSen, AssistantRequest.defaultBudgetSen);
+      expect(r.budgetHeard, isFalse);
+      expect(r.slots, ['Drinks']);
+      expect(r.wishes.prefer, ['cold']);
+      expect(r.wishes.avoid, ['manis']);
+    });
+
+    test('"where is my order" is about orders, "order nasi" is a wish', () {
+      for (final said in [
+        'Where is my order?',
+        'mana pesanan saya',
+        'order saya dah siap ke',
+        'track my order',
+      ]) {
+        expect(
+          AssistantRequest.parse(said).task,
+          AssistantTask.orders,
+          reason: said,
+        );
+      }
+      final buy = AssistantRequest.parse('saya nak order nasi lemak');
+      expect(buy.task, AssistantTask.plan);
+      expect(buy.wishes.prefer, ['nasi', 'lemak']);
+    });
+
+    test('Save Food deals', () {
+      for (final said in ['Any Save Food deals?', 'ada diskaun tak']) {
+        expect(
+          AssistantRequest.parse(said).task,
+          AssistantTask.deals,
+          reason: said,
+        );
+      }
+    });
+  });
+
+  group('SmartShop AI (voice assistant)', () {
+    AssistantViewModel assistant({
+      FakeSpeech? speech,
+      FakeOrders? orders,
+      FakePlanner? planner,
+    }) => AssistantViewModel(
+      speech ?? FakeSpeech(),
+      FakeProducts(),
+      orders ?? FakeOrders(),
+      planner ?? FakePlanner(),
+      CartViewModel(),
+      'stu1',
+      languageCode: 'ms',
+    );
+
+    test('listens, then plans a meal within the budget', () async {
+      final speech = FakeSpeech();
+      final vm = assistant(speech: speech);
+      await vm.startListening();
+      expect(vm.status, AssistantStatus.listening);
+      expect(speech.language, 'ms');
+
+      speech.loudness!(0.7);
+      speech.speak!('nak sarapan bawah RM5', false);
+      expect(vm.heard, 'nak sarapan bawah RM5');
+      expect(vm.level, 0.7);
+
+      speech.speak!('nak sarapan bawah RM5 tak pedas', true);
+      await pumpEventQueue();
+      expect(vm.status, AssistantStatus.answered);
+      final answer = vm.answer!;
+      expect(answer.task, AssistantTask.plan);
+      expect(answer.combos, isNotEmpty);
+      for (final c in answer.combos) {
+        expect(c.totalSen, lessThanOrEqualTo(500));
+        // Breakfast: food and drinks only; nothing spicy.
+        expect(c.items.map((p) => p.category), everyElement(isNot('Snacks')));
+        expect(c.items.map((p) => p.name), isNot(contains('Curry Puff')));
+      }
+      // The tag "sarapan" lifts the roti kaya to the first combo.
+      expect(
+        answer.combos.first.items.map((p) => p.name),
+        contains('Roti Kaya (bun)'),
+      );
+      vm.dispose();
+    });
+
+    test(
+      'a typed question works the same; unknown words go to staff',
+      () async {
+        final planner = FakePlanner();
+        final vm = assistant(planner: planner);
+        await vm.ask('keto drink under RM3');
+        expect(vm.answer!.unmatched, ['keto']);
+        expect(planner.recorded, ['keto']);
+        vm.dispose();
+      },
+    );
+
+    test('tells the order status, newest open order first', () async {
+      final orders = FakeOrders()
+        ..mine = [
+          order('done', OrderStatus.collected),
+          order('ready', OrderStatus.ready),
+        ];
+      final vm = assistant(orders: orders);
+      await vm.ask('Where is my order?');
+      expect(vm.answer!.task, AssistantTask.orders);
+      expect(vm.answer!.orders.map((o) => o.id), ['ready']);
+      vm.dispose();
+    });
+
+    test('lists the Save Food deals', () async {
+      final vm = assistant();
+      await vm.ask('Any Save Food deals?');
+      expect(vm.answer!.deals.map((p) => p.name), ['Bread']);
+      vm.dispose();
+    });
+
+    test('no microphone: says so, and typing still works', () async {
+      final vm = assistant(speech: FakeSpeech(available: false));
+      await vm.startListening();
+      expect(vm.voiceUnavailable, isTrue);
+      expect(vm.status, AssistantStatus.idle);
+      await vm.ask('teh ais');
+      expect(vm.status, AssistantStatus.answered);
+      vm.dispose();
+    });
+
+    test('a combo goes into the cart', () async {
+      final cart = CartViewModel();
+      final vm = AssistantViewModel(
+        FakeSpeech(),
+        FakeProducts(),
+        FakeOrders(),
+        FakePlanner(),
+        cart,
+        'stu1',
+        languageCode: 'en',
+      );
+      await vm.ask('breakfast under RM5');
+      vm.addToCart(vm.answer!.combos.first, replaceCart: false);
+      expect(cart.itemCount, vm.answer!.combos.first.items.length);
+      vm.dispose();
+    });
+  });
+}

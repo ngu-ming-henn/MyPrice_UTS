@@ -55,13 +55,13 @@ class GreenPointsChip extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
+              color: context.eco.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.eco, size: 18, color: Colors.white),
+                Icon(Icons.eco, size: 18, color: context.eco),
                 const SizedBox(width: 4),
                 Semantics(
                   label: context.tr('{points} green points', {
@@ -70,8 +70,8 @@ class GreenPointsChip extends StatelessWidget {
                   excludeSemantics: true,
                   child: CountUp(
                     value: points,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.eco,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

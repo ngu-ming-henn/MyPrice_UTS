@@ -19,6 +19,7 @@ import 'services/cart_store.dart';
 import 'services/money_service.dart';
 import 'services/order_service.dart';
 import 'services/product_service.dart';
+import 'services/speech_service.dart';
 import 'services/stock_service.dart';
 
 class SmartShopApp extends StatefulWidget {
@@ -36,6 +37,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
   final _orderService = OrderService();
   final _moneyService = MoneyService();
   final _budgetPlanner = BudgetPlannerService();
+  final _speech = SpeechService();
   // Saved on the phone (SQLite), so Android closing the app keeps it.
   late final _cart = CartViewModel(
     store: CartStore(),
@@ -92,6 +94,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
         Provider.value(value: _orderService),
         Provider.value(value: _moneyService),
         Provider.value(value: _budgetPlanner),
+        Provider.value(value: _speech),
         ChangeNotifierProvider.value(value: _auth),
         ChangeNotifierProvider.value(value: _cart),
         ChangeNotifierProvider.value(value: _settings),
