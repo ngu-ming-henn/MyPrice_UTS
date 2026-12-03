@@ -279,7 +279,9 @@ final orders = FakeOrders();
 final stock = FakeStock();
 final money = FakeMoney();
 
-/// Opens [view] with its ViewModel, like `_mvvm` in core/router.dart.
+/// Opens [view] with its ViewModel, like `_mvvm` in core/router.dart, and
+/// checks Android's accessibility guidelines (Topic 3): every button has a
+/// label for TalkBack, is at least 48 x 48 px, and text has enough contrast.
 Future<void> open<T extends ChangeNotifier>(
   WidgetTester tester,
   T Function(BuildContext c) create,
@@ -288,6 +290,7 @@ Future<void> open<T extends ChangeNotifier>(
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
+  final semantics = tester.ensureSemantics();
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
@@ -313,6 +316,10 @@ Future<void> open<T extends ChangeNotifier>(
     isNull,
     reason: error is FlutterError ? error.toStringDeep() : '$error',
   );
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(textContrastGuideline));
+  semantics.dispose();
   await tester.pumpWidget(const SizedBox()); // close: stop timers, streams
   await tester.pump(const Duration(milliseconds: 100));
 }

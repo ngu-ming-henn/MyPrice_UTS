@@ -24,6 +24,11 @@ class AppColors {
   static const primaryOnDark = Color(0xFFA3AEFF); // navy is too dark here
   static const ecoOnDark = Color(0xFF7BC47F);
 
+  // Orange for small text (e.g. "Low stock"), readable (WCAG AA 4.5:1) on
+  // light and dark backgrounds; [warning] stays for icons and fills.
+  static const warningText = Color(0xFFB03A00);
+  static const warningOnDark = Color(0xFFFFB74D);
+
   /// Navy to blue: splash, login and register headers, main buttons.
   static const brandGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -42,6 +47,10 @@ extension ThemeColors on BuildContext {
 
   /// Green for points and sustainability, lighter in dark mode.
   Color get eco => isDark ? AppColors.ecoOnDark : AppColors.eco;
+
+  /// Orange for small warning text: darker in light mode, lighter in dark
+  /// mode, so it is easy to read in both.
+  Color get warning => isDark ? AppColors.warningOnDark : AppColors.warningText;
 }
 
 ThemeData buildAppTheme({

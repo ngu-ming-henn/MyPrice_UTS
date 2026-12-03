@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +15,7 @@ import 'services/notification_watcher.dart';
 import 'viewmodels/settings_view_model.dart';
 import 'services/auth_service.dart';
 import 'services/budget_planner_service.dart';
+import 'services/cart_store.dart';
 import 'services/money_service.dart';
 import 'services/order_service.dart';
 import 'services/product_service.dart';
@@ -33,7 +36,11 @@ class _SmartShopAppState extends State<SmartShopApp> {
   final _orderService = OrderService();
   final _moneyService = MoneyService();
   final _budgetPlanner = BudgetPlannerService();
-  final _cart = CartViewModel();
+  // Saved on the phone (SQLite), so Android closing the app keeps it.
+  late final _cart = CartViewModel(
+    store: CartStore(),
+    products: _productService,
+  );
   late final AuthViewModel _auth = AuthViewModel(_authService);
   late final SettingsViewModel _settings = SettingsViewModel(widget.prefs);
   final _splash = SplashGate();
@@ -49,14 +56,17 @@ class _SmartShopAppState extends State<SmartShopApp> {
     _auth.addListener(_onAuthChanged);
   }
 
-  /// Start/stop alert listeners and clear the cart when the user changes.
+  /// Start/stop alert listeners, bring back the saved cart after login and
+  /// forget it on sign-out.
   void _onAuthChanged() {
     final user = _auth.user;
     if (_auth.status == AuthStatus.signedIn && user != null) {
       _watcher.start(user);
+      // Students and crew shop; the owner has no cart.
+      if (!user.isOwner) unawaited(_cart.restoreFor(user.uid));
     } else {
       _watcher.stop();
-      if (_auth.status == AuthStatus.signedOut) _cart.clear();
+      if (_auth.status == AuthStatus.signedOut) _cart.forgetUser();
     }
   }
 

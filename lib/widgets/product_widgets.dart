@@ -134,18 +134,24 @@ class ProductImage extends StatelessWidget {
         style: TextStyle(fontSize: size * 0.5, height: 1.1),
       ),
     );
-    if (product.imageUrl == null) return placeholder;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: CachedNetworkImage(
-        imageUrl: product.imageUrl!,
-        width: size,
-        height: size,
-        // Whole product visible; transparent PNGs look best.
-        fit: BoxFit.contain,
-        placeholder: (_, _) => placeholder,
-        errorWidget: (_, _, _) => placeholder,
-      ),
+    // Always shown next to the product's name, so screen readers (TalkBack)
+    // skip it: the name is read once and the emoji ("cup with straw") not
+    // at all. The big picture on the product page is labelled (Product360).
+    return ExcludeSemantics(
+      child: product.imageUrl == null
+          ? placeholder
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: CachedNetworkImage(
+                imageUrl: product.imageUrl!,
+                width: size,
+                height: size,
+                // Whole product visible; transparent PNGs look best.
+                fit: BoxFit.contain,
+                placeholder: (_, _) => placeholder,
+                errorWidget: (_, _, _) => placeholder,
+              ),
+            ),
     );
   }
 }
@@ -445,19 +451,29 @@ class _Product360State extends State<Product360>
         );
       },
     );
-    if (!widget.interactive) return picture;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragStart: (_) {
-        _resume?.cancel();
-        _spin.stop();
-      },
-      onHorizontalDragUpdate: (d) => setState(() => _drag += d.delta.dx / 320),
-      onHorizontalDragEnd: (_) => _resume = Timer(
-        const Duration(seconds: 2),
-        () => mounted ? _spin.repeat() : null,
+    // Small turning pictures sit next to the name: decoration only.
+    if (!widget.interactive) return ExcludeSemantics(child: picture);
+    // The big one on the product page: TalkBack says what it shows.
+    return Semantics(
+      image: true,
+      label: context.tr('{name}, 3D picture', {'name': widget.product.name}),
+      hint: context.tr('Drag to turn'),
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) {
+            _resume?.cancel();
+            _spin.stop();
+          },
+          onHorizontalDragUpdate: (d) =>
+              setState(() => _drag += d.delta.dx / 320),
+          onHorizontalDragEnd: (_) => _resume = Timer(
+            const Duration(seconds: 2),
+            () => mounted ? _spin.repeat() : null,
+          ),
+          child: picture,
+        ),
       ),
-      child: picture,
     );
   }
 
@@ -511,7 +527,7 @@ class StockBadge extends StatelessWidget {
       label: showCount
           ? context.tr('Low stock ({count})', {'count': product.stock})
           : context.tr('Low stock'),
-      color: AppColors.warning,
+      color: context.warning,
       icon: Icons.warning_amber_rounded,
     ),
     StockStatus.inStock => Pill(
@@ -693,7 +709,7 @@ class ProductCard extends StatelessWidget {
                     Text(
                       expiryLabel(product.expiryDate!),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: AppColors.warning,
+                        color: context.warning,
                       ),
                     ),
                 ],

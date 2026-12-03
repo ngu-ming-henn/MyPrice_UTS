@@ -70,7 +70,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
             height: 56,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              // 48 px left for each chip: Android's minimum tap size.
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               children: [
                 FilterChip(
                   label: Text(context.tr('🍞 Save Food')),

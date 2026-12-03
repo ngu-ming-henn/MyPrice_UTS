@@ -10,6 +10,7 @@ import 'package:smartshop/models/product.dart';
 import 'package:smartshop/services/money_service.dart';
 import 'package:smartshop/services/auth_service.dart';
 import 'package:smartshop/services/budget_planner_service.dart';
+import 'package:smartshop/services/cart_store.dart';
 import 'package:smartshop/services/order_service.dart';
 import 'package:smartshop/services/product_service.dart';
 import 'package:smartshop/viewmodels/cart_view_model.dart';
@@ -40,6 +41,14 @@ class FakeProducts implements ProductService {
   Future<List<Product>> getActiveProducts() async => active;
 
   @override
+  Future<Product?> findByBarcode(String code) async {
+    for (final p in active) {
+      if (p.barcode == code) return p;
+    }
+    return null;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -67,6 +76,18 @@ class FakeTeam implements AuthService {
       roles[user.uid] = role;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// The phone's SQLite cart, kept in memory.
+class FakeCartStore implements CartStore {
+  SavedCart? saved;
+
+  @override
+  Future<SavedCart?> load() async => saved;
+  @override
+  Future<void> save(SavedCart cart) async => saved = cart;
+  @override
+  Future<void> clear() async => saved = null;
 }
 
 /// The planner without Firebase: no past purchases; records the words it
@@ -136,11 +157,12 @@ Product product(
   String category = 'Food',
   bool active = true,
   DateTime? expiry,
+  int priceSen = 300,
 }) => Product(
   barcode: name,
   name: name,
   category: category,
-  priceSen: 300,
+  priceSen: priceSen,
   stock: stock,
   lowStockThreshold: 5,
   expiryDate: expiry,
@@ -360,5 +382,57 @@ void main() {
     await vm.removeFromTeam(ali);
     expect(auth.roles['ali'], UserRoles.student);
     vm.dispose();
+  });
+
+  test('cart survives Android closing the app, with fresh prices', () async {
+    final store = FakeCartStore();
+    final products = FakeProducts()
+      ..active = [product('Milo', category: 'Drinks'), product('Bread')];
+    final cart = CartViewModel(store: store, products: products);
+    await cart.restoreFor('stu1');
+    cart
+      ..add(products.active[0], qty: 5)
+      ..add(products.active[1])
+      ..setNoPlasticBag(false);
+    await settle();
+    expect(store.saved?.uid, 'stu1');
+    expect(store.saved?.lines, {'Milo': 5, 'Bread': 1});
+    expect(store.saved?.noPlasticBag, isFalse);
+
+    // Android closed the app. Since then Milo costs more and only 3 are
+    // left, and the bread is sold out.
+    products.active = [
+      product('Milo', category: 'Drinks', priceSen: 350, stock: 3),
+      product('Bread', stock: 0),
+    ];
+    final reopened = CartViewModel(store: store, products: products);
+    await reopened.restoreFor('stu1');
+    expect(reopened.lines.map((l) => (l.product.name, l.qty)), [('Milo', 3)]);
+    expect(reopened.lines.single.unitPriceSen, 350);
+    expect(reopened.noPlasticBag, isFalse);
+    expect(store.saved?.lines, {'Milo': 3}); // saved as it is now
+  });
+
+  test("someone else's saved cart is not shown; sign-out forgets it", () async {
+    final store = FakeCartStore()
+      ..saved = (uid: 'stu1', lines: {'Milo': 2}, noPlasticBag: true);
+    final products = FakeProducts()..active = [product('Milo')];
+    final cart = CartViewModel(store: store, products: products);
+    await cart.restoreFor('stu2');
+    expect(cart.isEmpty, isTrue);
+    await settle();
+    expect(store.saved?.uid, 'stu2');
+    expect(store.saved?.lines, isEmpty);
+
+    cart.add(products.active.single);
+    cart.forgetUser();
+    await settle();
+    expect(cart.isEmpty, isTrue);
+    expect(store.saved, isNull);
+  });
+
+  test('the staff counter sale cart is never saved on the phone', () {
+    final cart = CartViewModel()..add(product('Milo'));
+    expect(cart.itemCount, 1); // no store: nothing to save, no error
   });
 }

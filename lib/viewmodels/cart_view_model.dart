@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../core/utils/points.dart';
 import '../models/order.dart';
 import '../models/product.dart';
+import '../services/cart_store.dart';
+import '../services/product_service.dart';
 
 class CartLine {
   CartLine(this.product, this.qty);
@@ -24,7 +26,20 @@ class CartLine {
 }
 
 /// The student's cart. Staff "Counter Sale" uses its own instance.
+///
+/// With a [CartStore] every change is also saved on the phone, so the cart
+/// is still there when Android closed the app in the background; after
+/// login [restoreFor] brings it back with fresh prices from [ProductService].
 class CartViewModel extends ChangeNotifier {
+  CartViewModel({this._store, this._products});
+
+  final CartStore? _store;
+  final ProductService? _products;
+
+  /// Whose cart is saved on the phone (null: not saved).
+  String? _uid;
+  bool _restoring = false;
+
   final Map<String, CartLine> _lines = {};
 
   /// On by default: a gentle nudge towards the greener choice.
@@ -93,9 +108,81 @@ class CartViewModel extends ChangeNotifier {
   }
 
   void clear() {
-    if (_lines.isEmpty) return;
+    final hadLines = _lines.isNotEmpty;
     _lines.clear();
     _noPlasticBag = true;
-    notifyListeners();
+    if (hadLines) {
+      notifyListeners();
+    } else {
+      _save(); // the phone may still have the old cart
+    }
+  }
+
+  /// Every change is saved on the phone too.
+  @override
+  void notifyListeners() {
+    _save();
+    super.notifyListeners();
+  }
+
+  void _save() {
+    final store = _store;
+    final uid = _uid;
+    if (store == null || uid == null || _restoring) return;
+    store
+        .save((
+          uid: uid,
+          lines: {for (final l in _lines.values) l.product.barcode: l.qty},
+          noPlasticBag: _noPlasticBag,
+        ))
+        .catchError((Object e) => debugPrint('Could not save the cart: $e'));
+  }
+
+  /// After login: brings back this user's cart from the phone, with fresh
+  /// prices and stock (never more than the stock now). Products no longer
+  /// sold are left out; someone else's saved cart is thrown away.
+  Future<void> restoreFor(String uid) async {
+    final store = _store;
+    final products = _products;
+    if (store == null || products == null || _uid == uid) return;
+    _uid = uid;
+    SavedCart? saved;
+    try {
+      saved = await store.load();
+    } catch (e) {
+      debugPrint('Could not read the saved cart: $e');
+    }
+    if (saved == null || saved.uid != uid) {
+      _save(); // from now on the phone keeps this user's cart
+      return;
+    }
+    _restoring = true;
+    try {
+      for (final MapEntry(key: code, value: qty) in saved.lines.entries) {
+        try {
+          final product = await products.findByBarcode(code);
+          if (product != null && product.isActive) add(product, qty: qty);
+        } catch (e) {
+          debugPrint('Could not bring back $code: $e');
+        }
+      }
+      _noPlasticBag = saved.noPlasticBag;
+    } finally {
+      _restoring = false;
+    }
+    notifyListeners(); // saves the cart as it is now
+  }
+
+  /// Signed out: the cart is emptied here and on the phone, so the next
+  /// person on this phone does not see it.
+  void forgetUser() {
+    _uid = null;
+    _store?.clear().catchError(
+      (Object e) => debugPrint('Could not clear the saved cart: $e'),
+    );
+    if (_lines.isEmpty && _noPlasticBag) return;
+    _lines.clear();
+    _noPlasticBag = true;
+    super.notifyListeners();
   }
 }

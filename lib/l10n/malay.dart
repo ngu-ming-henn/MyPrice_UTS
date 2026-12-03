@@ -571,6 +571,7 @@ const malayStrings = <String, String>{
   'Code: {code}': 'Kod: {code}',
   'Scan again': 'Imbas semula',
   'Drag to turn': 'Seret untuk memusing',
+  '{name}, 3D picture': '{name}, gambar 3D',
   'About this product': 'Tentang produk ini',
   'Ingredients': 'Ramuan',
   'SAVE FOOD': 'SAVE FOOD',
