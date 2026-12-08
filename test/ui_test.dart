@@ -12,7 +12,6 @@ import 'package:smartshop/viewmodels/cart_view_model.dart';
 import 'package:smartshop/viewmodels/student/budget_planner_view_model.dart';
 import 'package:smartshop/widgets/deal_widgets.dart';
 import 'package:smartshop/widgets/password_strength.dart';
-import 'package:smartshop/widgets/product_widgets.dart';
 import 'package:smartshop/widgets/user_avatar.dart';
 
 Product item(String name, String category, int priceSen, {int? deal}) =>
@@ -83,27 +82,21 @@ Widget planner({ProductService? products, BudgetPlannerService? service}) =>
     );
 
 void main() {
-  group('home: 3 categories + hot deal advert', () {
+  group('home: round categories + hot deal advert', () {
     final featured = [
       item('White Bread Loaf', 'Food', 390, deal: 270),
       item('Milo Ais (cup)', 'Drinks', 300),
     ];
 
-    testWidgets('shows 3 categories, "More" opens the rest', (tester) async {
+    testWidgets('all 5 categories in one row of circles', (tester) async {
       await tester.pumpWidget(
         app(Scaffold(body: CategoriesAndDeal(featured: featured))),
       );
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Food'), findsOneWidget);
-      expect(find.text('Snacks'), findsOneWidget);
-      expect(find.text('Stationery'), findsNothing);
-      expect(find.text('+2 more'), findsOneWidget);
-
-      await tester.tap(find.text('+2 more'));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Stationery'), findsOneWidget);
-      expect(find.text('Others'), findsOneWidget);
-      expect(find.text('Less'), findsOneWidget);
+      for (final c in ['Food', 'Drinks', 'Snacks', 'Stationery', 'Others']) {
+        expect(find.text(c), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull); // fits a phone's width
     });
 
     testWidgets('the advert cycles through real products', (tester) async {
@@ -131,7 +124,6 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Makanan'), findsOneWidget);
-      expect(find.text('+2 lagi'), findsOneWidget);
       expect(find.textContaining('TAWARAN HEBAT'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -198,34 +190,6 @@ void main() {
       expect(find.text('Apa yang anda perlukan?'), findsOneWidget);
       expect(find.text('Cadangkan untuk saya'), findsOneWidget);
     });
-  });
-
-  testWidgets('360° product picture turns and can be dragged', (tester) async {
-    await tester.pumpWidget(
-      app(
-        Scaffold(
-          body: Center(
-            child: Product360(
-              product: item('Milo Ais (cup)', 'Drinks', 300),
-              size: 120,
-              interactive: true,
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(seconds: 1));
-    await tester.drag(find.byType(Product360), const Offset(160, 0));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('🥤'), findsOneWidget); // only the front face
-    // Thin layers stacked in depth give it thickness from the side.
-    final layers = find.descendant(
-      of: find.byType(Product360),
-      matching: find.byType(Transform),
-    );
-    expect(layers.evaluate().length, greaterThanOrEqualTo(6));
-    expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(seconds: 3)); // starts turning again
   });
 
   testWidgets('profile avatar shows initials without a photo', (tester) async {

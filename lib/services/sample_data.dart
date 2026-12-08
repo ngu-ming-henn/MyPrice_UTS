@@ -43,6 +43,11 @@ List<Product> buildSampleProducts(DateTime now) {
     description: about,
     ingredients: _sampleIngredients[name],
     tags: _sampleTags[name] ?? const [],
+    // A few near-expiry items start on Save Food (about 40% off), so the
+    // deals show straight away in the demo.
+    saveFoodPriceSen: _sampleSaveFood.contains(name)
+        ? (priceSen * 0.6 / 10).round() * 10
+        : null,
   );
 
   return [
@@ -676,3 +681,49 @@ int sampleCostSen(Product p) => (p.priceSen * 0.7 / 10).round() * 10;
   }
   return (closings: closings, weekTypes: weekTypes);
 }
+
+/// Near-expiry samples that start as Save Food deals.
+const _sampleSaveFood = {'Curry Puff', 'White Bread Loaf', 'Chocolate Muffin'};
+
+/// Sample products with a real photo in `assets/sample_photos/` (the
+/// background removed; see CREDITS.md there): name -> file name.
+const sampleProductPhotos = <String, String>{
+  'Milo Can 400g': 'milo_can_400g',
+  'Mineral Water 500ml': 'mineral_water_500ml',
+  '100Plus Isotonic 500ml': '100plus_isotonic_500ml',
+  'Teh Tarik 3-in-1 (10 sachets)': 'teh_tarik_3_in_1_10_sachets',
+  'Fresh Milk 1L': 'fresh_milk_1l',
+  'White Bread Loaf': 'white_bread_loaf',
+  'Strawberry Yogurt Cup': 'strawberry_yogurt_cup',
+  'Instant Noodle Snack': 'instant_noodle_snack',
+  'Potato Chips 60g': 'potato_chips_60g',
+  'Chocolate Bar': 'chocolate_bar',
+  'Cream Crackers': 'cream_crackers',
+  'Gardenia Classic Bread': 'gardenia_classic_bread',
+  'Maggi Curry Cup Noodles': 'maggi_curry_cup_noodles',
+  'Indomie Mi Goreng': 'indomie_mi_goreng',
+  'Coca-Cola Can 320ml': 'coca_cola_can_320ml',
+  'Chocolate Milk 200ml': 'chocolate_milk_200ml',
+  'Nescafe Latte Can 240ml': 'nescafe_latte_can_240ml',
+  'Twisties Cheese 60g': 'twisties_cheese_60g',
+  'Oreo Original 133g': 'oreo_original_133g',
+  'Peanut Butter Biscuits': 'peanut_butter_biscuits',
+  'Milo Ais (cup)': 'milo_ais_cup',
+  'Kuih Lapis': 'kuih_lapis',
+  'Curry Puff': 'curry_puff',
+  'Nasi Lemak Bungkus': 'nasi_lemak_bungkus',
+  'Tuna Sandwich': 'tuna_sandwich',
+  'Chocolate Muffin': 'chocolate_muffin',
+  'A4 Paper 80gsm (500 sheets)': 'a4_paper_80gsm_500_sheets',
+  'Exam Pad': 'exam_pad',
+  'Highlighter': 'highlighter',
+  'Correction Tape': 'correction_tape',
+  'A5 Notebook': 'a5_notebook',
+  'Pocket Tissue': 'pocket_tissue',
+  'Foldable Umbrella': 'foldable_umbrella',
+  'Chicken Curry Puff': 'chicken_curry_puff',
+  'Teh Ais (cup)': 'teh_ais_cup',
+  'Sticky Notes (3 pads)': 'sticky_notes_3_pads',
+  'Scientific Calculator': 'scientific_calculator',
+  'AA Batteries (4 pcs)': 'aa_batteries_4_pcs',
+};

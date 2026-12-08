@@ -16,7 +16,8 @@ import '../../widgets/cutout_image.dart';
 import '../../widgets/product_sides_viewer.dart';
 import '../../widgets/product_widgets.dart';
 
-/// One product with its 3D picture, price, stock and Add to cart
+/// One product: a big photo (swipe for the other sides the owner snapped),
+/// price, stock, details, and an "Add to cart" bar at the bottom
 /// ([ProductDetailViewModel]).
 class ProductDetailScreen extends StatelessWidget {
   const ProductDetailScreen({super.key});
@@ -69,6 +70,12 @@ class ProductDetailScreen extends StatelessWidget {
               ),
             )
           : _details(context, vm, product),
+      bottomNavigationBar: product == null
+          ? null
+          : _AddToCartBar(
+              product: product,
+              onAdd: () => _addToCart(context, product),
+            ),
     );
   }
 
@@ -78,10 +85,6 @@ class ProductDetailScreen extends StatelessWidget {
     Product product,
   ) {
     final theme = Theme.of(context);
-    final inCart = context.select<CartViewModel, int>(
-      (c) => c.qtyOf(product.barcode),
-    );
-    final canAdd = product.stock - inCart;
     final sides = <(String, ProductPicture)>[
       for (final side in productSides)
         if (vm.sides[side] case final photo?)
@@ -96,45 +99,34 @@ class ProductDetailScreen extends StatelessWidget {
             ),
           ),
     ];
-    final qty = vm.qty.clamp(1, canAdd < 1 ? 1 : canAdd);
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        Center(
+        // The photo on a soft card in the category's colour.
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          decoration: BoxDecoration(
+            color: categoryColor(product.category)
+                .withValues(alpha: context.isDark ? 0.16 : 0.4),
+            borderRadius: BorderRadius.circular(28),
+          ),
           child: Stack(
-            clipBehavior: Clip.none,
             children: [
-              // The owner photographed 2+ sides: turn through the real
-              // photos; 1 photo: the 3D picture of the sharp front.
-              if (sides.length >= 2)
-                ProductSidesViewer(product: product, sides: sides, size: 180)
-              else
-                Product360(
-                  product: product,
-                  size: 180,
-                  radius: 24,
-                  interactive: true,
-                  picture: sides.isEmpty ? null : sides.first.$2,
-                ),
-              Positioned(
-                right: -6,
-                top: -6,
-                child: Pill(
-                  label: '360°',
-                  color: context.brand,
-                  icon: Icons.threesixty,
-                ),
+              Center(
+                child: sides.length >= 2
+                    ? ProductSidesViewer(product: product, sides: sides)
+                    : ProductImage(
+                        product: product,
+                        size: 220,
+                        radius: 24,
+                        picture: sides.isEmpty ? null : sides.first.$2,
+                      ),
               ),
+              if (product.isOnSaveFood)
+                const Positioned(left: 16, top: 0, child: SaveFoodBadge()),
             ],
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          context.tr('Drag to turn'),
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: context.colors.onSurfaceVariant),
         ),
         const SizedBox(height: 20),
         Text(
@@ -150,11 +142,24 @@ class ProductDetailScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        PriceText(product: product, large: true),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: StockBadge(product: product),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            // The price in a soft gold pill.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.accent.withValues(
+                  alpha: context.isDark ? 0.22 : 0.28,
+                ),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: PriceText(product: product, large: true),
+            ),
+            StockBadge(product: product),
+          ],
         ),
         if (product.description != null) ...[
           const SizedBox(height: 16),
@@ -215,44 +220,6 @@ class ProductDetailScreen extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 24),
-        if (inCart > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              context.tr('In your cart: {count}', {'count': inCart}),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        Row(
-          children: [
-            QtyStepper(
-              value: qty,
-              max: canAdd < 1 ? 1 : canAdd,
-              onChanged: canAdd < 1 ? (_) {} : vm.setQty,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: canAdd < 1
-                    ? null
-                    : () => _addToCart(context, product),
-                icon: const Icon(Icons.add_shopping_cart),
-                label: Text(
-                  context.tr(
-                    product.isOutOfStock
-                        ? 'Out of stock'
-                        : canAdd < 1
-                        ? 'All in cart'
-                        : 'Add to cart',
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
         const SizedBox(height: 12),
         Text(
           context.tr('Pre-order now and pay at the counter when you collect.'),
@@ -262,6 +229,76 @@ class ProductDetailScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "− 2 +" and "Add to cart", always at the bottom of the screen.
+class _AddToCartBar extends StatelessWidget {
+  const _AddToCartBar({required this.product, required this.onAdd});
+
+  final Product product;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final vm = context.watch<ProductDetailViewModel>();
+    final inCart = context.select<CartViewModel, int>(
+      (c) => c.qtyOf(product.barcode),
+    );
+    final canAdd = product.stock - inCart;
+    final qty = vm.qty.clamp(1, canAdd < 1 ? 1 : canAdd);
+    return Material(
+      color: theme.colorScheme.surface,
+      elevation: 8,
+      shadowColor: Colors.black.withValues(alpha: 0.2),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (inCart > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    context.tr('In your cart: {count}', {'count': inCart}),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  QtyStepper(
+                    value: qty,
+                    max: canAdd < 1 ? 1 : canAdd,
+                    onChanged: canAdd < 1 ? (_) {} : vm.setQty,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: canAdd < 1 ? null : onAdd,
+                      icon: const Icon(Icons.shopping_basket_outlined),
+                      label: Text(
+                        context.tr(
+                          product.isOutOfStock
+                              ? 'Out of stock'
+                              : canAdd < 1
+                              ? 'All in cart'
+                              : 'Add to cart',
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

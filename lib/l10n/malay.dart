@@ -1113,4 +1113,7 @@ const malayStrings = <String, String>{
   'Reusable shopping bag: TooHotToHandle (CC BY-SA 3.0)':
       'Beg beli-belah guna semula: TooHotToHandle (CC BY-SA 3.0)',
   'All from Wikimedia Commons, licence CC BY-SA 4.0 unless shown (creativecommons.org/licenses).': 'Semuanya dari Wikimedia Commons, lesen CC BY-SA 4.0 melainkan dinyatakan (creativecommons.org/licenses).',
+  'Swipe to see each side': 'Leret untuk melihat setiap bahagian',
+  'Add {name} to cart': 'Tambah {name} ke troli',
+  'Sample product photos: Open Food Facts contributors (CC BY-SA 3.0) and Wikimedia Commons authors, background removed.': 'Foto produk contoh: penyumbang Open Food Facts (CC BY-SA 3.0) dan pengarang Wikimedia Commons, latar belakang dibuang.',
 };

@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart';
 
 import '../core/constants.dart';
 import '../core/utils/codes.dart';
 import '../core/utils/errors.dart';
+import '../core/utils/firestore_helpers.dart';
+import '../core/utils/format.dart';
 import '../models/product.dart';
 import '../models/product_photo.dart';
 import '../models/stock_movement.dart';
@@ -237,6 +240,8 @@ class ProductService {
     var added = 0;
     var described = 0;
     var newCosts = 0;
+    final today = dateOnly(DateTime.now());
+    final needPhotos = <Product>[];
     for (final p in buildSampleProducts(DateTime.now())) {
       final old = existing[p.barcode];
       if (!costed.contains(p.barcode) &&
@@ -250,7 +255,7 @@ class ProductService {
         bool isEmpty(String field) =>
             ((old[field] as String?) ?? '').trim().isEmpty;
         final sameName = old['name'] == p.name;
-        final update = {
+        final update = <String, dynamic>{
           if (sameName && isEmpty('description') && p.description != null)
             'description': p.description,
           if (sameName && isEmpty('ingredients') && p.ingredients != null)
@@ -260,6 +265,23 @@ class ProductService {
               p.tags.isNotEmpty)
             'tags': p.tags,
         };
+        // Demo data stays fresh: a sample whose date has passed gets its
+        // new date again (and its demo Save Food price).
+        final oldExpiry = readDate(old['expiryDate']);
+        if (sameName &&
+            p.expiryDate != null &&
+            oldExpiry != null &&
+            oldExpiry.isBefore(today)) {
+          update['expiryDate'] = Timestamp.fromDate(p.expiryDate!);
+          if (p.saveFoodPriceSen != null && old['saveFoodPriceSen'] == null) {
+            update['saveFoodPriceSen'] = p.saveFoodPriceSen;
+          }
+        }
+        if (sameName &&
+            ((old['photoSides'] as List?) ?? const []).isEmpty &&
+            sampleProductPhotos.containsKey(p.name)) {
+          needPhotos.add(p);
+        }
         if (update.isNotEmpty) {
           batch.update(_products.doc(p.barcode), update);
           described++;
@@ -281,8 +303,39 @@ class ProductService {
         ),
       );
       added++;
+      if (sampleProductPhotos.containsKey(p.name)) needPhotos.add(p);
     }
     if (added + described + newCosts > 0) await batch.commit();
+    // Photos after the products exist (one small document each).
+    for (final p in needPhotos) {
+      final photo = await _samplePhoto(sampleProductPhotos[p.name]!);
+      if (photo == null) continue;
+      await savePhotos(p.barcode, {'front': photo.front}, thumb: photo.thumb);
+      if (existing.containsKey(p.barcode)) described++;
+    }
     return (added: added, described: described, costed: newCosts);
+  }
+
+  /// A sample product's photo from the app (`assets/sample_photos/`):
+  /// the photo, its shape, and the small one for lists.
+  Future<({CutoutPhoto front, CutoutPhoto thumb})?> _samplePhoto(
+    String file,
+  ) async {
+    Future<Uint8List?> asset(String name) async {
+      try {
+        final data = await rootBundle.load('assets/sample_photos/$name');
+        return data.buffer.asUint8List();
+      } catch (_) {
+        return null; // no such file: e.g. a photo without a shape
+      }
+    }
+
+    final jpeg = await asset('$file.jpg');
+    final thumb = await asset('$file.thumb.jpg');
+    if (jpeg == null || thumb == null) return null;
+    return (
+      front: CutoutPhoto(jpeg, await asset('$file.mask.png')),
+      thumb: CutoutPhoto(thumb, await asset('$file.thumb.mask.png')),
+    );
   }
 }

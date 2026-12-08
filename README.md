@@ -32,6 +32,7 @@ Team **Sustainable Smart Campus**. The build guide is `MAD_SmartShop_App_Develop
 | Extra | **New student Home** (soft AI-assistant style): greeting by time of day, quick chips, UTS campus banner, "Recommended for you", a tip from the AI, green campus card | Home |
 | Extra | ⭐ **Teach the AI**: words students typed in the planner that no product matched, most asked first. Staff add them as product **tags** (or stock what students want) | Staff → More → Teach the AI |
 | Extra | Product **ingredients** and **tags**, shown on the product page; search also finds tags | Products → edit |
+| Extra | **Shop-style design**: product cards with the photo and a round **+** (quick add), a 2-column product grid, round category pictures, and a product page with a big photo (swipe for other sides), a price pill and an **Add to cart** bar with − / + | Student Home, Products, product page |
 
 ### Roles: student, crew and owner
 
@@ -117,7 +118,7 @@ flutter test
 Users can't make themselves staff, because the security rules block it.
 1. **The first owner:** register in the app and choose **Koperasi staff**. The very first one becomes the owner (`config/setup` is written, so this works only once). If a test owner already exists, that owner adds the real owner in **More → Team** as Owner first.
 2. **More owners or part-time crew:** the owner opens **More → Team → Add to team**, types the email and picks **Crew** or **Owner**. Someone who already has an account changes straight away; otherwise they register with that email (crew as **Student**, owners as **Koperasi staff**).
-3. Go to **More → Load sample products** to add the demo products (with cost prices). They use GS1 "200" in-store barcodes, so they never clash with real products, and come with a starting `soldCount` so "Popular now" and the AI Budget Planner have data. To use real products, scan their barcodes from **Products → Add product**. Then **More → Load sample sales history** adds 8 weeks of sample closed days (marked "Sample"), a semester break, an exam week and an event week in the Campus calendar, and an exam week next week, so the Money tab and the restock plan have data for the demo.
+3. Go to **More → Load sample products** to add the demo products (with cost prices, and real photos for 38 of them with the background removed; credits in `assets/sample_photos/CREDITS.md`). Pressing it again later adds photos to sample products that have none, gives expired sample items a fresh date, and adds 3 demo Save Food deals. They use GS1 "200" in-store barcodes, so they never clash with real products, and come with a starting `soldCount` so "Popular now" and the AI Budget Planner have data. To use real products, scan their barcodes from **Products → Add product**. Then **More → Load sample sales history** adds 8 weeks of sample closed days (marked "Sample"), a semester break, an exam week and an event week in the Campus calendar, and an exam week next week, so the Money tab and the restock plan have data for the demo.
 
 ### 4. Run on a phone
 Turn on USB debugging, plug the phone in, then run `flutter run`. Use a real phone for scanning, because the emulator camera is limited. For the demo, use one phone logged in as **staff** and one as a **student**.

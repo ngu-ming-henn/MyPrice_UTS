@@ -96,7 +96,10 @@ class StudentHomeScreen extends StatelessWidget {
                 // AI tip, AI Budget Planner and green shopping: one
                 // rectangle, swipe (or wait) to see the next.
                 _FeatureCarousel(dayPart: vm.dayPart, question: ask),
-                CategoriesAndDeal(featured: vm.featured),
+                CategoriesAndDeal(
+                  featured: vm.featured,
+                  covers: vm.categoryCovers,
+                ),
                 if (deals.isNotEmpty) ...[
                   SectionHeader(
                     title: '🍞 ${context.tr('Save Food deals')}',

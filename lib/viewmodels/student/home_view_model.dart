@@ -55,6 +55,18 @@ class HomeViewModel extends ViewModel {
           return bySold != 0 ? bySold : a.name.compareTo(b.name);
         });
 
+  /// The picture on each category's circle: its most popular product that
+  /// has a photo (none: the category's emoji).
+  Map<String, Product> get categoryCovers {
+    final covers = <String, Product>{};
+    for (final p in popular) {
+      if (p.thumb != null || p.imageUrl != null) {
+        covers.putIfAbsent(p.category, () => p);
+      }
+    }
+    return covers;
+  }
+
   /// What the Hot Deal advert cycles through.
   List<Product> get featured =>
       [...deals, ...popular.where((p) => !p.isOnSaveFood)].take(6).toList();

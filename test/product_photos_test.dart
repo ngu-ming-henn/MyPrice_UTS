@@ -146,7 +146,7 @@ void main() {
     vm.dispose();
   });
 
-  group('student turns the product through its real sides', () {
+  group('student swipes through the real sides', () {
     List<(String, ProductPicture)> sides() => [
       for (final (i, side) in ['front', 'right', 'back'].indexed)
         (
@@ -158,35 +158,35 @@ void main() {
         ),
     ];
 
-    testWidgets('drag left: right side, then back', (tester) async {
+    testWidgets('swipe left: right side, then back side', (tester) async {
       await tester.pumpWidget(
         app(
           ProductSidesViewer(
             product: product(sides: ['front', 'right', 'back']),
             sides: sides(),
           ),
-          lessMotion: true, // no turning by itself in this test
         ),
       );
       await tester.pump();
       expect(find.text('Front'), findsOneWidget);
 
-      await tester.drag(find.byType(ProductSidesViewer), const Offset(-70, 0));
-      await tester.pump(const Duration(milliseconds: 400));
+      Future<void> swipe(double dx) async {
+        await tester.fling(find.byType(PageView), Offset(dx, 0), 1000);
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await swipe(-200);
       expect(find.text('Right side'), findsOneWidget);
-
-      await tester.drag(find.byType(ProductSidesViewer), const Offset(-70, 0));
-      await tester.pump(const Duration(milliseconds: 400));
+      await swipe(-200);
       expect(find.text('Back side'), findsOneWidget);
-
-      // Back the other way.
-      await tester.drag(find.byType(ProductSidesViewer), const Offset(70, 0));
-      await tester.pump(const Duration(milliseconds: 400));
+      await swipe(200);
       expect(find.text('Right side'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('turns by itself until touched', (tester) async {
+    testWidgets('a normal gallery: it does not move by itself', (tester) async {
       await tester.pumpWidget(
         app(
           ProductSidesViewer(
@@ -195,11 +195,8 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
       expect(find.text('Front'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1900));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Right side'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -220,7 +217,7 @@ void main() {
         matchesSemantics(
           label: 'Milo Can 400g, photos of 3 sides',
           value: 'Front',
-          hint: 'Drag to turn',
+          hint: 'Swipe to see each side',
           isImage: true,
           hasIncreaseAction: true,
           hasDecreaseAction: true,

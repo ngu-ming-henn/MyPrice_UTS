@@ -115,6 +115,7 @@ class SettingsScreen extends StatelessWidget {
                       '• ${context.tr('Nasi lemak on banana leaf: Jpatokal')}\n'
                       '• ${context.tr('Nasi lemak with coconut: {author}', {'author': 'مانفی'})}\n'
                       '• ${context.tr('Reusable shopping bag: TooHotToHandle (CC BY-SA 3.0)')}\n'
+                      '• ${context.tr('Sample product photos: Open Food Facts contributors (CC BY-SA 3.0) and Wikimedia Commons authors, background removed.')}\n'
                       '${context.tr('All from Wikimedia Commons, licence CC BY-SA 4.0 unless shown (creativecommons.org/licenses).')}',
                       style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
                     ),

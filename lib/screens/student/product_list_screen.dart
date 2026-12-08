@@ -108,15 +108,23 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     message: context.tr('Try another search or category.'),
                   );
                 }
-                return ListView.separated(
+                // A grid of product cards (2 on a phone, more on wider
+                // screens), each with its photo and a "+" to add it.
+                final textScale = MediaQuery.textScalerOf(context).scale(1);
+                return GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: gridColumns(context, minTileWidth: 160),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    mainAxisExtent: 150 + 76 * textScale,
+                  ),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, i) => FadeSlideIn(
                     delay: stagger(i, stepMs: 40),
-                    child: ProductTile(
+                    child: ProductCard(
                       product: items[i],
-                      showStockCount: false,
+                      width: null,
                       onTap: () => context.push(productPath(items[i].barcode)),
                     ),
                   ),

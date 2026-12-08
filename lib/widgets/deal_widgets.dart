@@ -12,122 +12,105 @@ import '../models/product.dart';
 import 'motion.dart';
 import 'product_widgets.dart';
 
-/// Three category boxes (tap "More" for the rest) and, beside them, an
-/// animated "Hot deal" advert that cycles through real products.
-class CategoriesAndDeal extends StatefulWidget {
-  const CategoriesAndDeal({super.key, required this.featured});
+/// The categories as round pictures ("Best Categories": a real product
+/// photo of each, or its emoji) and, below, the animated "Hot deal"
+/// advert that cycles through real products.
+class CategoriesAndDeal extends StatelessWidget {
+  const CategoriesAndDeal({
+    super.key,
+    required this.featured,
+    this.covers = const {},
+  });
+
   final List<Product> featured;
 
-  @override
-  State<CategoriesAndDeal> createState() => _CategoriesAndDealState();
-}
-
-class _CategoriesAndDealState extends State<CategoriesAndDeal> {
-  static const _shown = 3;
-  bool _open = false;
+  /// A product with a photo for each category's circle.
+  final Map<String, Product> covers;
 
   @override
   Widget build(BuildContext context) {
-    final extra = productCategories.length - _shown;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: 132,
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < productCategories.length; i++)
-                      if (_open || i < _shown)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: FadeSlideIn(
-                            delay: stagger(i, stepMs: 50),
-                            offset: 10,
-                            child: _CategoryPill(
-                              category: productCategories[i],
-                            ),
-                          ),
-                        ),
-                    SizedBox(
-                      height: 32,
-                      width: double.infinity,
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        onPressed: () => setState(() => _open = !_open),
-                        icon: AnimatedRotation(
-                          turns: _open ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 250),
-                          child: const Icon(Icons.expand_more, size: 18),
-                        ),
-                        label: Text(
-                          _open
-                              ? context.tr('Less')
-                              : context.tr('+{count} more', {'count': extra}),
-                        ),
-                      ),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < productCategories.length; i++)
+                Expanded(
+                  child: FadeSlideIn(
+                    delay: stagger(i, stepMs: 50),
+                    offset: 10,
+                    child: _CategoryCircle(
+                      category: productCategories[i],
+                      cover: covers[productCategories[i]],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: SizedBox(
+              height: 150,
+              child: _HotDealCard(products: featured),
             ),
-            const SizedBox(width: 12),
-            Expanded(child: _HotDealCard(products: widget.featured)),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _CategoryPill extends StatelessWidget {
-  const _CategoryPill({required this.category});
+class _CategoryCircle extends StatelessWidget {
+  const _CategoryCircle({required this.category, this.cover});
   final String category;
+  final Product? cover;
 
   @override
   Widget build(BuildContext context) {
     final tint = categoryColor(category);
-    return Pressable(
-      child: Material(
-        color: context.isDark
-            ? tint.withValues(alpha: 0.18)
-            : tint.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => context.push(
-            '/products?category=${Uri.encodeQueryComponent(category)}',
-          ),
-          child: SizedBox(
-            height: 46,
-            child: Row(
-              children: [
-                const SizedBox(width: 10),
-                Text(
-                  categoryEmoji(category),
-                  style: const TextStyle(fontSize: 22),
+    final cover = this.cover;
+    return Semantics(
+      button: true,
+      label: context.tr(category),
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => context.push(
+          '/products?category=${Uri.encodeQueryComponent(category)}',
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.isDark
+                      ? tint.withValues(alpha: 0.2)
+                      : tint.withValues(alpha: 0.75),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    context.tr(category),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
+                child: cover == null
+                    ? Text(
+                        categoryEmoji(category),
+                        style: const TextStyle(fontSize: 26),
+                      )
+                    : ProductImage(product: cover, size: 46, radius: 8),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                context.tr(category),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
         ),
       ),
@@ -353,8 +336,12 @@ class _DealContent extends StatelessWidget {
             ],
           ),
         ),
-        if (product.imageUrl != null)
-          Product360(product: product, size: 76, radius: 14)
+        // The owner's photo (or the image link), floating gently.
+        if (productPicture(product) != null)
+          Floating(
+            distance: 8,
+            child: ProductImage(product: product, size: 84, radius: 14),
+          )
         else
           Floating(
             distance: 8,
