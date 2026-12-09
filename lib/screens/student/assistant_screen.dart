@@ -44,6 +44,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
   static const _examples = [
     'Breakfast under RM5, tak pedas',
     'Nak air sejuk, kurang manis',
+    'Pen and shampoo under RM15',
+    'Hostel stuff under RM20',
     'Where is my order?',
     'Any Save Food deals?',
   ];
@@ -272,7 +274,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
         unmatched: answer.unmatched,
         extraLines: [
           '💰 ${context.tr(request.budgetHeard ? 'Budget {price}' : 'Budget {price} (say e.g. "bawah RM8" to change it)', {'price': formatRM(request.budgetSen)})}',
-          '🍽️ ${[for (final slot in request.slots) context.tr(slot)].join(' + ')}',
+          if (answer.things.isEmpty)
+            '🍽️ ${[for (final slot in request.slots) context.tr(slot)].join(' + ')}'
+          else
+            '🛒 ${answer.things.map((t) => t.word).join(' + ')}',
         ],
       ),
       if (answer.combos.isEmpty)

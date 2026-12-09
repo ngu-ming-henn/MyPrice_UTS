@@ -298,6 +298,35 @@ void main() {
     expect(w.fixed, {'choclate': 'chocolate', 'spicyy': 'spicy'});
     // Too far from any word: left as typed.
     expect(Wishes.parse('keto').withTyposFixed(products).prefer, ['keto']);
+    // A category word is not a typo ("daily" is not "dairy").
+    expect(Wishes.parse('daily').withTyposFixed(products).prefer, ['daily']);
+  });
+
+  test('a shopping list: a slot per thing, never the same item twice', () {
+    final products = [
+      item('Shampoo', 'Others', 990, tags: ['hostel']),
+      item('Toothbrush', 'Others', 350, tags: ['hostel']),
+      item('Hangers', 'Others', 590, tags: ['hostel']),
+      item('Blue Pen', 'Stationery', 150),
+      item('Milo Ais', 'Drinks', 300),
+    ];
+    final combos = planner.suggest(
+      budgetSen: 2500,
+      products: products,
+      things: const [WantedThing('pen'), WantedThing('hostel', upTo: 3)],
+      wishes: const Wishes(prefer: ['pen', 'hostel']),
+    );
+    expect(
+      combos.first.items.map((p) => p.name),
+      unorderedEquals(['Blue Pen', 'Shampoo', 'Toothbrush', 'Hangers']),
+    );
+    for (final c in combos) {
+      expect(c.items.toSet(), hasLength(c.items.length));
+      expect(c.items.map((p) => p.name), isNot(contains('Milo Ais')));
+      expect(c.totalSen, lessThanOrEqualTo(2500));
+    }
+    // "stationery" picks the whole category.
+    expect(const Wishes(prefer: ['stationery']).likes(products[3]), isTrue);
   });
 
   test('staff tags teach new words, in English or Malay', () {

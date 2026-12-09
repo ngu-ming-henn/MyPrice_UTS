@@ -24,6 +24,7 @@ class AssistantRequest {
     required this.wishes,
     this.budgetHeard = false,
     this.mealTags = const [],
+    this.mealSaid = false,
   });
 
   final AssistantTask task;
@@ -39,6 +40,33 @@ class AssistantRequest {
   /// Tags of the meal said ("sarapan" -> breakfast, sarapan): products
   /// staff tagged so go first. Not reported as unknown words.
   final List<String> mealTags;
+
+  /// A meal word ("sarapan", "drink") chose the categories.
+  final bool mealSaid;
+
+  /// Things that are not food turn the plan into a shopping list: "pen and
+  /// shampoo" gets a pen and a shampoo; a theme staff tagged ("barang
+  /// hostel", "exam") or a category ("alat tulis") up to 3 different
+  /// items. Empty when a meal was said or only food was named: then the
+  /// meal is planned as usual. [wishes] are the ones with typos fixed.
+  List<WantedThing> shoppingList(Wishes wishes, List<Product> products) {
+    if (mealSaid) return const [];
+    const meal = {'Food', 'Drinks', 'Snacks'};
+    final things = <WantedThing>[];
+    var notFood = false;
+    for (final word in wishes.prefer) {
+      // A category, or a tag staff gave several products, is a theme.
+      final theme =
+          Wishes.isCategoryWord(word) ||
+          products.where((p) => p.tags.contains(word)).length >= 2;
+      final thing = WantedThing(word, upTo: theme ? 3 : 1);
+      final fitting = products.where(thing.fits);
+      if (fitting.isEmpty) continue;
+      notFood |= fitting.any((p) => !meal.contains(p.category));
+      things.add(thing);
+    }
+    return notFood ? things.take(5).toList() : const [];
+  }
 
   /// Used when no amount is said.
   static const defaultBudgetSen = 1000;
@@ -122,11 +150,13 @@ class AssistantRequest {
 
     var slots = defaultSlots;
     var mealTags = const <String>[];
+    var mealSaid = false;
     for (final MapEntry(key: meal, value: (mealSlots, tags))
         in _meals.entries) {
       if (meal.hasMatch(text)) {
         slots = mealSlots;
         mealTags = tags;
+        mealSaid = true;
         text = text.replaceAll(meal, ' ');
         break;
       }
@@ -147,6 +177,7 @@ class AssistantRequest {
       budgetHeard: budgetSen != null,
       slots: slots,
       mealTags: mealTags,
+      mealSaid: mealSaid,
       wishes: Wishes(
         prefer: wishes.prefer,
         avoid: wishes.avoid,
@@ -161,6 +192,7 @@ class AssistantAnswer {
   const AssistantAnswer({
     required this.request,
     this.wishes = Wishes.none,
+    this.things = const [],
     this.combos = const [],
     this.unmatched = const [],
     this.orders = const [],
@@ -171,6 +203,9 @@ class AssistantAnswer {
 
   /// The planner's wishes after fixing typos.
   final Wishes wishes;
+
+  /// The shopping list planned instead of a meal (empty for a meal).
+  final List<WantedThing> things;
   final List<Combo> combos;
   final List<String> unmatched;
 

@@ -51,6 +51,10 @@ final shop = [
   item('Milo Ais (cup)', 'Drinks', 300),
   item('Chocolate Bar', 'Snacks', 320),
   item('Bread', 'Food', 390, saveFoodPriceSen: 200),
+  item('Blue Ballpoint Pen', 'Stationery', 150),
+  item('Shampoo 170ml', 'Others', 990, tags: ['hostel', 'mandi', 'syampu']),
+  item('Toothbrush', 'Others', 350, tags: ['hostel', 'mandi']),
+  item('Laundry Pods (15 pcs)', 'Others', 990, tags: ['hostel', 'dobi']),
 ];
 
 class FakeProducts implements ProductService {
@@ -221,6 +225,64 @@ void main() {
         vm.dispose();
       },
     );
+
+    test('"pen and shampoo": a shopping list, not a meal', () async {
+      for (final said in [
+        'Pen and shampoo under RM15',
+        'pen dan syampu bawah RM15',
+      ]) {
+        final vm = assistant();
+        await vm.ask(said);
+        final answer = vm.answer!;
+        expect(answer.things, hasLength(2), reason: said);
+        expect(answer.unmatched, isEmpty, reason: said);
+        expect(
+          answer.combos.first.items.map((p) => p.name),
+          containsAll(['Blue Ballpoint Pen', 'Shampoo 170ml']),
+          reason: said,
+        );
+        for (final c in answer.combos) {
+          expect(c.totalSen, lessThanOrEqualTo(1500), reason: said);
+        }
+        vm.dispose();
+      }
+    });
+
+    test('a theme ("barang hostel") gets different items', () async {
+      final vm = assistant();
+      await vm.ask('Barang hostel bawah RM25');
+      final answer = vm.answer!;
+      expect(answer.things.single.word, 'hostel');
+      final best = answer.combos.first.items;
+      expect(best, hasLength(3));
+      expect(best.toSet(), hasLength(3));
+      expect(best.map((p) => p.category), everyElement('Others'));
+      // The same items in another order are not shown twice.
+      final sets = answer.combos
+          .map((c) => (c.items.map((p) => p.name).toList()..sort()).join())
+          .toList();
+      expect(sets.toSet(), hasLength(sets.length));
+      vm.dispose();
+    });
+
+    test('a category word or food only: as before', () async {
+      final vm = assistant();
+      await vm.ask('alat tulis');
+      expect(vm.answer!.things.single.word, 'tulis');
+      expect(vm.answer!.unmatched, isEmpty);
+      expect(
+        vm.answer!.combos.expand((c) => c.items).map((p) => p.category),
+        everyElement('Stationery'),
+      );
+
+      await vm.ask('milo and chocolate');
+      expect(vm.answer!.things, isEmpty);
+      expect(
+        vm.answer!.combos.expand((c) => c.items).map((p) => p.category),
+        everyElement(isIn(AssistantRequest.defaultSlots)),
+      );
+      vm.dispose();
+    });
 
     test('tells the order status, newest open order first', () async {
       final orders = FakeOrders()

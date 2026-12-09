@@ -44,3 +44,26 @@ Wikimedia Commons photos: the licence and author below.
 | Sticky Notes (3 pads) | Wikimedia Commons | CC BY-SA 3.0 | The original uploader was Consequencefree at English Wikiped | https://commons.wikimedia.org/wiki/File:Post-it.jpg |
 | Scientific Calculator | Wikimedia Commons | CC BY-SA 2.0 | Matti Blume | https://commons.wikimedia.org/wiki/File:Sharp_Scientific_Calculator.jpg |
 | AA Batteries (4 pcs) | Wikimedia Commons | CC BY 2.0 | ajay_suresh | https://commons.wikimedia.org/wiki/File:AA_Batteries_(51825378856).jpg |
+| Black Ballpoint Pens (3 pcs) | Wikimedia Commons | CC BY-SA 4.0 | Prog138 | https://commons.wikimedia.org/wiki/File:Bic_4_couleurs.jpg |
+| Mechanical Pencil 0.5mm | Wikimedia Commons | CC BY-SA 4.0 | Alex P. Kok | https://commons.wikimedia.org/wiki/File:Rotring_600_mechanical_pencils.jpg |
+| Eraser | Wikimedia Commons | Public domain | ZooFari | https://commons.wikimedia.org/wiki/File:Pink_Pearl_eraser.jpg |
+| Ruler 30cm | Wikimedia Commons | CC0 | Corn cheese | https://commons.wikimedia.org/wiki/File:Plastic_ruler.jpg |
+| Glue Stick | Wikimedia Commons | CC BY 2.0 | Reza Almanda from Bogor, Indonesia | https://commons.wikimedia.org/wiki/File:Stick_Glue_(51999232280).jpg |
+| Stapler | Wikimedia Commons | CC BY-SA 4.0 | Jacek Halicki | https://commons.wikimedia.org/wiki/File:2017_Zszywacz_biurowy.jpg |
+| Clear Holder File (20 pockets) | Wikimedia Commons | CC BY-SA 3.0 | Rico Heil (silmaril) | https://commons.wikimedia.org/wiki/File:Schnellhefter_Kunststoff.jpg |
+| USB Flash Drive 32GB | Wikimedia Commons | CC BY-SA 4.0 | Dmitry Makeev | https://commons.wikimedia.org/wiki/File:Kingston_Technology_DataTraveler_G4_USB_flash_drive_USB_3.0_32_Gb.jpg |
+| Marker Pens (4 colours) | Wikimedia Commons | CC0 | Flanoz | https://commons.wikimedia.org/wiki/File:Marker_paint.jpg |
+| Scissors | Wikimedia Commons | CC BY-SA 4.0 | Crisco 1492 | https://commons.wikimedia.org/wiki/File:Pair_of_scissors_with_black_handle,_2015-06-07.jpg |
+| Shampoo 170ml | Wikimedia Commons | CC0 | Ranjima np | https://commons.wikimedia.org/wiki/File:Dove_shampoo_bottle.jpg |
+| Body Wash 250ml | Wikimedia Commons | CC BY-SA 4.0 | Donald Trung Quoc Don | https://commons.wikimedia.org/wiki/File:Care_lime_shower_gel_(2019)_01.jpg |
+| Toothbrush | Wikimedia Commons | Public domain | Jonas Bergsten | https://commons.wikimedia.org/wiki/File:Toothbrush_20050716_004.jpg |
+| Laundry Pods (15 pcs) | Wikimedia Commons | CC0 | ajcespedes | https://commons.wikimedia.org/wiki/File:Laundry_detergent_pods.jpg |
+| Dishwashing Liquid 400ml | Wikimedia Commons | CC BY-SA 3.0 | DiwangPingkian | https://commons.wikimedia.org/wiki/File:Joy_dishwashing.jpg |
+| Mosquito Repellent Spray | Wikimedia Commons | CC BY-SA 3.0 | Tinton5 | https://commons.wikimedia.org/wiki/File:OFF!_is_an_insect_repellent.jpg |
+| USB-C Charging Cable 1m | Wikimedia Commons | CC0 | Fructibus | https://commons.wikimedia.org/wiki/File:USB-C_cable_2017_A.jpg |
+| Earphones with Mic | Wikimedia Commons | CC BY-SA 3.0 | Berthold Werner | https://commons.wikimedia.org/wiki/File:Earphones_BW_2011-12-10_15-49-08.JPG |
+| Extension Socket (3-way) | Wikimedia Commons | CC BY-SA 4.0 | Roy Zuo | https://commons.wikimedia.org/wiki/File:(20241007)_APC_power_strip.jpg |
+| Clothes Hangers (10 pcs) | Wikimedia Commons | CC BY-SA 4.0 | RL0919 | https://commons.wikimedia.org/wiki/File:Wood_clothes_hanger.png |
+| Sanitary Pads (10 pcs) | Wikimedia Commons | CC BY-SA 4.0 | Cat Shu | https://commons.wikimedia.org/wiki/File:Sanitary_napkin,_Carnation,_Made_in_Taiwan.jpg |
+| Reusable Water Bottle 500ml | Wikimedia Commons | CC0 | Worlds Direction | https://commons.wikimedia.org/wiki/File:Multiple_reusable_water_bottles.jpg |
+| Lanyard with Card Holder | Wikimedia Commons | CC BY-SA 4.0 | Nicolas Rück (WMDE) | https://commons.wikimedia.org/wiki/File:WMDE-Give-Aways_Lanyard_mit_Wikipedia-Logo.jpg |

@@ -79,6 +79,8 @@ class BudgetPlannerService {
   /// [products]: active products loaded from Firestore.
   /// [myCounts]: result of [myPurchaseCounts] (empty for new users).
   /// [slots]: the categories to use, e.g. [MealType.slots].
+  /// [things]: a shopping list instead ("pen, shampoo"): a slot for each
+  /// item it may have.
   /// [wishes]: what the student typed (liked items score higher, avoided
   /// and too expensive items are left out, "cheap" lifts cheaper items).
   List<Combo> suggest({
@@ -86,6 +88,7 @@ class BudgetPlannerService {
     required List<Product> products,
     Map<String, int> myCounts = const {},
     List<String> slots = defaultSlots,
+    List<WantedThing> things = const [],
     Wishes wishes = Wishes.none,
     int howMany = 3,
   }) {
@@ -119,16 +122,22 @@ class BudgetPlannerService {
         (wishes.cheap ? cheapness(p) : 0);
 
     // 1. Best affordable, in-stock candidates for each slot (null = skip
-    //    slot). Fewer per slot when many categories are picked.
-    final perSlot = slots.length > 3 ? 6 : candidatesPerSlot;
+    //    slot). Fewer per slot when many are picked.
+    final slotFits = things.isEmpty
+        ? [for (final slot in slots) (Product p) => p.category == slot]
+        : [
+            for (final thing in things)
+              for (var i = 0; i < thing.upTo; i++) thing.fits,
+          ];
+    final perSlot = slotFits.length > 3 ? 6 : candidatesPerSlot;
     final bySlot = <List<Product?>>[
-      for (final slot in slots)
+      for (final fits in slotFits)
         [
           null,
           ...(products
                   .where(
                     (p) =>
-                        p.category == slot &&
+                        fits(p) &&
                         p.stock > 0 &&
                         p.effectivePriceSen <= budgetSen &&
                         wishes.allowsPrice(p) &&
@@ -140,8 +149,9 @@ class BudgetPlannerService {
         ],
     ];
 
-    // 2. Try every combination (at most 1 item per category), dropping
-    //    partial combos as soon as they go over budget.
+    // 2. Try every combination (at most 1 item per slot, never the same
+    //    item twice), dropping partial combos as soon as they go over
+    //    budget.
     var partial = <(List<Product>, int)>[(const [], 0)];
     for (final options in bySlot) {
       partial = [
@@ -149,13 +159,17 @@ class BudgetPlannerService {
           for (final p in options)
             if (p == null)
               (items, total)
-            else if (total + p.effectivePriceSen <= budgetSen)
+            else if (!items.contains(p) &&
+                total + p.effectivePriceSen <= budgetSen)
               ([...items, p], total + p.effectivePriceSen),
       ];
     }
+    // The same items in another order are the same combo.
+    final seen = <String>{};
     final combos = [
       for (final (items, _) in partial)
-        if (items.isNotEmpty)
+        if (items.isNotEmpty &&
+            seen.add((items.map((p) => p.barcode).toList()..sort()).join(',')))
           Combo(items, items.map(scoreOf).reduce((a, b) => a + b)),
     ];
 

@@ -18,6 +18,18 @@ class Combo {
   int get totalSen => items.fold(0, (total, p) => total + p.effectivePriceSen);
 }
 
+/// One thing on a shopping list the student said: "pen" (1 item), or a
+/// theme staff tagged like "hostel" or a category like "stationery" (up
+/// to 3 different items).
+class WantedThing {
+  const WantedThing(this.word, {this.upTo = 1});
+
+  final String word;
+  final int upTo;
+
+  bool fits(Product p) => Wishes(prefer: [word]).likes(p);
+}
+
 /// Quick picks that choose the categories for a meal.
 enum MealType {
   breakfast('Breakfast', ['Food', 'Drinks']),
@@ -76,7 +88,9 @@ class Wishes {
     'makanan', 'minuman', 'drinks', 'anything', 'apa', 'lagi', 'ringgit',
     'sen', 'order', 'orders', 'buy', 'beli', 'pesan', 'tempah', 'give',
     'bagi', 'show', 'find', 'cari', 'tunjuk', 'recommend', 'suggest',
-    'cadang', 'budget', 'bajet', 'only', 'jer', 'saja', 'tolong', 'could', //
+    'cadang', 'budget', 'bajet', 'only', 'jer', 'saja', 'tolong', 'could',
+    'barang', 'stuff', 'things', 'thing', 'item', 'items', 'alat', 'untuk',
+    'utk', //
   };
   static const _cheapWords = {
     'cheap', 'cheaper', 'cheapest', 'murah', 'termurah', 'jimat',
@@ -126,6 +140,16 @@ class Wishes {
     'sejuk': ['ais', 'cola', '100plus', 'water', 'can'],
     'healthy': ['water', 'yogurt', 'milk', 'sandwich'],
     'sihat': ['water', 'yogurt', 'milk', 'sandwich'],
+  };
+
+  /// Categories said as a word ("alat tulis" = stationery): every product
+  /// in it matches.
+  static const _categoryWords = {
+    'stationery': 'Stationery',
+    'stationary': 'Stationery',
+    'tulis': 'Stationery',
+    'daily': 'Others',
+    'harian': 'Others',
   };
 
   /// What to look for in the ingredients, as whole words in English and
@@ -221,6 +245,13 @@ class Wishes {
   /// The name or a staff tag says it: a full lift.
   bool likes(Product p) => prefer.any((w) => _inNameOrTags(p, w));
 
+  /// The product's name says [w] ("pen" in "Blue Ballpoint Pen").
+  static bool _nameSays(Product p, String w) =>
+      [w, ...?_synonyms[w]].any(p.name.toLowerCase().contains);
+
+  /// "stationery", "alat tulis": a whole category.
+  static bool isCategoryWord(String w) => _categoryWords.containsKey(w);
+
   /// Only the ingredients say it ("nak pedas", and the snack has chilli):
   /// a smaller lift.
   bool likesIngredients(Product p) => prefer.any((w) => _inIngredients(p, w));
@@ -267,8 +298,7 @@ class Wishes {
   ];
 
   static bool _inNameOrTags(Product p, String w) {
-    final name = p.name.toLowerCase();
-    if ([w, ...?_synonyms[w]].any(name.contains)) return true;
+    if (_categoryWords[w] == p.category || _nameSays(p, w)) return true;
     if (p.tags.isEmpty) return false;
     final meanings = _meanings(w);
     return p.tags.any(
@@ -301,7 +331,9 @@ class Wishes {
       a == b || a == '${b}s' || b == '${a}s';
 
   static bool _known(String w) =>
-      _synonyms.containsKey(w) || _ingredientWords.containsKey(w);
+      _synonyms.containsKey(w) ||
+      _ingredientWords.containsKey(w) ||
+      _categoryWords.containsKey(w);
 
   static bool _matchesAny(String w, List<Product> products) =>
       products.any((p) => _inNameOrTags(p, w) || _inIngredients(p, w));

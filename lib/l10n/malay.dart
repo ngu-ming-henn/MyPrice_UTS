@@ -696,6 +696,64 @@ const malayStrings = <String, String>{
       'Bateri alkali AA untuk kalkulator, tetikus dan alat kawalan jauh.',
   'Fluoride toothpaste for fresh breath and strong teeth.':
       'Ubat gigi berfluorida untuk nafas segar dan gigi yang kuat.',
+  'Pack of 3 smooth 0.5 mm black ballpoint pens.':
+      'Pek 3 batang pen mata bulat hitam 0.5 mm yang lancar.',
+  'Refillable 0.5 mm mechanical pencil with a soft grip.':
+      'Pensel mekanikal 0.5 mm boleh isi semula dengan pemegang lembut.',
+  'Soft eraser that rubs out pencil cleanly.':
+      'Pemadam lembut yang memadam pensel dengan bersih.',
+  '30 cm plastic ruler with cm and inch marks.':
+      'Pembaris plastik 30 cm dengan tanda cm dan inci.',
+  'Non-toxic glue stick for paper, card and posters.':
+      'Gam batang tidak bertoksik untuk kertas, kad dan poster.',
+  'Small stapler with a box of 1000 staples.':
+      'Stapler kecil dengan sekotak 1000 dawai kokot.',
+  'A4 clear holder with 20 pockets to keep notes and assignments neat.':
+      'Fail jernih A4 dengan 20 poket untuk menyimpan nota dan tugasan '
+      'dengan kemas.',
+  '32 GB USB pen drive for assignments, slides and printing.':
+      'Pemacu pen USB 32 GB untuk tugasan, slaid dan cetakan.',
+  '4 bright marker pens for posters, mind maps and presentations.':
+      '4 pen penanda terang untuk poster, peta minda dan pembentangan.',
+  'Sharp 17 cm scissors with comfortable handles.':
+      'Gunting tajam 17 cm dengan pemegang yang selesa.',
+  'Gentle daily shampoo for clean, fresh hair.':
+      'Syampu lembut untuk kegunaan harian, rambut bersih dan segar.',
+  'Refreshing body wash for your daily shower.':
+      'Sabun mandi cecair yang menyegarkan untuk mandian harian.',
+  'Soft toothbrush, gentle on the gums.':
+      'Berus gigi lembut, tidak menyakitkan gusi.',
+  'Laundry detergent pods: one pod per wash, no measuring.':
+      'Kapsul pencuci pakaian: satu kapsul untuk satu basuhan, tak perlu '
+      'sukat.',
+  'Lime dishwashing liquid that cuts grease on plates and cups.':
+      'Cecair pencuci pinggan limau yang menanggalkan minyak pada pinggan '
+      'dan cawan.',
+  'Insect repellent spray that keeps mosquitoes away for up to 6 hours.':
+      'Semburan penghalau serangga yang menjauhkan nyamuk sehingga 6 jam.',
+  '1 m USB-C cable for charging and data, fits most Android phones.':
+      'Kabel USB-C 1 m untuk mengecas dan data, sesuai untuk kebanyakan '
+      'telefon Android.',
+  'Wired earphones with a mic for online classes, calls and music.':
+      'Fon telinga berwayar dengan mikrofon untuk kelas dalam talian, '
+      'panggilan dan muzik.',
+  '10000 mAh power bank that charges a phone about 2 times.':
+      'Power bank 10000 mAh yang boleh mengecas telefon kira-kira 2 kali.',
+  '3-way extension socket with a 2 m cable and a safety switch.':
+      'Soket sambungan 3 lubang dengan kabel 2 m dan suis keselamatan.',
+  '10 strong hangers for your hostel wardrobe.':
+      '10 penyangkut baju yang kukuh untuk almari asrama anda.',
+  'Waterproof plasters for small cuts and blisters.':
+      'Plaster kalis air untuk luka kecil dan lepuh.',
+  'Soft, thin day pads with wings, 10 pieces.':
+      'Tuala wanita siang yang lembut dan nipis bersayap, 10 keping.',
+  'BPA-free 500 ml bottle. Refill it on campus and skip plastic bottles.':
+      'Botol 500 ml bebas BPA. Isi semula di kampus dan elakkan botol '
+      'plastik.',
+  'Strong cotton tote bag for your shopping, instead of plastic bags.':
+      'Beg tote kapas yang kukuh untuk membeli-belah, ganti beg plastik.',
+  'Lanyard with a clear holder for your UTS student card.':
+      'Tali leher dengan pemegang lutsinar untuk kad pelajar UTS anda.',
   'Quantity must be more than 0.': 'Kuantiti mesti lebih daripada 0.',
   'Not enough stock (only {left} left).':
       'Stok tidak mencukupi (tinggal {left} sahaja).',
@@ -1028,6 +1086,8 @@ const malayStrings = <String, String>{
   'SmartShop AI': 'AI SmartShop',
   'Breakfast under RM5, tak pedas': 'Sarapan bawah RM5, tak pedas',
   'Nak air sejuk, kurang manis': 'Nak air sejuk, kurang manis',
+  'Pen and shampoo under RM15': 'Pen dan syampu bawah RM15',
+  'Hostel stuff under RM20': 'Barang hostel bawah RM20',
   'Where is my order?': 'Mana pesanan saya?',
   'Any Save Food deals?': 'Ada tawaran Save Food?',
   'Stop listening': 'Berhenti mendengar',

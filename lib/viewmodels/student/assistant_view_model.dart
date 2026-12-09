@@ -141,6 +141,8 @@ class AssistantViewModel extends ViewModel {
     final unmatched = wishes.unmatched(products);
     // For staff to teach the AI; the answer does not wait for it.
     _planner.recordUnmatchedWords(unmatched).ignore();
+    // "pen and shampoo": a shopping list instead of a meal.
+    final things = request.shoppingList(wishes, products);
     // The meal's tags lift items staff tagged, e.g. "sarapan".
     final planWishes = Wishes(
       prefer: [...wishes.prefer, ...request.mealTags],
@@ -150,12 +152,14 @@ class AssistantViewModel extends ViewModel {
     return AssistantAnswer(
       request: request,
       wishes: wishes,
+      things: things,
       unmatched: unmatched,
       combos: _planner.suggest(
         budgetSen: request.budgetSen,
         products: products,
         myCounts: myCounts,
         slots: request.slots,
+        things: things,
         wishes: planWishes,
       ),
     );
