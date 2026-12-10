@@ -186,9 +186,6 @@ class _AlertsScreenState extends State<AlertsScreen> {
         appBar: AppBar(
           title: Text(context.tr('Alerts')),
           bottom: TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
             tabs: [
               Tab(
                 text: context.tr('Low stock ({count})', {'count': low.length}),

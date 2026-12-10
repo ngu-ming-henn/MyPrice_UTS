@@ -34,9 +34,6 @@ class MyOrdersScreen extends StatelessWidget {
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
             tabs: [for (final t in _tabs) Tab(text: context.tr(t.$2))],
           ),
         ),

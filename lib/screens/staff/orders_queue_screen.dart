@@ -165,9 +165,6 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
             ),
           ],
           bottom: TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
             tabs: [
               Tab(
                 text: context.tr('To pack ({count})', {

@@ -126,6 +126,15 @@ ThemeData buildAppTheme({
         fontWeight: FontWeight.w700,
       ),
     ),
+    // Tabs under those light app bars: navy text, not white.
+    tabBarTheme: TabBarThemeData(
+      labelColor: dark ? Colors.white : AppColors.primary,
+      unselectedLabelColor: scheme.onSurfaceVariant,
+      indicatorColor: dark ? AppColors.primaryOnDark : AppColors.primary,
+      labelStyle: base.textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
