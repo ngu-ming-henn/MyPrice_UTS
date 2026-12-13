@@ -9,6 +9,7 @@ import '../core/utils/points.dart';
 import '../l10n/strings.dart';
 import '../models/app_user.dart';
 import '../models/order.dart';
+import '../models/payment.dart';
 import '../models/product.dart';
 import '../models/stock_movement.dart';
 
@@ -93,6 +94,7 @@ class OrderService {
     required List<OrderItem> items,
     required bool noPlasticBag,
     String payWith = PaymentMethod.cash,
+    PaymentReceipt? paid,
   }) async {
     if (items.isEmpty) throw const AppException('Your cart is empty.');
     final ref = _orders.doc();
@@ -104,8 +106,16 @@ class OrderService {
       'totalSen': totalOf(items),
       'status': OrderStatus.pending,
       'noPlasticBag': noPlasticBag,
-      // How they will pay at the counter (staff see it when collecting).
-      'payWith': payWith,
+      // How they pay (staff see it when collecting).
+      'payWith': paid?.method ?? payWith,
+      // Paid in the app already: staff only hand the items over.
+      if (paid != null) ...{
+        'paidInApp': true,
+        'paymentMethod': paid.method,
+        'paymentRef': paid.reference,
+        'paymentLabel': paid.label,
+        'paidAt': Timestamp.fromDate(paid.paidAt),
+      },
       'pickupCode': generatePickupCode(),
       'pointsEarned': calculateGreenPoints(
         noPlasticBag: noPlasticBag,

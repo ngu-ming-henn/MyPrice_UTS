@@ -58,6 +58,13 @@ class ProfileScreen extends StatelessWidget {
           ),
           if (!user.isOwner)
             _Tile(
+              icon: Icons.credit_card_rounded,
+              title: context.tr('Payment methods'),
+              subtitle: context.tr('Cards saved to pay in the app'),
+              onTap: () => context.push('/cards'),
+            ),
+          if (!user.isOwner)
+            _Tile(
               icon: Icons.eco_outlined,
               iconColor: context.eco,
               title: context.tr('Green points'),

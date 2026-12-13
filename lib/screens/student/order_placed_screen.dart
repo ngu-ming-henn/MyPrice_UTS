@@ -131,12 +131,15 @@ class _Summary extends StatelessWidget {
               value: context.tr('UTS Koperasi counter'),
             ),
             _InfoRow(
-              icon: style.icon,
-              color: style.colors[1],
+              icon: order.paidInApp ? Icons.check_circle_rounded : style.icon,
+              color: order.paidInApp ? context.eco : style.colors[1],
               label: context.tr('Payment'),
-              value:
-                  '${context.tr(PaymentMethod.choiceLabel(pay))} · '
-                  '${context.tr('at the counter')}',
+              value: order.paidInApp
+                  ? context.tr('Paid with {method}', {
+                      'method': order.paymentLabel ?? '',
+                    })
+                  : '${context.tr(PaymentMethod.choiceLabel(pay))} · '
+                        '${context.tr('at the counter')}',
             ),
             if (order.pointsEarned > 0)
               _InfoRow(

@@ -9,11 +9,14 @@ import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
+import '../../models/payment.dart';
 import '../../viewmodels/cart_view_model.dart';
 import '../../viewmodels/student/checkout_view_model.dart';
+import '../../viewmodels/wallet_view_model.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/pay_sheets.dart';
 import '../../widgets/payment_widgets.dart';
 import '../../widgets/product_widgets.dart';
 
@@ -23,9 +26,50 @@ import '../../widgets/product_widgets.dart';
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
-  Future<void> _placeOrder(BuildContext context) async {
+  /// The saved card to pay with: the one picked, else the newest.
+  static SavedCard? _card(List<SavedCard> cards, String? token) {
+    for (final c in cards) {
+      if (c.token == token) return c;
+    }
+    return cards.isEmpty ? null : cards.first;
+  }
+
+  Future<void> _addCard(BuildContext context) async {
+    final card = await context.push<SavedCard>('/cards/add');
+    if (card != null && context.mounted) {
+      context.read<CheckoutViewModel>().chooseCard(card.token);
+    }
+  }
+
+  Future<void> _placeOrder(BuildContext context, SavedCard? card) async {
+    final vm = context.read<CheckoutViewModel>();
+    PaymentReceipt? paid;
+    if (vm.paysInApp) {
+      // Pay first (the payment company's screens), then place the order.
+      final wallet = context.read<WalletViewModel>();
+      final amount = context.read<CartViewModel>().totalSen;
+      switch (vm.payWith) {
+        case PaymentMethod.card:
+          if (card == null) return _addCard(context);
+          paid = await payWithCard(
+            context,
+            wallet: wallet,
+            card: card,
+            amountSen: amount,
+          );
+        case PaymentMethod.ewallet:
+          paid = await payWithEwallet(
+            context,
+            wallet: wallet,
+            amountSen: amount,
+          );
+        default:
+          paid = await payByDuitNow(context, wallet: wallet, amountSen: amount);
+      }
+      if (paid == null || !context.mounted) return;
+    }
     try {
-      final result = await context.read<CheckoutViewModel>().placeOrder();
+      final result = await vm.placeOrder(paid: paid);
       if (result == null || !context.mounted) return;
       if (!result.synced) {
         showSnack(
@@ -46,6 +90,10 @@ class CartScreen extends StatelessWidget {
     final cart = context.watch<CartViewModel>();
     final checkout = context.watch<CheckoutViewModel>();
     final theme = Theme.of(context);
+    final wallet = context.watch<WalletViewModel>();
+    final cards = wallet.cards;
+    final card = _card(cards, checkout.cardToken);
+    final total = formatRM(cart.totalSen);
 
     return Scaffold(
       appBar: AppBar(
@@ -57,12 +105,20 @@ class CartScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: GradientButton(
-                  label: context.tr('Place pre-order · {total}', {
-                    'total': formatRM(cart.totalSen),
-                  }),
-                  icon: Icons.check_rounded,
+                  label: !checkout.paysInApp
+                      ? context.tr('Place pre-order · {total}', {
+                          'total': total,
+                        })
+                      : checkout.payWith == PaymentMethod.card && card == null
+                      ? context.tr('Add a card to pay')
+                      : context.tr('Pay {total} & place pre-order', {
+                          'total': total,
+                        }),
+                  icon: checkout.paysInApp
+                      ? Icons.lock_rounded
+                      : Icons.check_rounded,
                   busy: checkout.busy,
-                  onPressed: () => _placeOrder(context),
+                  onPressed: () => _placeOrder(context, card),
                 ),
               ),
             ),
@@ -137,6 +193,11 @@ class CartScreen extends StatelessWidget {
                       value: checkout.payWith,
                       onChanged: checkout.choosePayment,
                       totalSen: cart.totalSen,
+                      cards: cards,
+                      cardToken: card?.token,
+                      onCard: checkout.chooseCard,
+                      onAddCard: () => _addCard(context),
+                      testMode: wallet.testMode,
                     ),
                     const SizedBox(height: 16),
                     Card(

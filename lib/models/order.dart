@@ -60,6 +60,9 @@ class Order {
     required this.pointsEarned,
     this.paymentMethod,
     this.payWith,
+    this.paidInApp = false,
+    this.paymentRef,
+    this.paymentLabel,
     this.handledBy,
     this.cancelReason,
     this.createdAt,
@@ -85,6 +88,16 @@ class Order {
   /// How the student said at checkout they will pay (a PaymentMethod);
   /// null for counter sales and older orders.
   final String? payWith;
+
+  /// Paid in the app at checkout ([paymentMethod] is then set already):
+  /// staff only hand the items over.
+  final bool paidInApp;
+
+  /// The payment company's reference, e.g. "pay_test_…".
+  final String? paymentRef;
+
+  /// What it was paid with, e.g. "Visa •••• 4242".
+  final String? paymentLabel;
   final String? handledBy;
   final String? cancelReason; // see CancelReason, set by staff only
   final DateTime? createdAt; // null while the server timestamp is pending
@@ -99,8 +112,10 @@ class Order {
   bool get wasNotCollected =>
       isCancelled && cancelReason == CancelReason.notCollected;
 
-  /// Paid by DuitNow QR (straight into the bank).
-  bool get paidByQr => paymentMethod == PaymentMethod.qr;
+  /// Paid by DuitNow QR or TNG eWallet (straight into the bank).
+  bool get paidByQr =>
+      paymentMethod == PaymentMethod.qr ||
+      paymentMethod == PaymentMethod.ewallet;
 
   /// Paid by card (into the bank too). Everything else is in the drawer.
   bool get paidByCard => paymentMethod == PaymentMethod.card;
@@ -162,6 +177,9 @@ class Order {
       pointsEarned: readInt(d['pointsEarned']),
       paymentMethod: d['paymentMethod'] as String?,
       payWith: d['payWith'] as String?,
+      paidInApp: d['paidInApp'] as bool? ?? false,
+      paymentRef: d['paymentRef'] as String?,
+      paymentLabel: d['paymentLabel'] as String?,
       handledBy: d['handledBy'] as String?,
       cancelReason: d['cancelReason'] as String?,
       createdAt: readDate(d['createdAt']),

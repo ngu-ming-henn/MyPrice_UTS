@@ -76,6 +76,8 @@ import '../screens/student/home_screen.dart';
 import '../screens/student/my_orders_screen.dart';
 import '../screens/student/order_detail_screen.dart';
 import '../screens/student/order_placed_screen.dart';
+import '../screens/common/add_card_screen.dart';
+import '../screens/common/payment_methods_screen.dart';
 import '../screens/student/product_detail_screen.dart';
 import '../screens/student/product_list_screen.dart';
 import '../screens/student/scan_screen.dart';
@@ -335,6 +337,9 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
           const OrderDetailScreen(),
         ),
       ),
+      // Cards saved for paying in the app.
+      GoRoute(path: '/cards', builder: (_, _) => const PaymentMethodsScreen()),
+      GoRoute(path: '/cards/add', builder: (_, _) => const AddCardScreen()),
       // "Thank you" right after placing a pre-order.
       GoRoute(
         path: '/order-placed/:id',

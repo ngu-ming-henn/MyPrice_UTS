@@ -66,6 +66,25 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
   }
 
   Future<void> _collect(Order o) async {
+    if (o.paidInApp) {
+      // Paid in the app at checkout: nothing to take at the counter.
+      final ok = await confirm(
+        context,
+        title: context.tr('Paid in the app ✓'),
+        message:
+            '${o.customerName ?? context.tr('Customer')} · '
+            '${o.paymentLabel ?? context.tr(PaymentMethod.label(o.paymentMethod))} · '
+            '${formatRM(o.totalSen)}\n\n'
+            '${context.tr('Hand over the items.')}',
+        confirmLabel: context.tr('Hand over'),
+        cancelLabel: context.tr('Back'),
+      );
+      if (!ok || !mounted) return;
+      if (await _run(() => _vm.collect(o, o.paymentMethod!)) && mounted) {
+        await context.push('/receipt/${o.id}');
+      }
+      return;
+    }
     final method = await askPayment(
       context,
       title: context.tr('Collect {total}', {'total': formatRM(o.totalSen)}),
@@ -338,8 +357,17 @@ class _QueueCard extends StatelessWidget {
                     }),
                     color: Colors.blueGrey,
                   ),
+                if (order.paidInApp)
+                  Pill(
+                    label: context.tr('Paid · {method}', {
+                      'method': order.paymentLabel ?? '',
+                    }),
+                    icon: Icons.check_circle_rounded,
+                    color: AppColors.eco,
+                    textColor: Colors.white,
+                  )
                 // How the student said they will pay.
-                if (order.payWith != null)
+                else if (order.payWith != null)
                   Pill(
                     label: context.tr(
                       PaymentMethod.choiceLabel(order.payWith!),

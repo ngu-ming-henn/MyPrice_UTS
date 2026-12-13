@@ -170,7 +170,7 @@ class OrderDetailScreen extends StatelessWidget {
               const SizedBox(height: 8),
               OrderItemsList(order: order),
               const SizedBox(height: 8),
-              _PayLine(method: order.payWith),
+              _PayLine(order: order),
               const SizedBox(height: 6),
               Text(
                 (order.noPlasticBag
@@ -535,16 +535,24 @@ class _Timeline extends StatelessWidget {
   }
 }
 
-/// How the student said they will pay, e.g. "Pay by TNG eWallet / DuitNow
-/// QR at the counter".
+/// How it is paid: "Paid with Visa •••• 4242" (in the app; refunded if
+/// the order was cancelled), or "Pay by Cash at the counter".
 class _PayLine extends StatelessWidget {
-  const _PayLine({required this.method});
-  final String? method;
+  const _PayLine({required this.order});
+  final Order order;
 
   @override
   Widget build(BuildContext context) {
-    final pay = method ?? PaymentMethod.cash;
+    final pay = order.payWith ?? PaymentMethod.cash;
     final style = payStyleOf(pay);
+    final label = order.paymentLabel ?? '';
+    final text = !order.paidInApp
+        ? context.tr('Pay by {method} at the counter', {
+            'method': context.tr(PaymentMethod.choiceLabel(pay)),
+          })
+        : order.isCancelled
+        ? context.tr('Refunded to {method} (test mode)', {'method': label})
+        : context.tr('Paid with {method}', {'method': label});
     return Row(
       children: [
         Container(
@@ -552,17 +560,24 @@ class _PayLine extends StatelessWidget {
           height: 28,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(colors: style.colors),
+            color: order.paidInApp ? context.eco : null,
+            gradient: order.paidInApp
+                ? null
+                : LinearGradient(colors: style.colors),
           ),
-          child: Icon(style.icon, size: 16, color: Colors.white),
+          child: Icon(
+            order.paidInApp ? Icons.check_rounded : style.icon,
+            size: 16,
+            color: Colors.white,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            context.tr('Pay by {method} at the counter', {
-              'method': context.tr(PaymentMethod.choiceLabel(pay)),
-            }),
-            style: Theme.of(context).textTheme.bodyMedium,
+            text,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: order.paidInApp ? FontWeight.w700 : null,
+            ),
           ),
         ),
       ],

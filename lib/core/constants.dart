@@ -147,9 +147,14 @@ class PaymentMethod {
   /// goes to the koperasi's bank, not the drawer.
   static const qr = 'qr';
 
-  /// Debit or credit card on the counter's card terminal: to the bank too.
+  /// Debit or credit card (on the counter's terminal, or in the app): to
+  /// the bank too.
   static const card = 'card';
 
+  /// TNG eWallet, approved in the app: to the bank too.
+  static const ewallet = 'ewallet';
+
+  /// What staff pick from when they take the money at the counter.
   static const all = [cash, qr, card];
 
   /// English label (translated with tr); null = recorded before the app
@@ -158,13 +163,15 @@ class PaymentMethod {
     cash => 'Cash',
     qr => 'DuitNow QR',
     card => 'Card',
+    ewallet => 'TNG eWallet',
     _ => 'Paid at counter',
   };
 
   /// What the student picked, as they know it.
   static String choiceLabel(String method) => switch (method) {
-    qr => 'TNG eWallet / DuitNow QR',
+    qr => 'DuitNow QR',
     card => 'Debit / credit card',
+    ewallet => 'TNG eWallet',
     _ => 'Cash',
   };
 }

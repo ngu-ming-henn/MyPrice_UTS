@@ -1,4 +1,5 @@
 import '../../core/constants.dart';
+import '../../models/payment.dart';
 import '../../services/order_service.dart';
 import '../auth_view_model.dart';
 import '../cart_view_model.dart';
@@ -12,8 +13,14 @@ class CheckoutViewModel extends ViewModel {
   final CartViewModel _cart;
   final AuthViewModel _auth;
 
-  /// How the student will pay at the counter (a PaymentMethod).
+  /// How the student pays (a PaymentMethod): cash at the counter, or a
+  /// card, TNG eWallet or DuitNow QR in the app.
   String payWith = PaymentMethod.cash;
+
+  /// The saved card picked for a card payment.
+  String? cardToken;
+
+  bool get paysInApp => payWith != PaymentMethod.cash;
 
   void choosePayment(String method) {
     if (method == payWith) return;
@@ -21,9 +28,16 @@ class CheckoutViewModel extends ViewModel {
     notify();
   }
 
+  void chooseCard(String? token) {
+    if (token == cardToken) return;
+    cardToken = token;
+    notify();
+  }
+
   /// Places the pre-order and empties the cart. Null when there is nothing
   /// to order. `synced` is false when it was saved offline.
-  Future<PlaceOrderResult?> placeOrder() => run(() async {
+  /// [paid]: the payment made in the app just before (null for cash).
+  Future<PlaceOrderResult?> placeOrder({PaymentReceipt? paid}) => run(() async {
     final user = _auth.user;
     if (user == null || _cart.isEmpty) return null;
     final result = await _orders.placePreorder(
@@ -31,6 +45,7 @@ class CheckoutViewModel extends ViewModel {
       items: _cart.toOrderItems(),
       noPlasticBag: _cart.noPlasticBag,
       payWith: payWith,
+      paid: paid,
     );
     _cart.clear();
     return result;

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/constants.dart';
 import '../core/utils/format.dart';
+import '../models/payment.dart';
 import '../l10n/strings.dart';
 
 /// What a way to pay looks like: its card colours, icon and how it works.
@@ -31,28 +32,39 @@ class PayStyle {
 }
 
 PayStyle payStyleOf(String method) => switch (method) {
-  PaymentMethod.qr => const PayStyle(
-    icon: Icons.qr_code_2_rounded,
-    colors: [Color(0xFF00337F), Color(0xFF1565D8), Color(0xFF3FA2F6)],
-    short: 'TNG / QR',
-    line:
-        "Scan the koperasi's DuitNow QR with TNG eWallet, Boost, GrabPay "
-        'or your bank app.',
-    steps: [
-      'Show your pickup QR at the counter',
-      'Scan the DuitNow QR at the counter with TNG eWallet or your bank app',
-      'Staff confirm it and your receipt appears in the app',
-    ],
-  ),
   PaymentMethod.card => const PayStyle(
     icon: Icons.credit_card_rounded,
     colors: [Color(0xFF6A4CF0), Color(0xFFE85C9C), Color(0xFFFFA45B)],
     short: 'Card',
-    line: 'Tap or insert your debit or credit card on the counter terminal.',
+    line: 'Pay now with a saved card. Your bank may ask for a code.',
     steps: [
-      'Show your pickup QR at the counter',
-      'Tap or insert your debit or credit card',
-      'Staff confirm it and your receipt appears in the app',
+      'Pick a saved card, or add one',
+      'Pay; your bank may text you a code to type in',
+      'Paid: just show your pickup QR and collect',
+    ],
+  ),
+  PaymentMethod.ewallet => const PayStyle(
+    icon: Icons.account_balance_wallet_rounded,
+    colors: [Color(0xFF00337F), Color(0xFF1565D8), Color(0xFF3FA2F6)],
+    short: 'TNG eWallet',
+    line: 'Pay now: approve the payment in TNG eWallet with your PIN.',
+    steps: [
+      'Tap Pay: TNG eWallet asks you to approve',
+      'Check the amount and enter your PIN',
+      'Paid: just show your pickup QR and collect',
+    ],
+  ),
+  PaymentMethod.qr => const PayStyle(
+    icon: Icons.qr_code_2_rounded,
+    colors: [Color(0xFF8E0E3F), Color(0xFFD81B60), Color(0xFFFF6F91)],
+    short: 'DuitNow QR',
+    line:
+        'Pay now: scan the DuitNow QR with any bank or e-wallet app '
+        '(Boost, GrabPay, MAE…).',
+    steps: [
+      'Tap Pay: a DuitNow QR with the amount appears',
+      'Scan it with your bank or e-wallet app and approve',
+      'Paid: just show your pickup QR and collect',
     ],
   ),
   _ => const PayStyle(
@@ -67,6 +79,17 @@ PayStyle payStyleOf(String method) => switch (method) {
     ],
   ),
 };
+
+/// The card designs a student can pick for a saved card (like a bank
+/// app's card designs): name and gradient.
+const cardDesigns = <(String, List<Color>)>[
+  ('Aurora', [Color(0xFF5B3FD9), Color(0xFF8E6BFF), Color(0xFFB79CFF)]),
+  ('Midnight', [Color(0xFF14141F), Color(0xFF2A2A3D), Color(0xFF464663)]),
+  ('Sunset', [Color(0xFFFF5F6D), Color(0xFFFF8E53), Color(0xFFFFC371)]),
+  ('Ocean', [Color(0xFF0B4F9C), Color(0xFF1E88E5), Color(0xFF4FC3F7)]),
+  ('Forest', [Color(0xFF0B5D3B), Color(0xFF138A5A), Color(0xFF3CB97F)]),
+  ('Prism', [Color(0xFF6A4CF0), Color(0xFFE85C9C), Color(0xFFFFA45B)]),
+];
 
 /// A wallet card for one way to pay: the gradient front, or the back with
 /// the steps. Grows taller when the text is large.
@@ -217,7 +240,11 @@ class PayCard extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  context.tr('PAY AT UTS KOPERASI'),
+                                  context.tr(
+                                    method == PaymentMethod.cash
+                                        ? 'PAY AT UTS KOPERASI'
+                                        : 'PAY NOW · TEST MODE',
+                                  ),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: white.withValues(alpha: 0.75),
                                     letterSpacing: 1.6,
@@ -354,19 +381,287 @@ class FlipSwitcher extends StatelessWidget {
   }
 }
 
-/// "How will you pay?": the chosen way as a card (tap it to see how to
-/// pay) and a swatch for each way under it, like picking a card design.
+/// A saved (or being typed) bank card, like a real one: chip, number,
+/// name, expiry and brand, in the chosen design. [back] shows the CVV
+/// strip (while the CVV is typed).
+class SavedCardView extends StatelessWidget {
+  const SavedCardView({
+    super.key,
+    required this.brand,
+    required this.number,
+    required this.holder,
+    required this.expiry,
+    this.design = 0,
+    this.back = false,
+    this.cvc = '',
+  });
+
+  /// From a saved card.
+  factory SavedCardView.of(SavedCard card, {Key? key}) => SavedCardView(
+    key: key,
+    brand: card.brand,
+    number: '•••• •••• •••• ${card.last4}',
+    holder: card.holder,
+    expiry: card.expiry,
+    design: card.design,
+  );
+
+  final CardBrand brand;
+
+  /// As shown: "4242 4242 42•• ••••" or "•••• •••• •••• 4242".
+  final String number;
+  final String holder;
+  final String expiry;
+  final int design;
+  final bool back;
+  final String cvc;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = cardDesigns[design % cardDesigns.length].$2;
+    final theme = Theme.of(context);
+    const white = Colors.white;
+    final mono = theme.textTheme.titleMedium?.copyWith(
+      color: white,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 2,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return Semantics(
+      label: back
+          ? context.tr('Back of the card')
+          : '${brandName(brand)} ${number.replaceAll('•', '')}',
+      excludeSemantics: true,
+      child: AspectRatio(
+        aspectRatio: 1.62,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: back ? colors.reversed.toList() : colors,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colors[1].withValues(alpha: 0.4),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                children: [
+                  Positioned(
+                    right: -40,
+                    top: -60,
+                    child: _Glow(size: box.maxWidth * 0.7),
+                  ),
+                  if (back) ...[
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: box.maxHeight * 0.16,
+                      height: box.maxHeight * 0.2,
+                      child: const ColoredBox(color: Color(0xE6101018)),
+                    ),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      top: box.maxHeight * 0.48,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              height: 34,
+                              color: white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                          Container(
+                            width: 64,
+                            height: 34,
+                            alignment: Alignment.center,
+                            color: white,
+                            child: Text(
+                              cvc.isEmpty ? 'CVV' : cvc,
+                              style: const TextStyle(
+                                color: Color(0xFF222222),
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const _Chip(),
+                              const SizedBox(width: 8),
+                              const Icon(Icons.contactless, color: white),
+                              const Spacer(),
+                              Text(
+                                'SmartShop',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: white.withValues(alpha: 0.85),
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(number, style: mono),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  holder.isEmpty
+                                      ? context.tr('YOUR NAME')
+                                      : holder.toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: white,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    expiry.isEmpty ? 'MM/YY' : expiry,
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: white,
+                                    ),
+                                  ),
+                                  Text(
+                                    brandName(brand).toUpperCase(),
+                                    style: const TextStyle(
+                                      color: white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "+ Add a card": a dashed card-shaped tile.
+class AddCardTile extends StatelessWidget {
+  const AddCardTile({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: context.tr('Add a card'),
+      excludeSemantics: true,
+      child: AspectRatio(
+        aspectRatio: 1.62,
+        child: Material(
+          color: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: theme.colorScheme.primary.withValues(alpha: 0.5),
+              width: 1.5,
+            ),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(20),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    child: Icon(
+                      Icons.add_card_rounded,
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    context.tr('Add a card'),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    context.tr('Saved safely: only the last 4 digits are kept'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "How will you pay?": a swatch for each way to pay, and above them the
+/// chosen way: the student's saved cards to swipe through (and "Add a
+/// card"), or a card for TNG eWallet, DuitNow QR or cash (tap it to see how
+/// to pay).
 class PaymentChoice extends StatefulWidget {
   const PaymentChoice({
     super.key,
     required this.value,
     required this.onChanged,
     this.totalSen,
+    this.cards = const [],
+    this.cardToken,
+    this.onCard,
+    this.onAddCard,
+    this.testMode = true,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
   final int? totalSen;
+  final List<SavedCard> cards;
+  final String? cardToken;
+  final ValueChanged<String?>? onCard;
+  final VoidCallback? onAddCard;
+  final bool testMode;
 
   @override
   State<PaymentChoice> createState() => _PaymentChoiceState();
@@ -374,6 +669,7 @@ class PaymentChoice extends StatefulWidget {
 
 class _PaymentChoiceState extends State<PaymentChoice> {
   bool _back = false;
+  final _pages = PageController(viewportFraction: 0.88);
 
   @override
   void didUpdateWidget(PaymentChoice old) {
@@ -382,38 +678,87 @@ class _PaymentChoiceState extends State<PaymentChoice> {
   }
 
   @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Widget _cards(BuildContext context) {
+    final cards = widget.cards;
+    if (cards.isEmpty) {
+      return AddCardTile(onTap: () => widget.onAddCard?.call());
+    }
+    return LayoutBuilder(
+      builder: (context, box) => SizedBox(
+        height: box.maxWidth * 0.88 / 1.62 + 24,
+        child: PageView.builder(
+          controller: _pages,
+          itemCount: cards.length + 1,
+          onPageChanged: (i) =>
+              widget.onCard?.call(i < cards.length ? cards[i].token : null),
+          itemBuilder: (context, i) => Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 20),
+            child: AnimatedScale(
+              scale: i < cards.length && cards[i].token == widget.cardToken
+                  ? 1
+                  : 0.94,
+              duration: const Duration(milliseconds: 250),
+              child: i < cards.length
+                  ? SavedCardView.of(cards[i])
+                  : AddCardTile(onTap: () => widget.onAddCard?.call()),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cash = widget.value == PaymentMethod.cash;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
-          label: context.tr(PaymentMethod.choiceLabel(widget.value)),
-          hint: context.tr(
-            _back ? 'Tap to turn the card back' : 'Tap to see how to pay',
-          ),
-          excludeSemantics: !_back,
-          child: GestureDetector(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              setState(() => _back = !_back);
-            },
-            child: FlipSwitcher(
-              child: PayCard(
-                key: ValueKey('${widget.value}-$_back'),
-                method: widget.value,
-                back: _back,
-                totalSen: widget.totalSen,
-              ),
-            ),
-          ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: widget.value == PaymentMethod.card
+              ? KeyedSubtree(
+                  key: const ValueKey('cards'),
+                  child: _cards(context),
+                )
+              : Semantics(
+                  key: ValueKey(widget.value),
+                  button: true,
+                  label: context.tr(PaymentMethod.choiceLabel(widget.value)),
+                  hint: context.tr(
+                    _back
+                        ? 'Tap to turn the card back'
+                        : 'Tap to see how to pay',
+                  ),
+                  excludeSemantics: !_back,
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      setState(() => _back = !_back);
+                    },
+                    child: FlipSwitcher(
+                      child: PayCard(
+                        key: ValueKey('${widget.value}-$_back'),
+                        method: widget.value,
+                        back: _back,
+                        totalSen: widget.totalSen,
+                      ),
+                    ),
+                  ),
+                ),
         ),
         const SizedBox(height: 14),
         Row(
           children: [
-            for (final method in PaymentMethod.all) ...[
-              if (method != PaymentMethod.all.first) const SizedBox(width: 10),
+            for (final method in studentPaymentChoices) ...[
+              if (method != studentPaymentChoices.first)
+                const SizedBox(width: 8),
               Expanded(
                 child: _Swatch(
                   method: method,
@@ -429,10 +774,17 @@ class _PaymentChoiceState extends State<PaymentChoice> {
         ),
         const SizedBox(height: 8),
         Text(
-          context.tr(
-            'You pay at the counter when you collect. No card details are '
-            'kept in the app.',
-          ),
+          cash
+              ? context.tr('You pay at the counter when you collect.')
+              : widget.testMode
+              ? context.tr(
+                  'Test mode: no real money moves. Cards are kept only as a '
+                  'token and the last 4 digits, never the full number or CVV.',
+                )
+              : context.tr(
+                  'Cards are kept only as a token and the last 4 digits, '
+                  'never the full number or CVV.',
+                ),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -482,25 +834,24 @@ class _Swatch extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(16),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
               child: Column(
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(colors: style.colors),
                     ),
-                    child: Icon(style.icon, color: Colors.white, size: 19),
+                    child: Icon(style.icon, color: Colors.white, size: 18),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     context.tr(style.short),
                     textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    maxLines: 2,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                     ),
                   ),

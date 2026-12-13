@@ -16,6 +16,8 @@ import 'package:smartshop/models/order.dart';
 import 'package:smartshop/models/product.dart';
 import 'package:smartshop/models/product_photo.dart';
 import 'package:smartshop/models/stock_movement.dart';
+import 'package:smartshop/screens/common/add_card_screen.dart';
+import 'package:smartshop/screens/common/payment_methods_screen.dart';
 import 'package:smartshop/screens/common/receipt_screen.dart';
 import 'package:smartshop/screens/staff/alerts_screen.dart';
 import 'package:smartshop/screens/staff/campus_calendar_screen.dart';
@@ -43,9 +45,11 @@ import 'package:smartshop/screens/student/product_detail_screen.dart';
 import 'package:smartshop/screens/student/product_list_screen.dart';
 import 'package:smartshop/services/auth_service.dart';
 import 'package:smartshop/services/budget_planner_service.dart';
+import 'package:smartshop/services/card_store.dart';
 import 'package:smartshop/services/expiry_scan_service.dart';
 import 'package:smartshop/services/money_service.dart';
 import 'package:smartshop/services/order_service.dart';
+import 'package:smartshop/services/payment_gateway.dart';
 import 'package:smartshop/services/product_service.dart';
 import 'package:smartshop/services/speech_service.dart';
 import 'package:smartshop/services/stock_service.dart';
@@ -53,6 +57,7 @@ import 'package:smartshop/viewmodels/auth_view_model.dart';
 import 'package:smartshop/viewmodels/cart_view_model.dart';
 import 'package:smartshop/viewmodels/common/order_view_model.dart';
 import 'package:smartshop/viewmodels/settings_view_model.dart';
+import 'package:smartshop/viewmodels/wallet_view_model.dart';
 import 'package:smartshop/viewmodels/staff/alerts_view_model.dart';
 import 'package:smartshop/viewmodels/staff/campus_calendar_view_model.dart';
 import 'package:smartshop/viewmodels/staff/close_shop_view_model.dart';
@@ -357,6 +362,13 @@ Future<void> open<T extends ChangeNotifier>(
         ChangeNotifierProvider(create: (_) => SettingsViewModel(prefs)),
         ChangeNotifierProvider(create: (_) => AuthViewModel(FakeAuth())),
         ChangeNotifierProvider(create: (_) => CartViewModel()),
+        ChangeNotifierProvider(
+          create: (_) => WalletViewModel(
+            CardStore(prefs),
+            SandboxGateway(delay: Duration.zero),
+            uid: () => 'student-1',
+          ),
+        ),
       ],
       child: MaterialApp(
         theme: buildAppTheme(useGoogleFonts: false),
@@ -469,6 +481,9 @@ void main() {
         (_) => OrderViewModel(orders, ready.id),
         const OrderPlacedScreen(),
       );
+      // Paying in the app: the saved cards and adding one.
+      await open(t, (_) => ChangeNotifier(), const PaymentMethodsScreen());
+      await open(t, (_) => ChangeNotifier(), const AddCardScreen());
       await open(
         t,
         (_) => OrderViewModel(orders, ready.id),

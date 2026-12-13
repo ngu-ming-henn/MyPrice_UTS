@@ -1321,4 +1321,93 @@ const malayStrings = <String, String>{
   'Layered glutinous rice and pandan custard.':
       'Kuih berlapis pulut dan kastard pandan.',
   'Browse all products': 'Lihat semua produk',
+  'Enter the expiry date as MM/YY.': 'Masukkan tarikh luput sebagai BB/TT.',
+  'Enter the name on the card.': 'Masukkan nama pada kad.',
+  'Add a card': 'Tambah kad',
+  'Card design': 'Reka bentuk kad',
+  'Card design {name}': 'Reka bentuk kad {name}',
+  'Card number': 'Nombor kad',
+  'Name on card': 'Nama pada kad',
+  'Expiry': 'Tarikh luput',
+  'Test mode: use a test card': 'Mod ujian: guna kad ujian',
+  'Save card': 'Simpan kad',
+  'Remove {card}?': 'Buang {card}?',
+  'You can add it again any time.':
+      'Anda boleh menambahnya semula bila-bila masa.',
+  'Payment methods': 'Kaedah pembayaran',
+  'No saved cards': 'Tiada kad disimpan',
+  'Add a card to pay for pre-orders in the app.':
+      'Tambah kad untuk membayar pra-tempahan dalam aplikasi.',
+  '{card} · expired': '{card} · tamat tempoh',
+  '{card} · expires {date}': '{card} · tamat {date}',
+  'Cards saved to pay in the app':
+      'Kad yang disimpan untuk membayar dalam aplikasi',
+  'Paid in the app ✓': 'Dibayar dalam aplikasi ✓',
+  'Hand over the items.': 'Serahkan barang.',
+  'Hand over': 'Serahkan',
+  'Paid · {method}': 'Dibayar · {method}',
+  'Add a card to pay': 'Tambah kad untuk membayar',
+  'Pay {total} & place pre-order': 'Bayar {total} & buat pra-tempahan',
+  'Refunded to {method} (test mode)': 'Dikembalikan ke {method} (mod ujian)',
+  'Paid with {method}': 'Dibayar dengan {method}',
+  'Test mode': 'Mod ujian',
+  'UTS Koperasi · SmartShop': 'Koperasi UTS · SmartShop',
+  'Pay with card': 'Bayar dengan kad',
+  'Verify with your bank': 'Sahkan dengan bank anda',
+  'SmartShop Test Bank · 3-D Secure': 'Bank Ujian SmartShop · 3-D Secure',
+  'Enter the 6-digit code your bank sent to your phone for {card}.': 'Masukkan kod 6 digit yang dihantar oleh bank ke telefon anda untuk {card}.',
+  'Test code: {code}': 'Kod ujian: {code}',
+  'Confirm': 'Sahkan',
+  'Pay {amount}': 'Bayar {amount}',
+  'Paid securely through the payment company. The app never sees your full card number.': 'Dibayar dengan selamat melalui syarikat pembayaran. Aplikasi tidak pernah melihat nombor penuh kad anda.',
+  'Code': 'Kod',
+  'Approve payment': 'Luluskan pembayaran',
+  'UTS Koperasi asks you to pay {amount} for your pre-order.':
+      'Koperasi UTS meminta anda membayar {amount} untuk pra-tempahan anda.',
+  'Approve': 'Luluskan',
+  'Enter your 6-digit TNG eWallet PIN': 'Masukkan PIN TNG eWallet 6 digit anda',
+  'Test PIN: {pin}': 'PIN ujian: {pin}',
+  'Scan to pay': 'Imbas untuk bayar',
+  'DuitNow QR for {amount}': 'DuitNow QR untuk {amount}',
+  'Scan with your bank or e-wallet app and approve.':
+      'Imbas dengan aplikasi bank atau e-dompet anda dan luluskan.',
+  'Valid for {time}': 'Sah selama {time}',
+  'Test mode: pay from a bank app': 'Mod ujian: bayar dari aplikasi bank',
+  'Back of the card': 'Belakang kad',
+  'YOUR NAME': 'NAMA ANDA',
+  'Saved safely: only the last 4 digits are kept':
+      'Disimpan dengan selamat: hanya 4 digit terakhir disimpan',
+  'You pay at the counter when you collect.':
+      'Anda bayar di kaunter semasa mengambil.',
+  'Test mode: no real money moves. Cards are kept only as a token and the last 4 digits, never the full number or CVV.': 'Mod ujian: tiada wang sebenar berpindah. Kad disimpan hanya sebagai token dan 4 digit terakhir, bukan nombor penuh atau CVV.',
+  'Cards are kept only as a token and the last 4 digits, never the full number or CVV.': 'Kad disimpan hanya sebagai token dan 4 digit terakhir, bukan nombor penuh atau CVV.',
+  'Only a token and the last 4 digits are kept on this phone. The full card number and CVV are never saved.': 'Hanya token dan 4 digit terakhir disimpan dalam telefon ini. Nombor penuh kad dan CVV tidak pernah disimpan.',
+  'PAY NOW · TEST MODE': 'BAYAR SEKARANG · MOD UJIAN',
+  'Asks for a code': 'Minta kod',
+  'Declined': 'Ditolak',
+  'TNG eWallet': 'TNG eWallet',
+  'Pay now with a saved card. Your bank may ask for a code.':
+      'Bayar sekarang dengan kad yang disimpan. Bank anda mungkin meminta kod.',
+  'Pick a saved card, or add one': 'Pilih kad yang disimpan, atau tambah satu',
+  'Pay; your bank may text you a code to type in':
+      'Bayar; bank anda mungkin menghantar kod untuk dimasukkan',
+  'Paid: just show your pickup QR and collect':
+      'Sudah dibayar: tunjukkan QR pengambilan dan ambil',
+  'Pay now: approve the payment in TNG eWallet with your PIN.':
+      'Bayar sekarang: luluskan pembayaran dalam TNG eWallet dengan PIN anda.',
+  'Tap Pay: TNG eWallet asks you to approve':
+      'Ketik Bayar: TNG eWallet meminta kelulusan anda',
+  'Check the amount and enter your PIN': 'Semak jumlah dan masukkan PIN anda',
+  'Pay now: scan the DuitNow QR with any bank or e-wallet app (Boost, GrabPay, MAE…).': 'Bayar sekarang: imbas DuitNow QR dengan mana-mana aplikasi bank atau e-dompet (Boost, GrabPay, MAE…).',
+  'Tap Pay: a DuitNow QR with the amount appears':
+      'Ketik Bayar: DuitNow QR dengan jumlah akan muncul',
+  'Scan it with your bank or e-wallet app and approve':
+      'Imbas dengan aplikasi bank atau e-dompet anda dan luluskan',
+  'This card number is not valid.': 'Nombor kad ini tidak sah.',
+  'This card has expired.': 'Kad ini sudah tamat tempoh.',
+  'Check the CVV on the back of the card.': 'Semak CVV di belakang kad.',
+  'Your bank declined this card. Try another card.':
+      'Bank anda menolak kad ini. Cuba kad lain.',
+  'Wrong code. Try again.': 'Kod salah. Cuba lagi.',
+  'Wrong PIN. Try again.': 'PIN salah. Cuba lagi.',
 };

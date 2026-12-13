@@ -13,11 +13,14 @@ import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/cart_view_model.dart';
 import 'services/notification_watcher.dart';
 import 'viewmodels/settings_view_model.dart';
+import 'viewmodels/wallet_view_model.dart';
 import 'services/auth_service.dart';
 import 'services/budget_planner_service.dart';
 import 'services/cart_store.dart';
 import 'services/money_service.dart';
+import 'services/card_store.dart';
 import 'services/order_service.dart';
+import 'services/payment_gateway.dart';
 import 'services/product_service.dart';
 import 'services/speech_service.dart';
 import 'services/stock_service.dart';
@@ -45,6 +48,17 @@ class _SmartShopAppState extends State<SmartShopApp> {
   );
   late final AuthViewModel _auth = AuthViewModel(_authService);
   late final SettingsViewModel _settings = SettingsViewModel(widget.prefs);
+  late final CardStore _cards = CardStore(widget.prefs);
+
+  /// Paying in the app: the test mode until a real payment company (and a
+  /// server for its secret key) is set up.
+  final PaymentGateway _gateway = SandboxGateway();
+  late final WalletViewModel _wallet = WalletViewModel(
+    _cards,
+    _gateway,
+    uid: () => _auth.user?.uid ?? '',
+    account: _auth,
+  );
   final _splash = SplashGate();
   late final GoRouter _router = createRouter(_auth, _splash);
   late final NotificationWatcher _watcher = NotificationWatcher(
@@ -79,6 +93,8 @@ class _SmartShopAppState extends State<SmartShopApp> {
     _auth.dispose();
     _cart.dispose();
     _settings.dispose();
+    _wallet.dispose();
+    _cards.dispose();
     _router.dispose();
     _splash.dispose();
     super.dispose();
@@ -95,6 +111,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
         Provider.value(value: _moneyService),
         Provider.value(value: _budgetPlanner),
         Provider.value(value: _speech),
+        ChangeNotifierProvider.value(value: _wallet),
         ChangeNotifierProvider.value(value: _auth),
         ChangeNotifierProvider.value(value: _cart),
         ChangeNotifierProvider.value(value: _settings),
