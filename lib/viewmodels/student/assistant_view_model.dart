@@ -96,6 +96,16 @@ class AssistantViewModel extends ViewModel {
     }
   }
 
+  /// Back to the start, to ask something else.
+  void reset() {
+    if (listening) return;
+    answer = null;
+    failure = null;
+    heard = '';
+    status = AssistantStatus.idle;
+    notify();
+  }
+
   Future<void> stopListening() async {
     await _speech.stop();
     _finishListening();

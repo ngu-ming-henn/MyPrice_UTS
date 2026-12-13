@@ -123,14 +123,23 @@ class ProductDetailScreen extends StatelessWidget {
                   tag: heroTag ?? 'product/page/${product.barcode}',
                   // Also when swiping back.
                   transitionOnUserGestures: true,
-                  child: sides.length >= 2
-                      ? ProductSidesViewer(product: product, sides: sides)
-                      : ProductImage(
-                          product: product,
-                          size: 220,
-                          radius: 24,
-                          picture: sides.isEmpty ? null : sides.first.$2,
-                        ),
+                  // The other sides arrive a moment later: fade to them.
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 350),
+                    child: sides.length >= 2
+                        ? ProductSidesViewer(
+                            key: const ValueKey('sides'),
+                            product: product,
+                            sides: sides,
+                          )
+                        : ProductImage(
+                            key: const ValueKey('photo'),
+                            product: product,
+                            size: 220,
+                            radius: 24,
+                            picture: sides.isEmpty ? null : sides.first.$2,
+                          ),
+                  ),
                 ),
               ),
               if (product.isOnSaveFood)

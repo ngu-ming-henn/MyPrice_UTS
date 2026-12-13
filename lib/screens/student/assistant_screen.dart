@@ -15,9 +15,10 @@ import '../../widgets/motion.dart';
 import '../../widgets/planner_widgets.dart';
 import '../../widgets/product_widgets.dart';
 
-/// 🎙️ SmartShop AI: tap the orb and speak in English or Malay (or type).
-/// Meal combos within a budget, the order status or the Save Food deals.
-/// Data and actions: [AssistantViewModel].
+/// 🤖 SmartShop AI, a chat: type (or tap the mic and speak) in English or
+/// Malay. A live robot greets you, listens, thinks and answers: meal combos
+/// within a budget, the order status or the special deals. Data and
+/// actions: [AssistantViewModel].
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({
     super.key,
@@ -28,7 +29,8 @@ class AssistantScreen extends StatefulWidget {
   /// Asked straight away, e.g. from a Home chip.
   final String? initialQuestion;
 
-  /// Opened from the Home AI bar: start listening at once.
+  /// Opened from a mic button: start listening at once (otherwise the
+  /// page opens ready to type).
   final bool listenOnOpen;
 
   @override
@@ -37,6 +39,18 @@ class AssistantScreen extends StatefulWidget {
 
 class _AssistantScreenState extends State<AssistantScreen> {
   final _typed = TextEditingController();
+  final _typing = FocusNode();
+  final _robot = GlobalKey<RobotBuddyState>();
+
+  /// What the robot says when tapped (one after another).
+  static const _greetings = [
+    'Hi! What can I find for you today? 👋',
+    'Tell me your budget, I will do the maths 🧮',
+    'Hehe, that tickles! 😆',
+    'Hungry? Try "lunch under RM8" 🍛',
+    'I know every item in the koperasi 🛒',
+  ];
+  int _greeting = 0;
 
   AssistantViewModel get _vm => context.read<AssistantViewModel>();
 
@@ -60,6 +74,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
         _vm.ask(question);
       } else if (widget.listenOnOpen) {
         _vm.startListening();
+      } else {
+        _robot.currentState?.hello(); // waves hello
       }
     });
   }
@@ -67,7 +83,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
   @override
   void dispose() {
     _typed.dispose();
+    _typing.dispose();
     super.dispose();
+  }
+
+  /// "Ask something else": back to the robot, ready to type.
+  void _askAgain() {
+    _vm.reset();
+    _typing.requestFocus();
   }
 
   void _send() {
@@ -123,6 +146,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
             _InputBar(
               controller: _typed,
+              focusNode: _typing,
               listening: vm.listening,
               onSend: _send,
               onMic: vm.listening ? vm.stopListening : vm.startListening,
@@ -133,51 +157,54 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 
-  /// Before an answer: the orb, waiting, listening or thinking.
+  /// Before an answer: the robot, waiting, listening or thinking.
   Widget _stage(AssistantViewModel vm) {
     final theme = Theme.of(context);
     final listening = vm.listening;
     final thinking = vm.status == AssistantStatus.thinking;
+    final say = thinking
+        ? context.tr('Let me think… 🤔')
+        : listening
+        ? (vm.heard.isEmpty
+              ? context.tr('I am listening… 👂')
+              : '“${vm.heard}”')
+        : context.tr(_greetings[_greeting % _greetings.length]);
     return Column(
       children: [
-        const SizedBox(height: 24),
-        AiOrb(
-          size: 132,
-          listening: listening,
-          level: vm.level,
-          onTap: listening ? vm.stopListening : vm.startListening,
-          semanticLabel: context.tr(
-            listening ? 'Stop listening' : 'Tap to speak',
-          ),
-        ),
         const SizedBox(height: 8),
-        Text(
-          thinking
-              ? context.tr('Thinking…')
+        SpeechBubble(text: say),
+        const SizedBox(height: 4),
+        RobotBuddy(
+          key: _robot,
+          size: 150,
+          mood: thinking
+              ? MascotMood.thinking
               : listening
-              ? context.tr('Listening…')
-              : context.tr('Tap the orb and speak'),
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: context.brand,
-          ),
-          textAlign: TextAlign.center,
+              ? MascotMood.listening
+              : MascotMood.idle,
+          level: vm.level,
+          onTap: () => setState(() => _greeting++),
+          semanticLabel: context.tr('The SmartShop AI robot. Tap to say hi.'),
         ),
-        const SizedBox(height: 8),
-        if (listening || thinking) ...[
-          if (vm.heard.isNotEmpty)
-            Text(
-              '“${vm.heard}”',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
+        const SizedBox(height: 12),
+        if (listening)
+          SoundWave(level: vm.level)
+        else if (thinking)
+          const TypingDots()
+        else ...[
+          Text(
+            context.tr('Type what you need, or tap the mic'),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: context.brand,
             ),
-          const SizedBox(height: 12),
-          if (listening) SoundWave(level: vm.level),
-        ] else ...[
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
           Text(
             context.tr(
-              'English or Bahasa Melayu. Say your budget and what you feel '
-              'like, for example:',
+              'English or Bahasa Melayu. Tell me your budget and what you '
+              'feel like, for example:',
             ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -190,10 +217,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final example in _examples)
-                ActionChip(
-                  label: Text(context.tr(example)),
-                  onPressed: () => vm.ask(context.tr(example)),
+              for (final (i, example) in _examples.indexed)
+                FadeSlideIn(
+                  delay: stagger(i, stepMs: 70),
+                  offset: 12,
+                  child: ActionChip(
+                    label: Text(context.tr(example)),
+                    onPressed: () => vm.ask(context.tr(example)),
+                  ),
                 ),
             ],
           ),
@@ -216,50 +247,55 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 
-  /// The answer: what was heard, then combos, orders or deals.
+  /// The answer as a chat: the question on the right, the robot's reply
+  /// on the left, then the combos, orders or deals.
   List<Widget> _answer(AssistantViewModel vm) {
-    final theme = Theme.of(context);
     final answer = vm.answer;
-    final heardRow = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AiOrb(size: 36),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                context.tr('You said: “{words}”', {'words': vm.heard}),
-                style: theme.textTheme.bodyLarge,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-    if (vm.failure != null || answer == null) {
-      return [
-        heardRow,
-        const SizedBox(height: 12),
-        ErrorView(error: vm.failure ?? ''),
-      ];
-    }
-    final body = switch (answer.task) {
-      AssistantTask.plan => _planAnswer(answer),
-      AssistantTask.orders => _ordersAnswer(answer),
-      AssistantTask.deals => _dealsAnswer(answer),
-    };
+    final failed = vm.failure != null || answer == null;
+    final reply = failed
+        ? context.tr('Oops, something went wrong 😥')
+        : switch (answer.task) {
+            AssistantTask.plan =>
+              answer.combos.isEmpty
+                  ? context.tr('Hmm, nothing fits that budget 😅')
+                  : context.tr('Here are {count} combos for you 👇', {
+                      'count': answer.combos.length,
+                    }),
+            AssistantTask.orders => context.tr('Here is your order status 👇'),
+            AssistantTask.deals =>
+              answer.deals.isEmpty
+                  ? context.tr('No deals right now, check back soon!')
+                  : context.tr('Today\'s special deals 👇'),
+          };
+    final body = failed
+        ? [ErrorView(error: vm.failure ?? '')]
+        : switch (answer.task) {
+            AssistantTask.plan => _planAnswer(answer),
+            AssistantTask.orders => _ordersAnswer(answer),
+            AssistantTask.deals => _dealsAnswer(answer),
+          };
     return [
-      heardRow,
+      FadeSlideIn(child: _ChatBubble(text: vm.heard, mine: true)),
+      const SizedBox(height: 10),
+      FadeSlideIn(
+        delay: const Duration(milliseconds: 160),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const AiMascot(size: 44, mood: MascotMood.happy),
+            const SizedBox(width: 6),
+            Flexible(child: _ChatBubble(text: reply, mine: false)),
+          ],
+        ),
+      ),
       const SizedBox(height: 12),
       for (var i = 0; i < body.length; i++)
-        FadeSlideIn(delay: stagger(i, stepMs: 90), child: body[i]),
+        FadeSlideIn(delay: stagger(i + 3, stepMs: 90), child: body[i]),
       const SizedBox(height: 16),
       Center(
         child: TextButton.icon(
-          onPressed: vm.startListening,
-          icon: const Icon(Icons.mic_none_rounded),
+          onPressed: _askAgain,
+          icon: const Icon(Icons.chat_bubble_outline_rounded),
           label: Text(context.tr('Ask something else')),
         ),
       ),
@@ -369,16 +405,64 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 }
 
-/// Type a question, or tap the mic.
+/// One message in the chat: the student's on the right in the brand
+/// colour, the robot's on the left.
+class _ChatBubble extends StatelessWidget {
+  const _ChatBubble({required this.text, required this.mine});
+  final String text;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const round = Radius.circular(20);
+    const corner = Radius.circular(6);
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 300),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: mine
+              ? context.brand
+              : (context.isDark ? AppColors.surfaceDark : Colors.white),
+          borderRadius: BorderRadius.only(
+            topLeft: round,
+            topRight: round,
+            bottomLeft: mine ? round : corner,
+            bottomRight: mine ? corner : round,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Text(
+          text,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: mine ? context.colors.onPrimary : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Type a question (first), or tap the mic beside it.
 class _InputBar extends StatelessWidget {
   const _InputBar({
     required this.controller,
+    required this.focusNode,
     required this.listening,
     required this.onSend,
     required this.onMic,
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
   final bool listening;
   final VoidCallback onSend;
   final VoidCallback onMic;
@@ -394,10 +478,11 @@ class _InputBar extends StatelessWidget {
             Expanded(
               child: TextField(
                 controller: controller,
+                focusNode: focusNode,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => onSend(),
                 decoration: InputDecoration(
-                  hintText: context.tr('Or type your question…'),
+                  hintText: context.tr('Type your question…'),
                   border: const OutlineInputBorder(
                     borderRadius: BorderRadius.all(Radius.circular(28)),
                   ),
@@ -410,12 +495,13 @@ class _InputBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            IconButton.filled(
+            // The mic is second: a soft button, red while listening.
+            IconButton.filledTonal(
               tooltip: context.tr(listening ? 'Stop listening' : 'Speak'),
-              iconSize: 26,
+              iconSize: 24,
               style: IconButton.styleFrom(
-                backgroundColor: listening ? AppColors.error : context.brand,
-                foregroundColor: context.colors.onPrimary,
+                backgroundColor: listening ? AppColors.error : null,
+                foregroundColor: listening ? Colors.white : context.brand,
                 minimumSize: const Size(52, 52),
               ),
               icon: Icon(listening ? Icons.stop_rounded : Icons.mic_rounded),

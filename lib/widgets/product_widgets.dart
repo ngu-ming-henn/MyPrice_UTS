@@ -154,25 +154,53 @@ class ProductImage extends StatelessWidget {
         style: TextStyle(fontSize: size * 0.5, height: 1.1),
       ),
     );
+    // While a photo loads: a soft shimmer in the category's colour (not the
+    // emoji, which would flash before the photo).
+    final loading = Shimmer(
+      width: size,
+      height: size,
+      radius: radius,
+      colour: categoryColor(product.category),
+    );
+    // The photo fades in over [under] once it is ready.
+    Widget photo(ProductPicture pic, Widget under) => Image(
+      image: pic.image,
+      width: size,
+      height: size,
+      // Whole product visible; cut-out photos look best.
+      fit: BoxFit.contain,
+      frameBuilder: (_, child, frame, sync) => sync
+          ? child
+          : Stack(
+              alignment: Alignment.center,
+              children: [
+                if (frame == null) under,
+                AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOut,
+                  child: child,
+                ),
+              ],
+            ),
+      errorBuilder: (_, _, _) => placeholder,
+    );
     // Always shown next to the product's name, so screen readers (TalkBack)
     // skip it: the name is read once and the emoji ("cup with straw") not
     // at all. The big picture on the product page is labelled (Product360).
-    final shown = picture ?? productPicture(product);
+    final small = productPicture(product);
+    final shown = picture ?? small;
     return ExcludeSemantics(
       child: shown == null
           ? placeholder
           : ClipRRect(
               borderRadius: BorderRadius.circular(radius),
-              child: Image(
-                image: shown.image,
-                width: size,
-                height: size,
-                // Whole product visible; cut-out photos look best.
-                fit: BoxFit.contain,
-                frameBuilder: (_, child, frame, sync) =>
-                    sync || frame != null ? child : placeholder,
-                errorBuilder: (_, _, _) => placeholder,
-              ),
+              // A sharper photo (the product page): the small one stays
+              // until it is ready.
+              child:
+                  small != null && picture != null && picture!.key != small.key
+                  ? photo(shown, photo(small, loading))
+                  : photo(shown, loading),
             ),
     );
   }

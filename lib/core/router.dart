@@ -319,7 +319,8 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
           const BudgetPlannerScreen(),
         ),
       ),
-      // 🎙️ Voice AI: /assistant?listen=1 starts listening, ?q=... asks.
+      // 🤖 AI chat: opens ready to type; ?listen=1 (a mic button) starts
+      // listening, ?q=... asks.
       GoRoute(
         path: '/assistant',
         builder: (_, state) => _mvvm(

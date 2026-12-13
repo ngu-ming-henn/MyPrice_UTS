@@ -48,37 +48,19 @@ class StudentHomeScreen extends StatelessWidget {
 
               final sections = <Widget>[
                 const _Header(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: TextField(
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: context.tr('Search products'),
-                      prefixIcon: const Icon(Icons.search),
-                      // Or just say it: the AI listens.
-                      suffixIcon: IconButton(
-                        tooltip: context.tr('Ask the SmartShop AI by voice'),
-                        icon: Icon(
-                          Icons.mic_none_rounded,
-                          color: context.brand,
-                        ),
-                        onPressed: () => context.push('/assistant?listen=1'),
-                      ),
-                      border: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(28)),
-                      ),
-                    ),
-                    onSubmitted: (q) => context.push(
-                      '/products?q=${Uri.encodeQueryComponent(q.trim())}',
-                    ),
-                  ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: _SearchBox(),
                 ),
                 _Shortcuts(
                   dayPart: vm.dayPart,
                   mealQuestion: ask,
                   dealCount: deals.length,
                 ),
-                _ReadyOrdersBanner(orders: vm.readyOrders),
+                _ReadyOrdersBanner(
+                  orders: vm.readyOrders,
+                  onHide: vm.hideReady,
+                ),
                 // The koperasi, the AI tip, the planner and green shopping
                 // (swipe, or wait) beside today's hot deal; the categories
                 // under them.
@@ -188,6 +170,182 @@ class StudentHomeScreen extends StatelessWidget {
                 ],
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The search box. While typing, the products that match drop down under
+/// it (names starting with the letters first); Enter shows them all. The
+/// mic asks the AI by voice.
+class _SearchBox extends StatefulWidget {
+  const _SearchBox();
+
+  @override
+  State<_SearchBox> createState() => _SearchBoxState();
+}
+
+class _SearchBoxState extends State<_SearchBox> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _searchAll(String q) {
+    final query = q.trim();
+    if (query.isEmpty) return;
+    _focus.unfocus();
+    context.push('/products?q=${Uri.encodeQueryComponent(query)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.read<HomeViewModel>();
+    return LayoutBuilder(
+      builder: (context, box) => RawAutocomplete<Product>(
+        textEditingController: _text,
+        focusNode: _focus,
+        displayStringForOption: (p) => p.name,
+        optionsBuilder: (value) => vm.suggestions(value.text),
+        onSelected: (p) {
+          _text.clear();
+          _focus.unfocus();
+          openProduct(context, p);
+        },
+        fieldViewBuilder: (context, text, focus, _) => TextField(
+          controller: text,
+          focusNode: focus,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: context.tr('Search products'),
+            prefixIcon: const Icon(Icons.search),
+            // Or just say it: the AI listens.
+            suffixIcon: IconButton(
+              tooltip: context.tr('Ask the SmartShop AI by voice'),
+              icon: Icon(Icons.mic_none_rounded, color: context.brand),
+              onPressed: () => context.push('/assistant?listen=1'),
+            ),
+            border: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(28)),
+            ),
+          ),
+          onSubmitted: _searchAll,
+        ),
+        optionsViewBuilder: (context, onSelected, options) => _Suggestions(
+          width: box.maxWidth,
+          typed: _text.text,
+          products: options.toList(),
+          onPick: onSelected,
+          onAll: () => _searchAll(_text.text),
+        ),
+      ),
+    );
+  }
+}
+
+/// The drop-down under the search box: each match with its photo and
+/// price, the typed letters in bold; "See all" at the bottom.
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({
+    required this.width,
+    required this.typed,
+    required this.products,
+    required this.onPick,
+    required this.onAll,
+  });
+
+  final double width;
+  final String typed;
+  final List<Product> products;
+  final ValueChanged<Product> onPick;
+  final VoidCallback onAll;
+
+  /// The name with the typed letters in bold.
+  TextSpan _name(BuildContext context, String name) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    final q = typed.trim().toLowerCase();
+    final at = q.isEmpty ? -1 : name.toLowerCase().indexOf(q);
+    if (at < 0) return TextSpan(text: name, style: style);
+    return TextSpan(
+      style: style,
+      children: [
+        TextSpan(text: name.substring(0, at)),
+        TextSpan(
+          text: name.substring(at, at + q.length),
+          style: TextStyle(fontWeight: FontWeight.w800, color: context.brand),
+        ),
+        TextSpan(text: name.substring(at + q.length)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Material(
+          elevation: 10,
+          shadowColor: AppColors.primary.withValues(alpha: 0.25),
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          color: context.isDark ? AppColors.surfaceDark : Colors.white,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: width, maxHeight: 360),
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              shrinkWrap: true,
+              children: [
+                for (final (i, p) in products.indexed)
+                  FadeSlideIn(
+                    delay: stagger(i, stepMs: 30),
+                    offset: 8,
+                    child: ListTile(
+                      onTap: () => onPick(p),
+                      leading: ProductImage(product: p, size: 44, radius: 10),
+                      title: Text.rich(
+                        _name(context, p.name),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${formatRM(p.effectivePriceSen)} · ${context.tr(p.category)}'
+                        '${p.isOutOfStock ? ' · ${context.tr('Out of stock')}' : ''}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      trailing: p.isOnSaveFood
+                          ? const Icon(
+                              Icons.local_offer_rounded,
+                              color: AppColors.accent,
+                              size: 20,
+                            )
+                          : null,
+                    ),
+                  ),
+                ListTile(
+                  onTap: onAll,
+                  leading: const Icon(Icons.search),
+                  title: Text(
+                    context.tr('See all results for “{q}”', {
+                      'q': typed.trim(),
+                    }),
+                    style: TextStyle(
+                      color: context.brand,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -600,7 +758,7 @@ class _FeatureCarousel extends StatelessWidget {
             art: SlideCutout(meal, size: 120),
             leading: const SizedBox(
               height: 40,
-              child: FittedBox(child: AiOrb(size: 40)),
+              child: FittedBox(child: AiMascot(size: 44)),
             ),
             title: context.tr(tipTitle),
             body: context.tr(tipBody),
@@ -723,10 +881,12 @@ class _ProductCarousel extends StatelessWidget {
 }
 
 /// "Order A7K2Q9 is READY" for every order waiting for pickup, with a soft
-/// pulse so it catches the eye.
+/// pulse so it catches the eye. Swipe it away to hide it ([onHide]); the
+/// order stays in Orders.
 class _ReadyOrdersBanner extends StatelessWidget {
-  const _ReadyOrdersBanner({required this.orders});
+  const _ReadyOrdersBanner({required this.orders, required this.onHide});
   final List<Order> orders;
+  final ValueChanged<String> onHide;
 
   @override
   Widget build(BuildContext context) {
@@ -735,33 +895,47 @@ class _ReadyOrdersBanner extends StatelessWidget {
       child: Column(
         children: [
           for (final o in orders)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: _Pulse(
-                child: Card(
-                  color: AppColors.accent,
-                  child: ListTile(
-                    onTap: () => context.push('/order/${o.id}'),
-                    leading: const Icon(
-                      Icons.shopping_bag,
-                      color: AppColors.textOnAccent,
-                    ),
-                    title: Text(
-                      context.tr('Order {no} is READY', {
-                        'no': receiptNo(o.id),
-                      }),
-                      style: const TextStyle(
+            Dismissible(
+              key: ValueKey('ready-${o.id}'),
+              onDismissed: (_) {
+                onHide(o.id);
+                showSnack(
+                  context,
+                  context.tr('Hidden. Your pickup QR is still in Orders.'),
+                  action: SnackBarAction(
+                    label: context.tr('Orders'),
+                    onPressed: () => context.go('/orders'),
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: _Pulse(
+                  child: Card(
+                    color: AppColors.accent,
+                    child: ListTile(
+                      onTap: () => context.push('/order/${o.id}'),
+                      leading: const Icon(
+                        Icons.shopping_bag,
                         color: AppColors.textOnAccent,
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                    subtitle: Text(
-                      context.tr('Show your pickup QR at the counter'),
-                      style: const TextStyle(color: AppColors.textOnAccent),
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      color: AppColors.textOnAccent,
+                      title: Text(
+                        context.tr('Order {no} is READY', {
+                          'no': receiptNo(o.id),
+                        }),
+                        style: const TextStyle(
+                          color: AppColors.textOnAccent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      subtitle: Text(
+                        context.tr('Show your pickup QR at the counter'),
+                        style: const TextStyle(color: AppColors.textOnAccent),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        color: AppColors.textOnAccent,
+                      ),
                     ),
                   ),
                 ),

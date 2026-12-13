@@ -30,7 +30,7 @@ class StudentShell extends StatelessWidget {
         index: index < 0 ? 0 : index,
         onTap: (i) => context.go(_tabs[i]),
         // The AI robot in the middle: always one tap away.
-        center: AiNavButton(onTap: () => context.push('/assistant?listen=1')),
+        center: AiNavButton(onTap: () => context.push('/assistant')),
         centerLabel: context.tr('Ask AI'),
         items: [
           NavItem(

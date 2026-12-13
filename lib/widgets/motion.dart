@@ -232,3 +232,72 @@ class _DotsLoaderState extends State<DotsLoader>
     );
   }
 }
+
+/// A soft light sweeping across a rounded tile in [colour]: something is
+/// loading here (a photo).
+class Shimmer extends StatefulWidget {
+  const Shimmer({
+    super.key,
+    required this.width,
+    required this.height,
+    this.radius = 12,
+    required this.colour,
+  });
+
+  final double width;
+  final double height;
+  final double radius;
+  final Color colour;
+
+  @override
+  State<Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _sweep = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sweep.stop();
+    } else if (!_sweep.isAnimating) {
+      _sweep.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sweep.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.colour.withValues(
+      alpha: Theme.of(context).brightness == Brightness.dark ? 0.18 : 0.35,
+    );
+    final light = Colors.white.withValues(alpha: 0.45);
+    return AnimatedBuilder(
+      animation: _sweep,
+      builder: (context, _) {
+        final x = -1.5 + 3 * _sweep.value;
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            gradient: LinearGradient(
+              begin: Alignment(x - 0.6, -0.3),
+              end: Alignment(x + 0.6, 0.3),
+              colors: [base, Color.alphaBlend(light, base), base],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

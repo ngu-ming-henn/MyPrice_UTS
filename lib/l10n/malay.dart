@@ -1475,4 +1475,44 @@ const malayStrings = <String, String>{
   'Campus map': 'Peta kampus',
   'under {price}': 'bawah {price}',
   'Late snack': 'Snek malam',
+  'Let me think… 🤔':
+      'Biar saya fikir… 🤔',
+  'I am listening… 👂':
+      'Saya sedang mendengar… 👂',
+  'The SmartShop AI robot. Tap to say hi.':
+      'Robot AI SmartShop. Tekan untuk menyapa.',
+  'Type what you need, or tap the mic':
+      'Taip apa yang anda perlukan, atau tekan mikrofon',
+  'Oops, something went wrong 😥':
+      'Alamak, ada masalah 😥',
+  'Hmm, nothing fits that budget 😅':
+      'Hmm, tiada yang muat bajet itu 😅',
+  'Here are {count} combos for you 👇':
+      'Ini {count} kombo untuk anda 👇',
+  'Here is your order status 👇':
+      'Ini status pesanan anda 👇',
+  'No deals right now, check back soon!':
+      'Tiada tawaran buat masa ini, semak semula nanti!',
+  "Today's special deals 👇":
+      'Tawaran istimewa hari ini 👇',
+  'Type your question…':
+      'Taip soalan anda…',
+  'See all results for “{q}”':
+      'Lihat semua hasil untuk “{q}”',
+  'Hidden. Your pickup QR is still in Orders.':
+      'Disembunyikan. QR pengambilan anda masih dalam Pesanan.',
+  'Ask the SmartShop AI':
+      'Tanya AI SmartShop',
+  'Hi! What can I find for you today? 👋':
+      'Hai! Apa yang boleh saya carikan hari ini? 👋',
+  'Tell me your budget, I will do the maths 🧮':
+      'Beritahu bajet anda, saya kira untuk anda 🧮',
+  'Hehe, that tickles! 😆':
+      'Hehe, gelinya! 😆',
+  'Hungry? Try "lunch under RM8" 🍛':
+      'Lapar? Cuba "makan tengah hari bawah RM8" 🍛',
+  'I know every item in the koperasi 🛒':
+      'Saya tahu semua barang di koperasi 🛒',
+  'English or Bahasa Melayu. Tell me your budget and what you feel like, for example:':
+      'Bahasa Inggeris atau Bahasa Melayu. Beritahu bajet dan apa yang anda mahu, contohnya:',
 };

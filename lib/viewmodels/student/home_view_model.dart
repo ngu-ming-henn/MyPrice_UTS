@@ -71,5 +71,45 @@ class HomeViewModel extends ViewModel {
   List<Product> get featured =>
       [...deals, ...popular.where((p) => !p.isOnSaveFood)].take(6).toList();
 
-  List<Order> get readyOrders => _orders.where((o) => o.isReady).toList();
+  /// Ready orders the student swiped away (until the app is closed).
+  static final _hiddenReady = <String>{};
+
+  /// Orders ready for pickup (the banner), minus the ones swiped away.
+  List<Order> get readyOrders =>
+      _orders.where((o) => o.isReady && !_hiddenReady.contains(o.id)).toList();
+
+  void hideReady(String orderId) {
+    _hiddenReady.add(orderId);
+    notify();
+  }
+
+  /// What to suggest while [typed] is being typed in the search box: names
+  /// starting with it first, then a word starting with it, then the rest
+  /// that contain it. In-stock items before sold-out ones.
+  List<Product> suggestions(String typed, {int max = 6}) {
+    final q = typed.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    int rank(Product p) {
+      final name = p.name.toLowerCase();
+      if (name.startsWith(q)) return 0;
+      if (name.split(RegExp(r'[\s(/-]+')).any((w) => w.startsWith(q))) {
+        return 1;
+      }
+      return name.contains(q) ? 2 : 9;
+    }
+
+    final hits =
+        [
+          for (final p in _products ?? const <Product>[])
+            if (rank(p) < 9) p,
+        ]..sort((a, b) {
+          final byRank = rank(a).compareTo(rank(b));
+          if (byRank != 0) return byRank;
+          final byStock = (a.isOutOfStock ? 1 : 0).compareTo(
+            b.isOutOfStock ? 1 : 0,
+          );
+          return byStock != 0 ? byStock : a.name.compareTo(b.name);
+        });
+    return hits.take(max).toList();
+  }
 }
