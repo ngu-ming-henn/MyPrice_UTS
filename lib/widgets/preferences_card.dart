@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../l10n/strings.dart';
-import '../models/campus_calendar.dart';
 import '../viewmodels/settings_view_model.dart';
 
 /// Language (English / Bahasa Melayu), light / dark mode and notifications.
@@ -60,32 +59,18 @@ class PreferencesCard extends StatelessWidget {
               onChanged: settings.setThemeMode,
             ),
             const SizedBox(height: 8),
-            label(Icons.celebration_outlined, context.tr('Festive look')),
-            Text(
-              context.tr(
-                'Auto: the app dresses up for Christmas, Chinese New Year, '
-                'Hari Raya, Gawai, Merdeka and Deepavali. Tap one to preview it.',
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(Icons.celebration_outlined, color: context.brand),
+              title: Text(context.tr('Festive look')),
+              subtitle: Text(
+                context.tr(
+                  'Dress up for Christmas, Chinese New Year, Hari Raya, Gawai, '
+                  'Merdeka and Deepavali',
+                ),
               ),
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final (value, text) in [
-                  (SettingsViewModel.festiveAuto, context.tr('Auto')),
-                  (SettingsViewModel.festiveOff, context.tr('Off')),
-                  for (final o in Occasion.values)
-                    if (o.isFestival)
-                      (o.id, '${o.emoji} ${context.tr(o.label)}'),
-                ])
-                  ChoiceChip(
-                    label: Text(text),
-                    selected: settings.festiveMode == value,
-                    onSelected: (_) => settings.setFestiveMode(value),
-                  ),
-              ],
+              value: settings.festiveOn,
+              onChanged: settings.setFestiveOn,
             ),
             const SizedBox(height: 8),
             SwitchListTile(

@@ -1579,4 +1579,58 @@ const malayStrings = <String, String>{
   'UTS exams': 'Peperiksaan UTS',
   'Festival': 'Perayaan',
   'Public holiday': 'Cuti umum',
+  'Hi there! 👋 What can I get you today?':
+      'Hai! 👋 Apa yang boleh saya bantu hari ini?',
+  'You are welcome! 😊 Anything else?':
+      'Sama-sama! 😊 Ada apa-apa lagi?',
+  'I am great, thanks for asking! 🤖 Hungry for something?':
+      'Saya sihat, terima kasih bertanya! 🤖 Lapar nak makan apa?',
+  'Here is what I can do for you 👇':
+      'Ini yang saya boleh bantu 👇',
+  'We are open now until {to} 🕗':
+      'Kami buka sekarang sehingga {to} 🕗',
+  'We are closed now. We open Monday to Friday, {from} – {to}.':
+      'Kami tutup sekarang. Kami buka Isnin hingga Jumaat, {from} – {to}.',
+  'We are closed today ({day}). We open Monday to Friday, {from} – {to}.':
+      'Kami tutup hari ini ({day}). Kami buka Isnin hingga Jumaat, {from} – {to}.',
+  'Bye! See you at the koperasi 👋':
+      'Bye! Jumpa di koperasi 👋',
+  'Sorry, I did not get that 😅 I am still learning! Try one of these:':
+      'Maaf, saya tidak faham 😅 Saya masih belajar! Cuba salah satu ini:',
+  'Open the map':
+      'Buka peta',
+  'UTS dates':
+      'Tarikh UTS',
+  '{name} now':
+      '{name} sekarang',
+  '{days} days to {name}':
+      '{days} hari lagi ke {name}',
+  'Good luck in your exams 📚':
+      'Semoga berjaya dalam peperiksaan 📚',
+  'Coming up: {name}':
+      'Akan datang: {name}',
+  'In {days} day(s). See the campus calendar.':
+      'Dalam {days} hari. Lihat kalendar kampus.',
+  'I am the SmartShop AI, the UTS Koperasi helper robot 🤖 I find meals within your budget, check your orders and show the deals.':
+      'Saya AI SmartShop, robot pembantu Koperasi UTS 🤖 Saya cari makanan ikut bajet anda, semak pesanan dan tunjuk tawaran.',
+  'The UTS Koperasi is on the Sibu campus. Tap below for the map and directions 📍':
+      'Koperasi UTS terletak di kampus Sibu. Tekan di bawah untuk peta dan arah 📍',
+  'Pay in the app by card, TNG eWallet or DuitNow QR, or pay cash at the counter when you collect 💳':
+      'Bayar dalam aplikasi dengan kad, TNG eWallet atau DuitNow QR, atau bayar tunai di kaunter semasa mengambil 💳',
+  'You have {points} green points 🌱 You get +5 for skipping the plastic bag and +10 for each deal item.':
+      'Anda ada {points} mata hijau 🌱 Dapat +5 tanpa beg plastik dan +10 untuk setiap barang tawaran.',
+  'When your order is READY, show its pickup QR at the counter. I will tell you when it is ready 🛍️':
+      'Apabila pesanan anda SEDIA, tunjukkan QR pengambilan di kaunter. Saya akan beritahu bila ia sedia 🛍️',
+  'Dress up for Christmas, Chinese New Year, Hari Raya, Gawai, Merdeka and Deepavali':
+      'Berhias untuk Krismas, Tahun Baru Cina, Hari Raya, Gawai, Merdeka dan Deepavali',
+  'Exam specials':
+      'Tawaran peperiksaan',
+  'Xmas':
+      'Krismas',
+  'CNY':
+      'CNY',
+  'Raya':
+      'Raya',
+  'Exams':
+      'Peperiksaan',
 };

@@ -6,7 +6,10 @@ import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
+import '../../core/constants.dart';
 import '../../models/budget_plan.dart';
+import '../../models/campus_calendar.dart';
+import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/student/assistant_view_model.dart';
 import '../../widgets/ai_widgets.dart';
 import '../../widgets/cart_button.dart';
@@ -268,6 +271,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               answer.deals.isEmpty
                   ? context.tr('No deals right now, check back soon!')
                   : context.tr('Today\'s special deals 👇'),
+            AssistantTask.chat => _chatReply(answer.request.chatTopic!),
           };
     final body = failed
         ? [ErrorView(error: vm.failure ?? '')]
@@ -275,6 +279,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             AssistantTask.plan => _planAnswer(answer),
             AssistantTask.orders => _ordersAnswer(answer),
             AssistantTask.deals => _dealsAnswer(answer),
+            AssistantTask.chat => _chatAnswer(answer.request.chatTopic!),
           };
     return [
       FadeSlideIn(child: _ChatBubble(text: vm.heard, mine: true)),
@@ -306,6 +311,110 @@ class _AssistantScreenState extends State<AssistantScreen> {
         ),
       ),
     ];
+  }
+
+  /// The robot's reply to everyday talk and common questions.
+  String _chatReply(ChatTopic topic) {
+    String time(int hour) => formatTime(DateTime(2000, 1, 1, hour));
+    final now = DateTime.now();
+    final holiday = holidayOn(now);
+    final hours = {
+      'from': time(AppRules.openingHour),
+      'to': time(AppRules.closingHour),
+    };
+    return switch (topic) {
+      ChatTopic.hello => context.tr('Hi there! 👋 What can I get you today?'),
+      ChatTopic.thanks => context.tr('You are welcome! 😊 Anything else?'),
+      ChatTopic.howAreYou => context.tr(
+        'I am great, thanks for asking! 🤖 Hungry for something?',
+      ),
+      ChatTopic.whoAreYou => context.tr(
+        'I am the SmartShop AI, the UTS Koperasi helper robot 🤖 I find '
+        'meals within your budget, check your orders and show the deals.',
+      ),
+      ChatTopic.help => context.tr('Here is what I can do for you 👇'),
+      ChatTopic.hours =>
+        holiday != null
+            ? context.tr(
+                'We are closed today ({day}). We open Monday to Friday, '
+                '{from} – {to}.',
+                {...hours, 'day': context.tr(holiday.title)},
+              )
+            : AppRules.openWeekdays.contains(now.weekday) &&
+                  ShopLocation.isOpen(now)
+            ? context.tr('We are open now until {to} 🕗', hours)
+            : context.tr(
+                'We are closed now. We open Monday to Friday, {from} – {to}.',
+                hours,
+              ),
+      ChatTopic.location => context.tr(
+        'The UTS Koperasi is on the Sibu campus. Tap below for the map and '
+        'directions 📍',
+      ),
+      ChatTopic.payment => context.tr(
+        'Pay in the app by card, TNG eWallet or DuitNow QR, or pay cash at '
+        'the counter when you collect 💳',
+      ),
+      ChatTopic.points => context.tr(
+        'You have {points} green points 🌱 You get +5 for skipping the '
+        'plastic bag and +10 for each deal item.',
+        {'points': context.read<AuthViewModel>().user?.greenPoints ?? 0},
+      ),
+      ChatTopic.pickup => context.tr(
+        'When your order is READY, show its pickup QR at the counter. I will '
+        'tell you when it is ready 🛍️',
+      ),
+      ChatTopic.bye => context.tr('Bye! See you at the koperasi 👋'),
+      ChatTopic.unknown => context.tr(
+        'Sorry, I did not get that 😅 I am still learning! Try one of these:',
+      ),
+    };
+  }
+
+  /// Under a chat reply: things to tap next.
+  List<Widget> _chatAnswer(ChatTopic topic) {
+    Widget go(IconData icon, String label, VoidCallback onTap) => Center(
+      child: FilledButton.tonalIcon(
+        onPressed: onTap,
+        icon: Icon(icon),
+        label: Text(label),
+      ),
+    );
+    return switch (topic) {
+      ChatTopic.location => [
+        go(Icons.map_outlined, context.tr('Open the map'), () {
+          context.push('/shop');
+        }),
+      ],
+      ChatTopic.pickup => [
+        go(Icons.receipt_long, context.tr('My orders'), () {
+          context.go('/orders');
+        }),
+      ],
+      ChatTopic.points => [
+        go(Icons.eco_outlined, context.tr('Green points'), () {
+          context.push('/points');
+        }),
+      ],
+      ChatTopic.hello ||
+      ChatTopic.help ||
+      ChatTopic.unknown ||
+      ChatTopic.howAreYou => [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final example in _examples)
+              ActionChip(
+                label: Text(context.tr(example)),
+                onPressed: () => _vm.ask(context.tr(example)),
+              ),
+          ],
+        ),
+      ],
+      _ => const [],
+    };
   }
 
   List<Widget> _planAnswer(AssistantAnswer answer) {

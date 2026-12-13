@@ -45,6 +45,17 @@ enum Occasion {
 
   bool get isFestival => this != exams;
 
+  /// For small places, e.g. "11 days to Xmas".
+  String get shortLabel => switch (this) {
+    exams => 'Exams',
+    christmas => 'Xmas',
+    chineseNewYear => 'CNY',
+    hariRaya => 'Raya',
+    gawai => 'Gawai',
+    merdeka => 'Merdeka',
+    deepavali => 'Deepavali',
+  };
+
   static Occasion? byId(String? id) =>
       values.where((o) => o.id == id).firstOrNull;
 }
@@ -461,6 +472,14 @@ DateSpan? windowOf(Occasion occasion, DateTime time) {
 /// The public holiday on [time]'s day (the koperasi is closed), if any.
 CampusDate? holidayOn(DateTime time) => sarawakHolidays
     .where((h) => h.publicHoliday && h.span.contains(time))
+    .firstOrNull;
+
+/// The next exams or festival day (or the ones on now).
+CampusDate? nextHighlight(DateTime time) => comingDates(time)
+    .where(
+      (d) =>
+          d.kind == CampusDateKind.exams || d.kind == CampusDateKind.festival,
+    )
     .firstOrNull;
 
 /// Everything on the calendar that is on now or still to come within

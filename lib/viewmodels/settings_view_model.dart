@@ -41,6 +41,12 @@ class SettingsViewModel extends ChangeNotifier {
   /// festival's id to preview its look now.
   String get festiveMode => _prefs.getString(_festiveKey) ?? festiveAuto;
 
+  /// Dress up on festival days (else never).
+  bool get festiveOn => festiveMode != festiveOff;
+
+  Future<void> setFestiveOn(bool value) =>
+      setFestiveMode(value ? festiveAuto : festiveOff);
+
   Future<void> setFestiveMode(String value) async {
     await _prefs.setString(_festiveKey, value);
     notifyListeners();

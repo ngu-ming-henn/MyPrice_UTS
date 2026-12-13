@@ -10,8 +10,29 @@ enum AssistantTask {
   /// "Where is my order?": the status of open orders.
   orders,
 
-  /// "Any Save Food deals?": near-expiry items sold cheaper.
+  /// "Any special deals?": items on a deal.
   deals,
+
+  /// Everyday talk and common questions ([ChatTopic]).
+  chat,
+}
+
+/// What a chat message is about.
+enum ChatTopic {
+  hello,
+  thanks,
+  howAreYou,
+  whoAreYou,
+  help,
+  hours,
+  location,
+  payment,
+  points,
+  pickup,
+  bye,
+
+  /// Not understood: the assistant says what it can do.
+  unknown,
 }
 
 /// A spoken (or typed) request, e.g. "nak sarapan bawah RM5, tak pedas":
@@ -25,9 +46,23 @@ class AssistantRequest {
     this.budgetHeard = false,
     this.mealTags = const [],
     this.mealSaid = false,
+    this.chatTopic,
   });
 
+  /// A chat message ([AssistantTask.chat]) not understood.
+  const AssistantRequest.notUnderstood()
+    : this(
+        task: AssistantTask.chat,
+        budgetSen: defaultBudgetSen,
+        slots: defaultSlots,
+        wishes: Wishes.none,
+        chatTopic: ChatTopic.unknown,
+      );
+
   final AssistantTask task;
+
+  /// For [AssistantTask.chat]: what it is about.
+  final ChatTopic? chatTopic;
   final int budgetSen;
 
   /// The categories of the meal, e.g. breakfast = Food + Drinks.
@@ -83,6 +118,52 @@ class AssistantRequest {
     RegExp(r'\b(where|mana)\b.*\b(orders?|pesanan|tempahan)\b'),
     RegExp(r'\b(orders?|pesanan|tempahan)\b.*\b(ready|siap)\b'),
   ];
+
+  /// Everyday talk and common questions (checked in this order; a
+  /// greeting only when the message starts with it).
+  static final _smallTalk = <ChatTopic, RegExp>{
+    ChatTopic.thanks: RegExp(r'\b(thanks?|thank you|terima ?kasih|tq|ty)\b'),
+    ChatTopic.bye: RegExp(
+      r'\b(bye|goodbye|see you|jumpa lagi|selamat tinggal)\b',
+    ),
+    ChatTopic.howAreYou: RegExp(
+      r'\b(how are (you|u)|how r u|apa khabar|sihat)\b',
+    ),
+    ChatTopic.whoAreYou: RegExp(
+      r'\b(who are you|what are you|your name|siapa (awak|kamu|anda)|'
+      r'nama (awak|kamu|anda))\b',
+    ),
+    ChatTopic.help: RegExp(
+      r'\b(help|what can you do|how (do|to) (i )?use|tolong|bantuan|'
+      r'boleh buat apa)\b',
+    ),
+    ChatTopic.pickup: RegExp(r'\b(pick ?up|collect|ambil|kutip)\b'),
+    ChatTopic.hours: RegExp(
+      r'\b(open|opening|close|closing|closed|hours?|buka|tutup|waktu|'
+      r'operating)\b',
+    ),
+    // "Where is the koperasi?" (not "where is my order", asked above).
+    ChatTopic.location: RegExp(
+      r'\b(location|lokasi|map|peta)\b|\b(where|mana|how (do i|to) (go|get))'
+      r'\b.*\b(koperasi|shop|store|kedai|you|kamu|awak)\b',
+    ),
+    ChatTopic.payment: RegExp(
+      r'\b(pay|paying|payment|bayar|card|kad|tng|touch ?n ?go|duitnow|qr|'
+      r'cash|tunai|ewallet|e-wallet)\b',
+    ),
+    ChatTopic.points: RegExp(r'\b(green points?|mata hijau|points?)\b'),
+    ChatTopic.hello: RegExp(
+      r'^(hi+|hello|hey|helo|hai|yo|salam|assalamualaikum|good (morning|'
+      r'afternoon|evening)|selamat (pagi|petang|malam))\b',
+    ),
+  };
+
+  static final _justHello = RegExp(
+    r'^(hi+|hello|hey|helo|hai|yo|salam|assalamualaikum|good (morning|'
+    r'afternoon|evening)|selamat (pagi|petang|malam|tengah ?hari))'
+    r'[\s!.,~]*(smartshop|robot|ai|there|semua)?[\s!.,~]*$',
+  );
+
   static final _dealsAsked = RegExp(
     r'\b(save food|deals?|discounts?|diskaun|promo(tion)?s?|offers?|tawaran)\b',
   );
@@ -103,6 +184,8 @@ class AssistantRequest {
       ['lunch', 'dinner'],
     ),
     RegExp(r'\b(drinks?|minuman)\b'): (['Drinks'], <String>[]),
+    // "I'm hungry": a meal.
+    RegExp(r'\b(hungry|lapar|eat|makan)\b'): (defaultSlots, <String>[]),
   };
 
   /// Amounts said as words ("lima ringgit", "ten ringgit").
@@ -139,6 +222,16 @@ class AssistantRequest {
         wishes: Wishes.none,
       );
     }
+    // Only a greeting ("selamat pagi" is not breakfast).
+    if (_justHello.hasMatch(text)) {
+      return const AssistantRequest(
+        task: AssistantTask.chat,
+        budgetSen: defaultBudgetSen,
+        slots: defaultSlots,
+        wishes: Wishes.none,
+        chatTopic: ChatTopic.hello,
+      );
+    }
     if (_dealsAsked.hasMatch(text)) {
       return const AssistantRequest(
         task: AssistantTask.deals,
@@ -170,6 +263,21 @@ class AssistantRequest {
       final m = _amount.firstMatch(text);
       final value = m == null ? null : double.tryParse(m[1] ?? m[2]!);
       if (value != null) budgetSen = (value * 100).round();
+    }
+
+    // No amount and no meal: maybe everyday talk or a common question.
+    if (budgetSen == null && !mealSaid) {
+      for (final MapEntry(key: topic, value: pattern) in _smallTalk.entries) {
+        if (pattern.hasMatch(text)) {
+          return AssistantRequest(
+            task: AssistantTask.chat,
+            budgetSen: defaultBudgetSen,
+            slots: defaultSlots,
+            wishes: Wishes.none,
+            chatTopic: topic,
+          );
+        }
+      }
     }
     return AssistantRequest(
       task: AssistantTask.plan,

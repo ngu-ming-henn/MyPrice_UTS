@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -50,18 +52,11 @@ class StudentHomeScreen extends StatelessWidget {
 
               final sections = <Widget>[
                 const _Header(),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: _SearchBox(),
-                ),
-                _Shortcuts(
-                  dayPart: vm.dayPart,
-                  mealQuestion: ask,
+                // Search, and three tabs under it, in one box.
+                _TopPanel(
                   dealCount: deals.length,
+                  occasionDeals: vm.occasionDeals,
                 ),
-                // Christmas, CNY, Raya, Gawai... or exam weeks: the greeting
-                // and the specials; else what is coming up.
-                SeasonBanner(dealCounts: vm.occasionDeals),
                 _ReadyOrdersBanner(
                   orders: vm.readyOrders,
                   onHide: vm.hideReady,
@@ -73,6 +68,7 @@ class StudentHomeScreen extends StatelessWidget {
                   dayPart: vm.dayPart,
                   question: ask,
                   featured: vm.featured,
+                  occasionDeals: vm.occasionDeals,
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
@@ -113,8 +109,7 @@ class StudentHomeScreen extends StatelessWidget {
               final more = popular.where((p) => !p.isOnSaveFood).toList();
               final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-              final festival = festiveNow(context);
-              final scroll = CustomScrollView(
+              return CustomScrollView(
                 slivers: [
                   SliverList.list(
                     children: [
@@ -172,22 +167,6 @@ class StudentHomeScreen extends StatelessWidget {
                   // Room to scroll the last row clear of the bottom bar.
                   SliverToBoxAdapter(
                     child: SizedBox(height: 24 + context.navBarRoom),
-                  ),
-                ],
-              );
-              if (festival == null) return scroll;
-              return Stack(
-                children: [
-                  scroll,
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    height: 240,
-                    child: FestiveParticles(
-                      particles: festiveLooks[festival]!.particles,
-                      count: 10,
-                    ),
                   ),
                 ],
               );
@@ -254,8 +233,25 @@ class _SearchBoxState extends State<_SearchBox> {
               icon: Icon(Icons.mic_none_rounded, color: context.brand),
               onPressed: () => context.push('/assistant?listen=1'),
             ),
+            // A soft pill inside the top box.
+            filled: true,
+            fillColor: context.isDark
+                ? const Color(0xFF2A2D50)
+                : const Color(0xFFF1F0F8),
             border: const OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(28)),
+              borderRadius: BorderRadius.all(Radius.circular(24)),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(24)),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(24)),
+              borderSide: BorderSide(
+                color: AppColors.primaryBright,
+                width: 1.5,
+              ),
             ),
           ),
           onSubmitted: _searchAll,
@@ -383,15 +379,39 @@ String _mealQuestion(BuildContext context, DayPart part) =>
       DayPart.evening => 'Late snack under RM5',
     });
 
-/// "Good morning, Ali 👋", the koperasi's status, points and cart.
-class _Header extends StatelessWidget {
+/// "Good morning, Ali 👋", the koperasi's status, points and cart. Live:
+/// it follows the clock (morning, afternoon, evening; open or closed).
+class _Header extends StatefulWidget {
   const _Header();
+
+  @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  Timer? _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = context.watch<AuthViewModel>().user;
-    final part = context.select<HomeViewModel, DayPart>((vm) => vm.dayPart);
+    context.select<HomeViewModel, DayPart>((vm) => vm.dayPart);
+    final part = dayPartOf(DateTime.now());
     final name = (user?.name ?? '').trim().split(' ').first;
     final greeting = switch (part) {
       DayPart.morning =>
@@ -486,148 +506,175 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Four shortcuts in one tidy bar under the search, all on screen at once
-/// (nothing cut off at the edge): the deals, a meal for this time of day
-/// and a cold drink (both asked to the AI), and the map.
-class _Shortcuts extends StatelessWidget {
-  const _Shortcuts({
-    required this.dayPart,
-    required this.mealQuestion,
-    required this.dealCount,
-  });
+/// The top box (the student's sketch): the search on top, and three tabs
+/// under it: the deals (the festival's or the exam weeks' specials while
+/// they are on), the campus calendar (with what is next) and the map.
+class _TopPanel extends StatelessWidget {
+  const _TopPanel({required this.dealCount, required this.occasionDeals});
 
-  final DayPart dayPart;
-  final String mealQuestion;
   final int dealCount;
+  final Map<Occasion, int> occasionDeals;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = context.isDark;
     final line = dark ? const Color(0xFF34375A) : const Color(0xFFD5D8E5);
-    void ask(String q) =>
-        context.push('/assistant?q=${Uri.encodeQueryComponent(q)}');
-    String under(String price) => context.tr('under {price}', {'price': price});
-    final (mealEmoji, meal, mealPrice) = switch (dayPart) {
-      DayPart.morning => ('🍳', 'Breakfast', 'RM5'),
-      DayPart.afternoon => ('🍛', 'Lunch', 'RM8'),
-      DayPart.evening => ('🍜', 'Late snack', 'RM5'),
-    };
-    final drink = context.tr('Cold drink under RM3');
-    final items = [
-      (
-        '🏷️',
-        AppColors.accent,
-        context.tr('Deals'),
-        dealCount > 0
-            ? context.tr('{count} on offer', {'count': dealCount})
-            : context.tr('See all'),
-        () => context.push('/products?saveFood=1'),
-      ),
-      (
-        mealEmoji,
-        const Color(0xFFFF8A3D),
-        context.tr(meal),
-        under(mealPrice),
-        () => ask(mealQuestion),
-      ),
-      (
-        '🧋',
-        const Color(0xFF29A8E0),
-        context.tr('Cold drink'),
-        under('RM3'),
-        () => ask(drink),
-      ),
-      (
-        '📍',
-        context.eco,
-        context.tr('Find us'),
-        context.tr('Campus map'),
-        () => context.push('/shop'),
-      ),
-    ];
+    final now = DateTime.now();
+
+    // The deals tab dresses up for the festival (or the exam weeks) that
+    // has specials on now.
+    final festival = festiveNow(context);
+    final occasion = [
+      ?festival,
+      if (occasionIsOn(Occasion.exams, now)) Occasion.exams,
+    ].where((o) => (occasionDeals[o] ?? 0) > 0).firstOrNull;
+    final deals = occasion == null
+        ? (
+            '🏷️',
+            AppColors.accent,
+            context.tr('Deals'),
+            dealCount > 0
+                ? context.tr('{count} on offer', {'count': dealCount})
+                : context.tr('See all'),
+            '/products?saveFood=1',
+          )
+        : (
+            occasion.emoji,
+            (festiveLooks[occasion]?.colors ?? examColors).first,
+            context.tr(occasion.isFestival ? occasion.label : 'Exam specials'),
+            context.tr('{count} specials', {'count': occasionDeals[occasion]}),
+            '/products?occasion=${occasion.id}',
+          );
+
+    // The calendar tab says what is next.
+    final next = nextHighlight(now);
+    final days = next?.span.daysUntil(now) ?? 0;
+    final name = context.tr(next?.occasion?.shortLabel ?? 'Exams');
+    final calendar = (
+      '📅',
+      const Color(0xFF3949AB),
+      context.tr('Calendar'),
+      next == null
+          ? context.tr('UTS dates')
+          : days <= 0
+          ? context.tr('{name} now', {'name': name})
+          : context.tr('{days} days to {name}', {'days': days, 'name': name}),
+      '/calendar',
+    );
+    final map = (
+      '📍',
+      context.eco,
+      context.tr('Find us'),
+      context.tr('Campus map'),
+      '/shop',
+    );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Material(
         color: dark ? const Color(0xFF1F2240) : Colors.white,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           side: BorderSide(color: line),
         ),
-        child: IntrinsicHeight(
-          child: Row(
-            children: [
-              for (final (i, (emoji, tint, title, caption, onTap))
-                  in items.indexed) ...[
-                if (i > 0)
-                  VerticalDivider(
-                    width: 1,
-                    thickness: 1,
-                    indent: 16,
-                    endIndent: 16,
-                    color: line,
-                  ),
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: '$title, $caption',
-                    excludeSemantics: true,
-                    child: InkWell(
-                      onTap: onTap,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: tint.withValues(
-                                  alpha: dark ? 0.24 : 0.16,
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(10, 10, 10, 6),
+              child: _SearchBox(),
+            ),
+            Divider(height: 1, thickness: 1, color: line),
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  for (final (i, (emoji, tint, title, caption, path)) in [
+                    deals,
+                    calendar,
+                    map,
+                  ].indexed) ...[
+                    if (i > 0)
+                      VerticalDivider(
+                        width: 1,
+                        thickness: 1,
+                        indent: 14,
+                        endIndent: 14,
+                        color: line,
+                      ),
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        label: '$title, $caption',
+                        excludeSemantics: true,
+                        child: InkWell(
+                          onTap: () => context.push(path),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: tint.withValues(
+                                      alpha: dark ? 0.24 : 0.16,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    emoji,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      height: 1.1,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              child: Text(
-                                emoji,
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  height: 1.1,
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 12.5,
+                                            ),
+                                      ),
+                                      Text(
+                                        caption,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                              height: 1.15,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
-                                height: 1.15,
-                              ),
-                            ),
-                            Text(
-                              caption,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -641,11 +688,13 @@ class _CarouselAndDeal extends StatelessWidget {
     required this.dayPart,
     required this.question,
     required this.featured,
+    required this.occasionDeals,
   });
 
   final DayPart dayPart;
   final String question;
   final List<Product> featured;
+  final Map<Occasion, int> occasionDeals;
 
   static const _height = 184.0;
 
@@ -657,7 +706,11 @@ class _CarouselAndDeal extends StatelessWidget {
         if (box.maxWidth < 340 || scale > 1.3) {
           return Column(
             children: [
-              _FeatureCarousel(dayPart: dayPart, question: question),
+              _FeatureCarousel(
+                dayPart: dayPart,
+                question: question,
+                occasionDeals: occasionDeals,
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                 child: SizedBox(
@@ -676,6 +729,7 @@ class _CarouselAndDeal extends StatelessWidget {
               child: _FeatureCarousel(
                 dayPart: dayPart,
                 question: question,
+                occasionDeals: occasionDeals,
                 compact: true,
               ),
             ),
@@ -703,11 +757,112 @@ class _FeatureCarousel extends StatelessWidget {
   const _FeatureCarousel({
     required this.dayPart,
     required this.question,
+    required this.occasionDeals,
     this.compact = false,
   });
   final DayPart dayPart;
   final String question;
+  final Map<Occasion, int> occasionDeals;
   final bool compact;
+
+  /// The first slide: today's festival (its greeting and specials), else
+  /// the exam weeks, else what is coming up on the campus calendar.
+  FeatureSlide _season(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    Widget icons(List<String> list) => SizedBox(
+      width: 150,
+      height: 120,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 18,
+            top: 8,
+            child: Text(list[0], style: const TextStyle(fontSize: 74)),
+          ),
+          Positioned(
+            right: 4,
+            bottom: 4,
+            child: Text(list[1], style: const TextStyle(fontSize: 42)),
+          ),
+          Positioned(
+            right: 16,
+            top: 0,
+            child: Text(list[2], style: const TextStyle(fontSize: 30)),
+          ),
+        ],
+      ),
+    );
+    String specials(Occasion o) => (occasionDeals[o] ?? 0) > 0
+        ? ' · ${context.tr('{count} specials', {'count': occasionDeals[o]})}'
+        : '';
+    String to(Occasion o) => (occasionDeals[o] ?? 0) > 0
+        ? '/products?occasion=${o.id}'
+        : '/calendar';
+
+    final festival = festiveNow(context);
+    if (festival != null) {
+      final look = festiveLooks[festival]!;
+      final day = sarawakHolidays
+          .where((h) => h.occasion == festival && !h.span.end.isBefore(today))
+          .firstOrNull;
+      final days = day?.span.daysUntil(now) ?? 0;
+      return FeatureSlide(
+        colors: look.colors,
+        art: icons(look.icons),
+        leading: SizedBox(
+          height: 40,
+          child: FittedBox(child: AiMascot(size: 44, hat: look.hat)),
+        ),
+        title: context.tr(look.greeting),
+        body:
+            (day == null
+                ? ''
+                : days <= 0
+                ? context.tr('{name} is today!', {
+                    'name': context.tr(day.title),
+                  })
+                : context.tr('{name} in {days} day(s)', {
+                    'name': context.tr(day.title),
+                    'days': days,
+                  })) +
+            specials(festival),
+        onTap: () => context.push(to(festival)),
+      );
+    }
+    if (occasionIsOn(Occasion.exams, now)) {
+      return FeatureSlide(
+        colors: examColors,
+        art: icons(examIcons),
+        leading: SizedBox(
+          height: 40,
+          child: FittedBox(child: AiMascot(size: 44)),
+        ),
+        title: context.tr('Exam season: you have got this!'),
+        body:
+            context.tr('Good luck in your exams 📚') + specials(Occasion.exams),
+        onTap: () => context.push(to(Occasion.exams)),
+      );
+    }
+    final next = nextHighlight(now);
+    final o = next?.occasion ?? Occasion.exams;
+    final days = next?.span.daysUntil(now) ?? 0;
+    return FeatureSlide(
+      colors: festiveLooks[o]?.colors ?? examColors,
+      art: icons(festiveLooks[o]?.icons ?? examIcons),
+      leading: SizedBox(
+        height: 40,
+        child: FittedBox(child: AiMascot(size: 44)),
+      ),
+      title: context.tr('Coming up: {name}', {
+        'name': context.tr(next?.title ?? 'Final exams'),
+      }),
+      body: context.tr('In {days} day(s). See the campus calendar.', {
+        'days': days,
+      }),
+      onTap: () => context.push('/calendar'),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -765,6 +920,8 @@ class _FeatureCarousel extends StatelessWidget {
             ? const EdgeInsets.only(left: 16, right: 5)
             : const EdgeInsets.symmetric(horizontal: 16),
         slides: [
+          // A festival, the exam weeks, or what is coming up.
+          _season(context),
           // Where the koperasi is, and whether it is open.
           FeatureSlide(
             colors: const [Color(0xFF0E7490), Color(0xFF164E63)],

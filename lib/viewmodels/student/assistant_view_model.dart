@@ -135,6 +135,7 @@ class AssistantViewModel extends ViewModel {
         AssistantTask.plan => await _plan(request),
         AssistantTask.orders => await _openOrders(request),
         AssistantTask.deals => await _deals(request),
+        AssistantTask.chat => AssistantAnswer(request: request),
       };
     } catch (e) {
       failure = e;
@@ -151,6 +152,15 @@ class AssistantViewModel extends ViewModel {
     final unmatched = wishes.unmatched(products);
     // For staff to teach the AI; the answer does not wait for it.
     _planner.recordUnmatchedWords(unmatched).ignore();
+    // Nothing about shopping (no amount, no meal, no item it knows): not a
+    // request for a plan. Say so kindly instead of planning a meal.
+    if (!request.budgetHeard &&
+        !request.mealSaid &&
+        wishes.avoid.isEmpty &&
+        !wishes.cheap &&
+        unmatched.length >= wishes.prefer.length) {
+      return const AssistantAnswer(request: AssistantRequest.notUnderstood());
+    }
     // "pen and shampoo": a shopping list instead of a meal.
     final things = request.shoppingList(wishes, products);
     // The meal's tags lift items staff tagged, e.g. "sarapan".

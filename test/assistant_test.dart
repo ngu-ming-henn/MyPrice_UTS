@@ -167,6 +167,43 @@ void main() {
     });
   });
 
+  group('everyday talk and common questions', () {
+    ChatTopic? topic(String said) => AssistantRequest.parse(said).chatTopic;
+    test('greetings, thanks, who are you', () {
+      expect(topic('hi'), ChatTopic.hello);
+      expect(topic('Selamat pagi'), ChatTopic.hello);
+      expect(topic('thank you!'), ChatTopic.thanks);
+      expect(topic('terima kasih'), ChatTopic.thanks);
+      expect(topic('how are you?'), ChatTopic.howAreYou);
+      expect(topic('who are you'), ChatTopic.whoAreYou);
+      expect(topic('what can you do'), ChatTopic.help);
+      expect(topic('bye'), ChatTopic.bye);
+    });
+    test('shop questions', () {
+      expect(topic('what time do you open?'), ChatTopic.hours);
+      expect(topic('koperasi tutup pukul berapa'), ChatTopic.hours);
+      expect(topic('where is the koperasi'), ChatTopic.location);
+      expect(topic('can I pay by card'), ChatTopic.payment);
+      expect(topic('boleh bayar guna tng'), ChatTopic.payment);
+      expect(topic('how many green points do I have'), ChatTopic.points);
+      expect(topic('how do I collect my food'), ChatTopic.pickup);
+    });
+    test('a shopping request is still a plan', () {
+      expect(
+        AssistantRequest.parse('hi, lunch under RM8').task,
+        AssistantTask.plan,
+      );
+      expect(
+        AssistantRequest.parse('drink under RM3').task,
+        AssistantTask.plan,
+      );
+      expect(
+        AssistantRequest.parse('where is my order').task,
+        AssistantTask.orders,
+      );
+    });
+  });
+
   group('SmartShop AI (voice assistant)', () {
     AssistantViewModel assistant({
       FakeSpeech? speech,
@@ -294,6 +331,16 @@ void main() {
       await vm.ask('Where is my order?');
       expect(vm.answer!.task, AssistantTask.orders);
       expect(vm.answer!.orders.map((o) => o.id), ['ready']);
+      vm.dispose();
+    });
+
+    test('everyday talk gets a reply, not a meal plan', () async {
+      final vm = assistant();
+      await vm.ask('what is the weather like');
+      expect(vm.answer!.request.task, AssistantTask.chat);
+      expect(vm.answer!.request.chatTopic, ChatTopic.unknown);
+      await vm.ask('nak makan, tak pedas');
+      expect(vm.answer!.request.task, AssistantTask.plan);
       vm.dispose();
     });
 
