@@ -5,9 +5,19 @@ import '../cart_view_model.dart';
 import '../view_model.dart';
 
 /// One product: live price and stock, the owner's photos of its sides,
-/// the quantity picked, add to cart.
+/// the quantity picked, add to cart. [shown]: the product as the card that
+/// opened the page showed it, drawn at once until the live one arrives.
 class ProductDetailViewModel extends ViewModel {
-  ProductDetailViewModel(ProductService products, this._cart, this.code) {
+  ProductDetailViewModel(
+    ProductService products,
+    this._cart,
+    this.code, {
+    Product? shown,
+  }) {
+    if (shown != null && shown.barcode == code) {
+      _product = shown;
+      _loaded = true;
+    }
     follow(products.watchProduct(code), (p) {
       _product = p;
       _loaded = true;

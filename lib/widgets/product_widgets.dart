@@ -226,14 +226,14 @@ class SaveFoodBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pill(
-    label: context.tr('SAVE FOOD'),
+    label: context.tr('DEAL'),
     color: AppColors.accent,
     textColor: AppColors.textOnAccent,
-    icon: Icons.eco,
+    icon: Icons.local_offer_rounded,
   );
 }
 
-/// Effective price, with the normal price struck through on Save Food.
+/// Effective price, with the normal price struck through on a deal.
 class PriceText extends StatelessWidget {
   const PriceText({super.key, required this.product, this.large = false});
 
@@ -276,12 +276,16 @@ class ProductTile extends StatelessWidget {
     this.onTap,
     this.trailing,
     this.showStockCount = true,
+    this.heroTag,
   });
 
   final Product product;
   final VoidCallback? onTap;
   final Widget? trailing;
   final bool showStockCount;
+
+  /// The photo flies into the product page under this tag.
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +302,10 @@ class ProductTile extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  ProductImage(product: product),
+                  _HeroPhoto(
+                    tag: heroTag,
+                    child: ProductImage(product: product),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -345,18 +352,22 @@ class ProductTile extends StatelessWidget {
   }
 }
 
-/// Small card for the "Popular now" and Save Food carousels on the student
-/// home screen. Save Food deals get an amber border and their expiry.
+/// Small card for the product rows and grid on the student home screen.
+/// Deals get a gold border (and the date, for food that expires).
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
     required this.product,
     this.onTap,
     this.width = 148,
+    this.heroTag,
   });
 
   final Product product;
   final VoidCallback? onTap;
+
+  /// The photo flies into the product page under this tag.
+  final String? heroTag;
 
   /// Null: as wide as its place (a grid cell).
   final double? width;
@@ -392,7 +403,10 @@ class ProductCard extends StatelessWidget {
                           .withValues(alpha: context.isDark ? 0.16 : 0.35),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: ProductImage(product: product, size: 88),
+                    child: _HeroPhoto(
+                      tag: heroTag,
+                      child: ProductImage(product: product, size: 88),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Padding(
@@ -443,6 +457,19 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A product photo that flies to the product page under [tag] (none:
+/// stays put).
+class _HeroPhoto extends StatelessWidget {
+  const _HeroPhoto({required this.tag, required this.child});
+  final String? tag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => tag == null
+      ? child
+      : Hero(tag: tag!, transitionOnUserGestures: true, child: child);
 }
 
 /// The round "+" on product cards: one more of it in the cart, straight

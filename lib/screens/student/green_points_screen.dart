@@ -122,7 +122,7 @@ class GreenPointsScreen extends StatelessWidget {
                         Icons.bakery_dining,
                         color: Color(0xFFB26A00),
                       ),
-                      title: Text(context.tr('Buy a Save Food item')),
+                      title: Text(context.tr('Buy a deal item')),
                       trailing: Text(
                         context.tr('+{points} / item', {
                           'points': AppRules.pointsPerSaveFoodItem,

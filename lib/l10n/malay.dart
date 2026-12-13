@@ -36,11 +36,7 @@ const malayStrings = <String, String>{
       'Tunjukkan QR ambilan anda di kaunter koperasi.',
   'Order {no} was not collected in time. Cancelled: not collected.': 'Pesanan {no} tidak diambil tepat pada masanya. Dibatalkan: tidak diambil.',
   'Order {no} was cancelled.': 'Pesanan {no} telah dibatalkan.',
-  'New Save Food deal 🍞': 'Tawaran Save Food baharu 🍞',
   '{name} now {price}': '{name} kini {price}',
-  'New Save Food deals 🍞': 'Tawaran Save Food baharu 🍞',
-  '{count} items are on Save Food. Grab them before they go to waste!':
-      '{count} barang dalam Save Food. Dapatkan sebelum terbuang!',
   'Stock alerts': 'Amaran stok',
   '{low} low stock · {expiry} near expiry':
       '{low} stok rendah · {expiry} hampir tamat tempoh',
@@ -50,7 +46,6 @@ const malayStrings = <String, String>{
   'Out of stock': 'Kehabisan stok',
   'Only {count} left': 'Tinggal {count} sahaja',
   'Near expiry: {name}': 'Hampir tamat tempoh: {name}',
-  '{label}. Set a Save Food price?': '{label}. Tetapkan harga Save Food?',
   'Reset your password': 'Tetapkan semula kata laluan',
   'We will email you a secure link to set a new password.': 'Kami akan menghantar pautan selamat ke e-mel anda untuk menetapkan kata laluan baharu.',
   'Forgot your password?': 'Lupa kata laluan?',
@@ -200,7 +195,6 @@ const malayStrings = <String, String>{
   'Car park {n}': 'Parkir kereta {n}',
   'Motorcycle park {n}': 'Parkir motosikal {n}',
   'Nearest': 'Terdekat',
-  'Save Food price': 'Harga Save Food',
   '{name}\nNormal price {price}': '{name}\nHarga biasa {price}',
   'Deal price': 'Harga tawaran',
   'Enter a price, e.g. 2.50': 'Masukkan harga, cth. 2.50',
@@ -208,8 +202,6 @@ const malayStrings = <String, String>{
       'Mesti lebih rendah daripada harga biasa',
   'Suggested: 30% off': 'Cadangan: diskaun 30%',
   'Start deal': 'Mulakan tawaran',
-  '{name} is now on Save Food: {price}': '{name} kini dalam Save Food: {price}',
-  'Save Food deal ended for {name}': 'Tawaran Save Food untuk {name} tamat',
   'Write off expired stock': 'Hapus kira stok tamat tempoh',
   'Quantity thrown away': 'Kuantiti dibuang',
   'In stock: {count}': 'Dalam stok: {count}',
@@ -228,7 +220,6 @@ const malayStrings = <String, String>{
   'Deal {price}': 'Tawaran {price}',
   'End deal': 'Tamatkan tawaran',
   'Change price': 'Tukar harga',
-  'Set Save Food price': 'Tetapkan harga Save Food',
   'Member not found.': 'Ahli tidak dijumpai.',
   'Member: {name}': 'Ahli: {name}',
   'Unknown code {code}': 'Kod tidak dikenali {code}',
@@ -248,7 +239,6 @@ const malayStrings = <String, String>{
   '{points} green points': '{points} mata hijau',
   'Remove member': 'Buang ahli',
   'Scan items to start': 'Imbas barang untuk mula',
-  'Save Food': 'Save Food',
   'No plastic bag': 'Tanpa beg plastik',
   'Checkout': 'Bayar',
   'Checkout · {total}': 'Bayar · {total}',
@@ -365,7 +355,6 @@ const malayStrings = <String, String>{
   'Enter a number': 'Masukkan nombor',
   'Opening stock': 'Stok permulaan',
   'Logged as a stock-in movement': 'Direkod sebagai pergerakan stok masuk',
-  'Save Food price (optional)': 'Harga Save Food (pilihan)',
   'Leave empty for no deal': 'Biarkan kosong jika tiada tawaran',
   'Enter a price or leave empty': 'Masukkan harga atau biarkan kosong',
   'Stock: {count} (change it on the Stock screen)':
@@ -404,8 +393,6 @@ const malayStrings = <String, String>{
       'Masa membeli-belah dijimatkan oleh pra-tempahan',
   'Paper receipts avoided': 'Resit kertas dielakkan',
   'Plastic bags avoided': 'Beg plastik dielakkan',
-  'Items saved from waste (Save Food sold)':
-      'Barang diselamatkan daripada dibuang (Save Food dijual)',
   'Out-of-stock events (aim: down)': 'Kejadian kehabisan stok (sasaran: turun)',
   'Items expired (aim: down)': 'Barang tamat tempoh (sasaran: turun)',
   'Shopping time assumes {min} minutes saved per collected pre-order. Pre-order share counts the transactions recorded in the app.': 'Masa membeli-belah dianggarkan {min} minit dijimatkan bagi setiap pra-tempahan yang diambil. Bahagian pra-tempahan mengira transaksi yang direkod dalam aplikasi.',
@@ -487,7 +474,6 @@ const malayStrings = <String, String>{
       'Tiada produk sepadan: {words}. Staf akan melihatnya.',
   'Things you like go first. "no ..." also checks the ingredients. Allergy? Always check the pack.': 'Barang yang anda suka didahulukan. "tak nak ..." juga menyemak ramuan. Ada alahan? Sentiasa semak bungkusan.',
   'Suggest for me': 'Cadangkan untuk saya',
-  'Picks in-stock items you have bought before, popular items and Save Food deals. Pay at the counter when you collect.': 'Memilih barang dalam stok yang pernah anda beli, barang popular dan tawaran Save Food. Bayar di kaunter semasa mengambil.',
   'No combo fits this budget. Try a higher amount.': 'Tiada kombo yang sesuai dengan bajet ini. Cuba jumlah yang lebih tinggi.',
   'Combo {rank} — {total}': 'Kombo {rank} — {total}',
   'Best for you': 'Terbaik untuk anda',
@@ -514,7 +500,6 @@ const malayStrings = <String, String>{
   'Paper receipts saved': 'Resit kertas dijimatkan',
   'How to earn': 'Cara mengumpul',
   '+{points} / order': '+{points} / pesanan',
-  'Buy a Save Food item': 'Beli barang Save Food',
   '+{points} / item': '+{points} / barang',
   'Show your member QR at the counter': 'Tunjukkan QR ahli anda di kaunter',
   'Walk-in purchases count too': 'Pembelian walk-in juga dikira',
@@ -524,7 +509,6 @@ const malayStrings = <String, String>{
   'Hi {name}, what would you like today?':
       'Hai {name}, apa yang anda mahu hari ini?',
   'Search products': 'Cari produk',
-  'Save Food deals': 'Tawaran Save Food',
   'See all': 'Lihat semua',
   'Popular now': 'Popular sekarang',
   'Everything is sold out': 'Semua sudah habis dijual',
@@ -574,7 +558,6 @@ const malayStrings = <String, String>{
   '{name}, 3D picture': '{name}, gambar 3D',
   'About this product': 'Tentang produk ini',
   'Ingredients': 'Ramuan',
-  'SAVE FOOD': 'SAVE FOOD',
   'Expires: {date} ({label})': 'Luput: {date} ({label})',
   'You save {saving} and earn +{points} green points each. Thanks for helping reduce food waste!': 'Anda jimat {saving} dan dapat +{points} mata hijau setiap satu. Terima kasih kerana membantu mengurangkan pembaziran makanan!',
   'In your cart: {count}': 'Dalam troli anda: {count}',
@@ -583,7 +566,6 @@ const malayStrings = <String, String>{
   'Pre-order now and pay at the counter when you collect.':
       'Pra-tempah sekarang dan bayar di kaunter semasa mengambil.',
   'Clear': 'Padam',
-  '🍞 Save Food': '🍞 Save Food',
   'In stock': 'Ada stok',
   'No products found': 'Tiada produk dijumpai',
   'Try another search or category.': 'Cuba carian atau kategori lain.',
@@ -837,8 +819,6 @@ const malayStrings = <String, String>{
   'Snack': 'Snek',
   'Add, edit, disable': 'Tambah, sunting, nyahaktif',
   'Scan items and checkout': 'Imbas barang dan bayar',
-  'Low stock, near expiry, Save Food':
-      'Stok rendah, hampir tamat tempoh, Save Food',
   'QR labels': 'Label QR',
   'For items without a barcode': 'Untuk barang tanpa kod bar',
   'For testing and the demo': 'Untuk ujian dan demo',
@@ -846,7 +826,6 @@ const malayStrings = <String, String>{
   'Language, appearance, notifications': 'Bahasa, paparan, pemberitahuan',
   'Add or remove koperasi staff': 'Tambah atau buang kakitangan koperasi',
   'Map, opening hours, directions': 'Peta, waktu operasi, arah',
-  '🍞 Save Food savings': '🍞 Penjimatan Save Food',
   '🌱 Green points to earn': '🌱 Mata hijau yang akan diperoleh',
   // ------------------------------------------- owner: money and planning
   'Normal week': 'Minggu biasa',
@@ -942,10 +921,8 @@ const malayStrings = <String, String>{
   'No sales with a cost price in this period yet.':
       'Belum ada jualan dengan harga kos dalam tempoh ini.',
   'Earns the least': 'Paling kurang untung',
-  '🗑️ Waste vs Save Food': '🗑️ Pembaziran vs Save Food',
   'Lost: expired or damaged (at cost)':
       'Rugi: tamat tempoh atau rosak (harga kos)',
-  'Saved: sold on Save Food instead': 'Diselamatkan: dijual melalui Save Food',
   '📅 Campus weeks compared': '📅 Perbandingan minggu kampus',
   'Closing history': 'Sejarah penutupan',
   'Closing history · {count} day(s) short':
@@ -1009,7 +986,6 @@ const malayStrings = <String, String>{
   'Over {amount}': 'Lebih {amount}',
   'Sample': 'Contoh',
   'Closed at {time}': 'Ditutup pada {time}',
-  'Saved by Save Food': 'Diselamatkan oleh Save Food',
   'Cash check': 'Semakan tunai',
   // Teach the AI
   'Teach the AI': 'Ajar AI',
@@ -1089,7 +1065,6 @@ const malayStrings = <String, String>{
   'Pen and shampoo under RM15': 'Pen dan syampu bawah RM15',
   'Hostel stuff under RM20': 'Barang hostel bawah RM20',
   'Where is my order?': 'Mana pesanan saya?',
-  'Any Save Food deals?': 'Ada tawaran Save Food?',
   'Stop listening': 'Berhenti mendengar',
   'Tap to speak': 'Tekan untuk bercakap',
   'Thinking…': 'Sedang berfikir…',
@@ -1108,7 +1083,6 @@ const malayStrings = <String, String>{
   'Order {no} is being prepared': 'Pesanan {no} sedang disediakan',
   'We will let you know when it is ready.':
       'Kami akan memberitahu anda apabila ia siap.',
-  'No Save Food deals right now.': 'Tiada tawaran Save Food buat masa ini.',
   'They appear when food is near expiry.':
       'Ia muncul apabila makanan hampir luput.',
   'Or type your question…': 'Atau taip soalan anda…',
@@ -1141,8 +1115,6 @@ const malayStrings = <String, String>{
   'Ask the AI for a drink and a snack under RM5.':
       'Minta AI cadangkan minuman dan snek bawah RM5.',
   'Green campus, green shopping 🌱': 'Kampus hijau, beli-belah hijau 🌱',
-  'Skip the plastic bag and pick Save Food to earn green points.':
-      'Tolak beg plastik dan pilih Save Food untuk dapat mata hijau.',
   'Photo credits': 'Penghargaan foto',
   'UTS campus, Sibu: Cerevisae': 'Kampus UTS, Sibu: Cerevisae',
   'Green atrium, UTS: Rain8029': 'Atrium hijau, UTS: Rain8029',
@@ -1165,8 +1137,6 @@ const malayStrings = <String, String>{
   // Home carousel and photo credits
   'Photo: {author}, CC BY-SA {licence}': 'Foto: {author}, CC BY-SA {licence}',
   'Slide {n} of {count}: {title}': 'Slaid {n} daripada {count}: {title}',
-  'Bring your own bag and pick Save Food to earn green points.':
-      'Bawa beg sendiri dan pilih Save Food untuk dapat mata hijau.',
   'Nasi lemak on banana leaf: Jpatokal':
       'Nasi lemak atas daun pisang: Jpatokal',
   'Nasi lemak with coconut: {author}': 'Nasi lemak dengan air kelapa: {author}',
@@ -1415,26 +1385,19 @@ const malayStrings = <String, String>{
       'Disalin. Tampal ke dalam nombor kad.',
   'Fill in the card number, expiry and CVC.':
       'Isi nombor kad, tarikh luput dan CVC.',
-  'Stripe test mode: use a test card':
-      'Mod ujian Stripe: guna kad ujian',
-  'Copy':
-      'Salin',
+  'Stripe test mode: use a test card': 'Mod ujian Stripe: guna kad ujian',
+  'Copy': 'Salin',
   'Any future expiry date and any 3-digit CVC.':
       'Mana-mana tarikh luput akan datang dan mana-mana CVC 3 digit.',
-  'Card number, expiry and CVC':
-      'Nombor kad, tarikh luput dan CVC',
-  'Secured by Stripe: the card number goes straight to Stripe and never passes through this app. This phone keeps only a token and the last 4 digits.':
-      'Dilindungi oleh Stripe: nombor kad terus ke Stripe dan tidak melalui aplikasi ini. Telefon ini hanya menyimpan token dan 4 digit terakhir.',
-  'Asks the bank to check':
-      'Bank akan minta pengesahan',
-  'Declined when paying':
-      'Ditolak semasa membayar',
+  'Card number, expiry and CVC': 'Nombor kad, tarikh luput dan CVC',
+  'Secured by Stripe: the card number goes straight to Stripe and never passes through this app. This phone keeps only a token and the last 4 digits.': 'Dilindungi oleh Stripe: nombor kad terus ke Stripe dan tidak melalui aplikasi ini. Telefon ini hanya menyimpan token dan 4 digit terakhir.',
+  'Asks the bank to check': 'Bank akan minta pengesahan',
+  'Declined when paying': 'Ditolak semasa membayar',
   'Your bank did not accept this card. Try another card.':
       'Bank anda tidak menerima kad ini. Cuba kad lain.',
   'The payment did not go through. Try again.':
       'Pembayaran tidak berjaya. Cuba lagi.',
-  'Payment cancelled.':
-      'Pembayaran dibatalkan.',
+  'Payment cancelled.': 'Pembayaran dibatalkan.',
   'Card payments are not set up on this phone.':
       'Pembayaran kad belum disediakan di telefon ini.',
   'Sign in again to pay by card.':
@@ -1447,16 +1410,13 @@ const malayStrings = <String, String>{
       'Pelayan pembayaran menolak (HTTP {code}).',
   'Card payments start at RM 2.00. Pick another way to pay.':
       'Pembayaran kad bermula dari RM 2.00. Pilih cara bayaran lain.',
-  'Card payments start at RM 2.00.':
-      'Pembayaran kad bermula dari RM 2.00.',
+  'Card payments start at RM 2.00.': 'Pembayaran kad bermula dari RM 2.00.',
   'This card is not saved to your account. Add it again.':
       'Kad ini tidak disimpan dalam akaun anda. Tambah semula.',
-  'Sign in to pay by card.':
-      'Log masuk untuk membayar dengan kad.',
+  'Sign in to pay by card.': 'Log masuk untuk membayar dengan kad.',
   'Your sign-in has expired. Sign in again.':
       'Log masuk anda telah tamat. Log masuk semula.',
-  'This sign-in is for another app.':
-      'Log masuk ini untuk aplikasi lain.',
+  'This sign-in is for another app.': 'Log masuk ini untuk aplikasi lain.',
   'Only a cancelled order is refunded.':
       'Hanya pesanan yang dibatalkan dibayar balik.',
   'You cannot refund this order.':
@@ -1467,16 +1427,52 @@ const malayStrings = <String, String>{
       'Pelayan pembayaran belum disediakan (kunci Stripe).',
   'The payment server had a problem. Try again.':
       'Pelayan pembayaran menghadapi masalah. Cuba lagi.',
-  'Pick a saved card.':
-      'Pilih kad yang disimpan.',
+  'Pick a saved card.': 'Pilih kad yang disimpan.',
   'This amount cannot be paid by card.':
       'Jumlah ini tidak boleh dibayar dengan kad.',
   'Sign in with your email to pay by card.':
       'Log masuk dengan e-mel anda untuk membayar dengan kad.',
-  'This card is not yours.':
-      'Kad ini bukan milik anda.',
+  'This card is not yours.': 'Kad ini bukan milik anda.',
   'This payment is not for this order.':
       'Pembayaran ini bukan untuk pesanan ini.',
-  'Your card was declined.':
-      'Kad anda ditolak.',
+  'Your card was declined.': 'Kad anda ditolak.',
+  '{name} is now on special deal: {price}':
+      '{name} kini dalam tawaran istimewa: {price}',
+  'Deal ended for {name}': 'Tawaran untuk {name} tamat',
+  'Set deal price': 'Tetapkan harga tawaran',
+  'Deal': 'Tawaran',
+  '🗑️ Waste vs deals': '🗑️ Pembaziran vs tawaran',
+  'Saved: sold as a deal instead': 'Diselamatkan: dijual sebagai tawaran',
+  'Saved by deals': 'Diselamatkan oleh tawaran',
+  'Low stock, near expiry, deals': 'Stok rendah, hampir tamat tempoh, tawaran',
+  'Deal price (optional)': 'Harga tawaran (pilihan)',
+  'Items saved from waste (sold as deals)':
+      'Barang diselamatkan daripada dibuang (dijual sebagai tawaran)',
+  'Any special deals?': 'Ada tawaran istimewa?',
+  'No special deals right now.': 'Tiada tawaran istimewa buat masa ini.',
+  'Picks in-stock items you have bought before, popular items and special deals. Pay at the counter when you collect.': 'Memilih barang dalam stok yang pernah anda beli, barang popular dan tawaran istimewa. Bayar di kaunter semasa mengambil.',
+  '🏷️ Deal savings': '🏷️ Penjimatan tawaran',
+  'Buy a deal item': 'Beli barang tawaran',
+  'Special deals': 'Tawaran istimewa',
+  'Bring your own bag and pick deals to earn green points.':
+      'Bawa beg sendiri dan pilih tawaran untuk dapat mata hijau.',
+  'DEAL': 'TAWARAN',
+  '🏷️ Deals': '🏷️ Tawaran',
+  'New special deal 🏷️': 'Tawaran istimewa baharu 🏷️',
+  'New special deals 🏷️': 'Tawaran istimewa baharu 🏷️',
+  '{count} items are on special deal. Grab them before they run out!':
+      '{count} barang dalam tawaran istimewa. Dapatkan sebelum habis!',
+  '{label}. Set a deal price?': '{label}. Tetapkan harga tawaran?',
+  'You save {saving} and earn +{points} green points each.':
+      'Anda jimat {saving} dan dapat +{points} mata hijau setiap satu.',
+  'They appear when the koperasi marks items down.':
+      'Ia muncul apabila koperasi menurunkan harga barang.',
+  'Licence details: creativecommons.org/licenses':
+      'Butiran lesen: creativecommons.org/licenses',
+  'Deals': 'Tawaran',
+  '{count} on offer': '{count} ditawarkan',
+  'Cold drink': 'Minuman sejuk',
+  'Campus map': 'Peta kampus',
+  'under {price}': 'bawah {price}',
+  'Late snack': 'Snek malam',
 };

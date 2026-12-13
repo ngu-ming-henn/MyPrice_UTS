@@ -229,7 +229,7 @@ class _ReportBody extends StatelessWidget {
                 ),
                 _Metric(
                   icon: Icons.bakery_dining,
-                  label: context.tr('Items saved from waste (Save Food sold)'),
+                  label: context.tr('Items saved from waste (sold as deals)'),
                   value: '${r.itemsSaved}',
                 ),
                 _Metric(

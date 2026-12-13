@@ -148,7 +148,7 @@ class ClosingSummaryCard extends StatelessWidget {
               value: formatRM(c.wasteSen),
             ),
             MoneyRow(
-              label: context.tr('Saved by Save Food'),
+              label: context.tr('Saved by deals'),
               value: formatRM(c.saveFoodSen),
             ),
             const Divider(height: 24),

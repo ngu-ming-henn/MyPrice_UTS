@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +37,7 @@ void main() {
   });
 
   test('a plain photo (AI not ready) is kept whole', () {
-    final photo = File('assets/images/uts_campus.jpg').readAsBytesSync();
+    final photo = img.encodeJpg(img.Image(width: 1200, height: 600));
     final cut = cutOutPhoto(photo);
     expect(cut.foundProduct, isFalse);
     expect(cut.photo.mask, isNull);

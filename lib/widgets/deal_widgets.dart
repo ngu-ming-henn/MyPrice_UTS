@@ -195,7 +195,11 @@ class _HotDealCardState extends State<HotDealCard>
           child: InkWell(
             onTap: product == null
                 ? () => context.push('/products')
-                : () => context.push(productPath(product.barcode)),
+                : () => openProduct(
+                    context,
+                    product,
+                    heroTag: productHeroTag('top', product),
+                  ),
             child: Stack(
               children: [
                 // Soft circles for depth
@@ -314,12 +318,16 @@ class _DealContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
-    final picture = productPicture(product) != null
-        ? ProductImage(product: product, size: compact ? 62 : 84, radius: 14)
-        : Text(
-            productEmoji(product),
-            style: TextStyle(fontSize: compact ? 38 : 46),
-          );
+    final picture = Hero(
+      tag: productHeroTag('top', product),
+      transitionOnUserGestures: true,
+      child: productPicture(product) != null
+          ? ProductImage(product: product, size: compact ? 62 : 84, radius: 14)
+          : Text(
+              productEmoji(product),
+              style: TextStyle(fontSize: compact ? 38 : 46),
+            ),
+    );
     if (compact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

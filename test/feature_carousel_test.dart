@@ -6,12 +6,11 @@ import 'package:smartshop/l10n/strings.dart';
 import 'package:smartshop/widgets/feature_carousel.dart';
 
 FeatureSlide slide(String title, List<String> tapped) => FeatureSlide(
-  image: 'assets/images/slide_meal.jpg',
-  tint: AppColors.primary,
+  colors: const [AppColors.primary, AppColors.primaryBright],
+  art: const SizedBox(width: 100, height: 80),
   leading: const Icon(Icons.star, color: Colors.white),
   title: title,
   body: 'About $title',
-  credit: 'Photo: test',
   onTap: () => tapped.add(title),
 );
 

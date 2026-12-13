@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
@@ -37,7 +36,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
       appBar: AppBar(
         title: Text(
           vm.saveFoodOnly
-              ? context.tr('Save Food deals')
+              ? context.tr('Special deals')
               : context.tr(vm.category ?? 'Products'),
         ),
         actions: const [CartButton()],
@@ -74,7 +73,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               children: [
                 FilterChip(
-                  label: Text(context.tr('🍞 Save Food')),
+                  label: Text(context.tr('🏷️ Deals')),
                   selected: vm.saveFoodOnly,
                   onSelected: vm.showSaveFoodOnly,
                 ),
@@ -125,7 +124,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     child: ProductCard(
                       product: items[i],
                       width: null,
-                      onTap: () => context.push(productPath(items[i].barcode)),
+                      heroTag: productHeroTag('list', items[i]),
+                      onTap: () => openProduct(
+                        context,
+                        items[i],
+                        heroTag: productHeroTag('list', items[i]),
+                      ),
                     ),
                   ),
                 );

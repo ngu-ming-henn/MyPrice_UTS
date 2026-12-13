@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/product.dart';
 import '../services/auth_service.dart';
 import '../services/budget_planner_service.dart';
 import '../services/location_service.dart';
@@ -262,14 +263,23 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
       ),
       GoRoute(
         path: '/product/:code',
-        builder: (_, state) => _mvvm(
-          (c) => ProductDetailViewModel(
-            c.read<ProductService>(),
-            c.read<CartViewModel>(),
-            state.pathParameters['code']!,
-          ),
-          const ProductDetailScreen(),
-        ),
+        pageBuilder: (_, state) {
+          final link = state.extra is ProductLink
+              ? state.extra! as ProductLink
+              : null;
+          return _productPage(
+            state,
+            _mvvm(
+              (c) => ProductDetailViewModel(
+                c.read<ProductService>(),
+                c.read<CartViewModel>(),
+                state.pathParameters['code']!,
+                shown: link?.product,
+              ),
+              ProductDetailScreen(heroTag: link?.heroTag),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/products',
@@ -589,3 +599,51 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
 
 /// Path-safe product code (barcodes from QR labels may contain any text).
 String productPath(String code) => '/product/${Uri.encodeComponent(code)}';
+
+/// What a product card hands to the product page: the product it shows
+/// (the page draws at once, no spinner) and the [Hero] tag of its photo,
+/// which flies into the page and back.
+class ProductLink {
+  const ProductLink({this.product, this.heroTag});
+  final Product? product;
+  final String? heroTag;
+}
+
+/// The [Hero] tag of [product]'s photo in [place] (unique on its screen:
+/// one product can be in two rows).
+String productHeroTag(String place, Product product) =>
+    'product/$place/${product.barcode}';
+
+/// Opens [product]'s page; its photo (tag [heroTag]) flies into the page.
+Future<void> openProduct(
+  BuildContext context,
+  Product product, {
+  String? heroTag,
+}) => context.push(
+  productPath(product.barcode),
+  extra: ProductLink(product: product, heroTag: heroTag),
+);
+
+/// The product page fades in over the list and grows a little, while the
+/// photo flies from the card; back plays it the other way.
+CustomTransitionPage<void> _productPage(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 420),
+      reverseTransitionDuration: const Duration(milliseconds: 340),
+      transitionsBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween(begin: 0.94, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );

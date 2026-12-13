@@ -102,7 +102,7 @@ class NotificationWatcher {
             final p = fresh.single;
             _notify(
               'deal-${p.barcode}',
-              tr('New Save Food deal 🍞'),
+              tr('New special deal 🏷️'),
               tr('{name} now {price}', {
                 'name': p.name,
                 'price': formatRM(p.saveFoodPriceSen!),
@@ -111,9 +111,9 @@ class NotificationWatcher {
           } else if (fresh.length > 1) {
             _notify(
               'deals',
-              tr('New Save Food deals 🍞'),
+              tr('New special deals 🏷️'),
               tr(
-                '{count} items are on Save Food. Grab them before they go to waste!',
+                '{count} items are on special deal. Grab them before they run out!',
                 {'count': fresh.length},
               ),
             );
@@ -204,7 +204,7 @@ class NotificationWatcher {
               _notify(
                 'exp-${p.barcode}',
                 tr('Near expiry: {name}', {'name': p.name}),
-                tr('{label}. Set a Save Food price?', {
+                tr('{label}. Set a deal price?', {
                   'label': expiryLabel(p.expiryDate!),
                 }),
               );

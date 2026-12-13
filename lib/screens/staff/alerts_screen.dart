@@ -37,7 +37,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
     final price = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(context.tr('Save Food price')),
+        title: Text(context.tr('Deal price')),
         content: Form(
           key: form,
           child: Column(
@@ -103,7 +103,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
       if (mounted) {
         showSnack(
           context,
-          context.tr('{name} is now on Save Food: {price}', {
+          context.tr('{name} is now on special deal: {price}', {
             'name': p.name,
             'price': formatRM(price),
           }),
@@ -120,7 +120,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
       if (mounted) {
         showSnack(
           context,
-          context.tr('Save Food deal ended for {name}', {'name': p.name}),
+          context.tr('Deal ended for {name}', {'name': p.name}),
         );
       }
     } catch (e) {
@@ -303,7 +303,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                   }),
                                   color: AppColors.accent,
                                   textColor: AppColors.textOnAccent,
-                                  icon: Icons.eco,
+                                  icon: Icons.local_offer_rounded,
                                 ),
                             ],
                           ),
@@ -336,12 +336,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
                           minimumSize: const Size(48, 44),
                         ),
                         onPressed: () => _setSaveFood(p),
-                        icon: const Icon(Icons.eco),
+                        icon: const Icon(Icons.local_offer_rounded),
                         label: Text(
                           context.tr(
-                            p.isOnSaveFood
-                                ? 'Change price'
-                                : 'Set Save Food price',
+                            p.isOnSaveFood ? 'Change price' : 'Set deal price',
                           ),
                         ),
                       ),

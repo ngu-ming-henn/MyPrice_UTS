@@ -21,10 +21,11 @@ import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
 import '../../widgets/user_avatar.dart';
 
-/// Student Home in the soft AI-assistant style: greeting and search, quick
-/// chips, one photo carousel (the koperasi, the AI tip, the planner, green
-/// shopping), categories, Save Food deals, then every product in two
-/// columns. The AI orb in the bottom bar opens the voice assistant.
+/// Student Home in the soft AI-assistant style: greeting and search, four
+/// shortcuts, one carousel (the koperasi, the AI tip, the planner, green
+/// shopping) beside the top pick, categories, special deals, then every
+/// product in two columns. The AI robot in the bottom bar opens the voice
+/// assistant.
 /// Sections slide in one after another. Data and actions: [HomeViewModel].
 class StudentHomeScreen extends StatelessWidget {
   const StudentHomeScreen({super.key});
@@ -72,7 +73,11 @@ class StudentHomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                _QuickChips(mealQuestion: ask),
+                _Shortcuts(
+                  dayPart: vm.dayPart,
+                  mealQuestion: ask,
+                  dealCount: deals.length,
+                ),
                 _ReadyOrdersBanner(orders: vm.readyOrders),
                 // The koperasi, the AI tip, the planner and green shopping
                 // (swipe, or wait) beside today's hot deal; the categories
@@ -88,7 +93,7 @@ class StudentHomeScreen extends StatelessWidget {
                 ),
                 if (deals.isNotEmpty) ...[
                   SectionHeader(
-                    title: '🍞 ${context.tr('Save Food deals')}',
+                    title: '🏷️ ${context.tr('Special deals')}',
                     action: context.tr('See all'),
                     onAction: () => context.push('/products?saveFood=1'),
                   ),
@@ -152,8 +157,12 @@ class StudentHomeScreen extends StatelessWidget {
                           child: ProductCard(
                             product: more[i],
                             width: null,
-                            onTap: () =>
-                                context.push(productPath(more[i].barcode)),
+                            heroTag: productHeroTag('grid', more[i]),
+                            onTap: () => openProduct(
+                              context,
+                              more[i],
+                              heroTag: productHeroTag('grid', more[i]),
+                            ),
                           ),
                         ),
                       ),
@@ -291,44 +300,149 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Quick asks: Save Food, a meal for this time of day, a cold drink and
-/// the map.
-class _QuickChips extends StatelessWidget {
-  const _QuickChips({required this.mealQuestion});
+/// Four shortcuts in one tidy bar under the search, all on screen at once
+/// (nothing cut off at the edge): the deals, a meal for this time of day
+/// and a cold drink (both asked to the AI), and the map.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({
+    required this.dayPart,
+    required this.mealQuestion,
+    required this.dealCount,
+  });
+
+  final DayPart dayPart;
   final String mealQuestion;
+  final int dealCount;
 
   @override
   Widget build(BuildContext context) {
-    final drink = context.tr('Cold drink under RM3');
+    final theme = Theme.of(context);
+    final dark = context.isDark;
+    final line = dark ? const Color(0xFF34375A) : const Color(0xFFD5D8E5);
     void ask(String q) =>
         context.push('/assistant?q=${Uri.encodeQueryComponent(q)}');
-    final chips = [
+    String under(String price) => context.tr('under {price}', {'price': price});
+    final (mealEmoji, meal, mealPrice) = switch (dayPart) {
+      DayPart.morning => ('🍳', 'Breakfast', 'RM5'),
+      DayPart.afternoon => ('🍛', 'Lunch', 'RM8'),
+      DayPart.evening => ('🍜', 'Late snack', 'RM5'),
+    };
+    final drink = context.tr('Cold drink under RM3');
+    final items = [
       (
-        '🍞',
-        context.tr('Save Food'),
+        '🏷️',
+        AppColors.accent,
+        context.tr('Deals'),
+        dealCount > 0
+            ? context.tr('{count} on offer', {'count': dealCount})
+            : context.tr('See all'),
         () => context.push('/products?saveFood=1'),
       ),
-      ('✨', mealQuestion, () => ask(mealQuestion)),
-      ('🧋', drink, () => ask(drink)),
-      ('📍', context.tr('Find us'), () => context.push('/shop')),
+      (
+        mealEmoji,
+        const Color(0xFFFF8A3D),
+        context.tr(meal),
+        under(mealPrice),
+        () => ask(mealQuestion),
+      ),
+      (
+        '🧋',
+        const Color(0xFF29A8E0),
+        context.tr('Cold drink'),
+        under('RM3'),
+        () => ask(drink),
+      ),
+      (
+        '📍',
+        context.eco,
+        context.tr('Find us'),
+        context.tr('Campus map'),
+        () => context.push('/shop'),
+      ),
     ];
-    return SizedBox(
-      height: 56,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        // 48 px left for each chip: Android's minimum tap size.
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        children: [
-          for (final (emoji, label, onTap) in chips)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ActionChip(
-                avatar: Text(emoji),
-                label: Text(label),
-                onPressed: onTap,
-              ),
-            ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Material(
+        color: dark ? const Color(0xFF1F2240) : Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: line),
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              for (final (i, (emoji, tint, title, caption, onTap))
+                  in items.indexed) ...[
+                if (i > 0)
+                  VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: line,
+                  ),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: '$title, $caption',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: onTap,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: tint.withValues(
+                                  alpha: dark ? 0.24 : 0.16,
+                                ),
+                              ),
+                              child: Text(
+                                emoji,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  height: 1.1,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                height: 1.15,
+                              ),
+                            ),
+                            Text(
+                              caption,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -396,9 +510,9 @@ class _CarouselAndDeal extends StatelessWidget {
   }
 }
 
-/// The AI tip for this time of day, the AI Budget Planner and green
-/// shopping, in one rectangle: swipe, or wait. Each has a related photo
-/// (Wikimedia Commons, CC BY-SA, credited on the slide and in About).
+/// The koperasi, the AI tip for this time of day, the AI Budget Planner
+/// and green shopping, in one rectangle: swipe, or wait. Every slide has
+/// the same look: its own colour, with real shop items standing on it.
 class _FeatureCarousel extends StatelessWidget {
   const _FeatureCarousel({
     required this.dayPart,
@@ -425,10 +539,27 @@ class _FeatureCarousel extends StatelessWidget {
         'Ask the AI for a drink and a snack under RM5.',
       ),
     };
-    String photo(String author, [String licence = '4.0']) => context.tr(
-      'Photo: {author}, CC BY-SA {licence}',
-      {'author': author, 'licence': licence},
-    );
+    final meal = switch (dayPart) {
+      DayPart.morning => 'roti_canai_with_dhal',
+      DayPart.afternoon => 'nasi_lemak_bungkus',
+      DayPart.evening => 'maggi_curry_cup_noodles',
+    };
+    // Several items placed on a 150 x 120 board.
+    Widget board(List<(String, double, double, double, double)> items) =>
+        SizedBox(
+          width: 150,
+          height: 120,
+          child: Stack(
+            children: [
+              for (final (slug, left, top, size, turn) in items)
+                Positioned(
+                  left: left,
+                  top: top,
+                  child: SlideCutout(slug, size: size, turn: turn),
+                ),
+            ],
+          ),
+        );
     final open = ShopLocation.isOpen(DateTime.now());
     String time(int hour) => formatTime(DateTime(2000, 1, 1, hour));
     Widget badge(IconData icon) => Container(
@@ -450,53 +581,108 @@ class _FeatureCarousel extends StatelessWidget {
         slides: [
           // Where the koperasi is, and whether it is open.
           FeatureSlide(
-            image: 'assets/images/uts_campus.jpg',
-            tint: AppColors.primary,
+            colors: const [Color(0xFF0E7490), Color(0xFF164E63)],
+            art: board([
+              ('milo_can_400g', 2, 22, 86, -0.03),
+              ('a5_notebook', 62, 16, 90, 0.035),
+              ('gardenia_classic_bread', 32, 30, 88, 0),
+            ]),
             leading: badge(Icons.storefront_rounded),
             title: context.tr('UTS Koperasi · Sibu'),
             body:
                 '${open ? context.tr('Open now · until {time}', {'time': time(AppRules.closingHour)}) : context.tr('Closed now · opens {time}', {'time': time(AppRules.openingHour)})}'
                 ' · ${context.tr('Pre-order, skip the queue')}',
-            credit: photo('Cerevisae'),
             onTap: () => context.push('/shop'),
           ),
           // A meal the AI could suggest.
           FeatureSlide(
-            image: 'assets/images/slide_meal.jpg',
-            tint: AppColors.primary,
+            colors: const [Color(0xFFC2410C), Color(0xFF9A3412)],
+            art: SlideCutout(meal, size: 120),
             leading: const SizedBox(
               height: 40,
               child: FittedBox(child: AiOrb(size: 40)),
             ),
             title: context.tr(tipTitle),
             body: context.tr(tipBody),
-            credit: photo('Jpatokal'),
             onTap: () => context.push(
               '/assistant?q=${Uri.encodeQueryComponent(question)}',
             ),
           ),
           // A meal + drink combo, what the planner suggests.
           FeatureSlide(
-            image: 'assets/images/slide_combo.jpg',
-            tint: const Color(0xFF283593),
+            colors: const [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+            art: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                board([
+                  ('mee_goreng_mamak', 0, 14, 104, 0),
+                  ('teh_ais_cup', 80, 30, 84, 0.02),
+                ]),
+                // What the planner works with: a budget.
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'RM10',
+                      style: TextStyle(
+                        color: AppColors.textOnAccent,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             leading: badge(Icons.auto_awesome),
             title: '✨ ${context.tr('AI Budget Planner')}',
             body: context.tr(
               'What can RM10 buy? Get 3 combos for your budget.',
             ),
-            credit: photo('مانفی'),
             onTap: () => context.push('/planner'),
           ),
           // Your own bag instead of plastic: green points.
           FeatureSlide(
-            image: 'assets/images/slide_bag.jpg',
-            tint: AppColors.eco,
+            colors: const [Color(0xFF047857), Color(0xFF065F46)],
+            art: SizedBox(
+              width: 150,
+              height: 120,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 8,
+                    top: 6,
+                    child: Image.asset(
+                      'assets/images/reusable_bag.png',
+                      height: 110,
+                    ),
+                  ),
+                  const Positioned(
+                    left: 76,
+                    top: 34,
+                    child: SlideCutout(
+                      'reusable_water_bottle_500ml',
+                      size: 86,
+                      turn: 0.03,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             leading: badge(Icons.eco),
             title: context.tr('Green campus, green shopping 🌱'),
             body: context.tr(
-              'Bring your own bag and pick Save Food to earn green points.',
+              'Bring your own bag and pick deals to earn green points.',
             ),
-            credit: photo('TooHotToHandle', '3.0'),
             onTap: () => context.push('/points'),
           ),
         ],
@@ -523,7 +709,12 @@ class _ProductCarousel extends StatelessWidget {
           offset: 18,
           child: ProductCard(
             product: products[i],
-            onTap: () => context.push(productPath(products[i].barcode)),
+            heroTag: productHeroTag('deals', products[i]),
+            onTap: () => openProduct(
+              context,
+              products[i],
+              heroTag: productHeroTag('deals', products[i]),
+            ),
           ),
         ),
       ),

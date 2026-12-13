@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 
 import '../models/product_photo.dart';
 
@@ -60,4 +61,43 @@ class CutoutImage extends ImageProvider<CutoutImage> {
 
   @override
   int get hashCode => cacheKey.hashCode;
+}
+
+/// A cut-out photo that ships with the app: `assets/sample_photos/{slug}.jpg`
+/// drawn only where its `.mask.png` is solid (like [CutoutImage]).
+@immutable
+class AssetCutoutImage extends ImageProvider<AssetCutoutImage> {
+  const AssetCutoutImage(this.slug, {this.bundle});
+
+  /// e.g. "nasi_lemak_bungkus".
+  final String slug;
+  final AssetBundle? bundle;
+
+  @override
+  Future<AssetCutoutImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    AssetCutoutImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_load(decode));
+
+  Future<ImageInfo> _load(ImageDecoderCallback decode) async {
+    final assets = bundle ?? rootBundle;
+    Future<Uint8List> bytes(String file) async =>
+        (await assets.load('assets/sample_photos/$file')).buffer.asUint8List();
+    final photo = CutoutPhoto(
+      await bytes('$slug.jpg'),
+      await bytes('$slug.mask.png'),
+    );
+    return CutoutImage(photo, cacheKey: 'asset/$slug')._compose(decode);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is AssetCutoutImage && other.slug == slug;
+
+  @override
+  int get hashCode => slug.hashCode;
 }

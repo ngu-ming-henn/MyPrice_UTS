@@ -102,7 +102,7 @@ class _MoneyBody extends StatelessWidget {
           SectionHeader(title: context.tr('Earns the least')),
           _ProductList(items: report.worst, empty: ''),
         ],
-        SectionHeader(title: context.tr('🗑️ Waste vs Save Food')),
+        SectionHeader(title: context.tr('🗑️ Waste vs deals')),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -114,7 +114,7 @@ class _MoneyBody extends StatelessWidget {
                   color: report.wasteSen > 0 ? AppColors.error : null,
                 ),
                 MoneyRow(
-                  label: context.tr('Saved: sold on Save Food instead'),
+                  label: context.tr('Saved: sold as a deal instead'),
                   value: formatRM(t.saveFoodSen),
                   color: context.eco,
                 ),
@@ -371,7 +371,7 @@ class _Dashboard extends StatelessWidget {
         note: context.tr('per order'),
       ),
       StatTile(
-        label: context.tr('Saved by Save Food'),
+        label: context.tr('Saved by deals'),
         valueSen: t.saveFoodSen,
         note: context.tr('Waste {waste}', {'waste': formatRM(report.wasteSen)}),
       ),

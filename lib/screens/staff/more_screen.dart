@@ -183,7 +183,7 @@ class MoreScreen extends StatelessWidget {
                 tile(
                   Icons.notifications_active_outlined,
                   'Alerts',
-                  'Low stock, near expiry, Save Food',
+                  'Low stock, near expiry, deals',
                   () => context.push('/staff/alerts'),
                 ),
                 tile(

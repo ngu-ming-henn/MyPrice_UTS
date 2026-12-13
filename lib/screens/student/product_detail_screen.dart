@@ -19,9 +19,12 @@ import '../../widgets/product_widgets.dart';
 
 /// One product: a big photo (swipe for the other sides the owner snapped),
 /// price, stock, details, and an "Add to cart" bar at the bottom
-/// ([ProductDetailViewModel]).
+/// ([ProductDetailViewModel]). The photo flies in from the card that was
+/// tapped ([heroTag]) and back into it.
 class ProductDetailScreen extends StatelessWidget {
-  const ProductDetailScreen({super.key});
+  const ProductDetailScreen({super.key, this.heroTag});
+
+  final String? heroTag;
 
   /// Adds the chosen quantity; the item flies from [from] (the button) into
   /// the cart icon. False when everything is in the cart already.
@@ -116,14 +119,19 @@ class ProductDetailScreen extends StatelessWidget {
           child: Stack(
             children: [
               Center(
-                child: sides.length >= 2
-                    ? ProductSidesViewer(product: product, sides: sides)
-                    : ProductImage(
-                        product: product,
-                        size: 220,
-                        radius: 24,
-                        picture: sides.isEmpty ? null : sides.first.$2,
-                      ),
+                child: Hero(
+                  tag: heroTag ?? 'product/page/${product.barcode}',
+                  // Also when swiping back.
+                  transitionOnUserGestures: true,
+                  child: sides.length >= 2
+                      ? ProductSidesViewer(product: product, sides: sides)
+                      : ProductImage(
+                          product: product,
+                          size: 220,
+                          radius: 24,
+                          picture: sides.isEmpty ? null : sides.first.$2,
+                        ),
+                ),
               ),
               if (product.isOnSaveFood)
                 const Positioned(left: 16, top: 0, child: SaveFoodBadge()),
@@ -195,7 +203,7 @@ class ProductDetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🍞 ${context.tr('SAVE FOOD')}: ${formatRM(product.saveFoodPriceSen!)}',
+                  '🏷️ ${context.tr('Deal price')}: ${formatRM(product.saveFoodPriceSen!)}',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -208,15 +216,25 @@ class ProductDetailScreen extends StatelessWidget {
                       'label': expiryLabel(product.expiryDate!).toLowerCase(),
                     }),
                   ),
+                // Any product can be on a deal; food near its date also
+                // means less food thrown away.
                 Text(
-                  context.tr(
-                    'You save {saving} and earn +{points} green points each. '
-                    'Thanks for helping reduce food waste!',
-                    {
-                      'saving': formatRM(product.saveFoodSavingSen),
-                      'points': AppRules.pointsPerSaveFoodItem,
-                    },
-                  ),
+                  product.expiryDate != null
+                      ? context.tr(
+                          'You save {saving} and earn +{points} green points each. '
+                          'Thanks for helping reduce food waste!',
+                          {
+                            'saving': formatRM(product.saveFoodSavingSen),
+                            'points': AppRules.pointsPerSaveFoodItem,
+                          },
+                        )
+                      : context.tr(
+                          'You save {saving} and earn +{points} green points each.',
+                          {
+                            'saving': formatRM(product.saveFoodSavingSen),
+                            'points': AppRules.pointsPerSaveFoodItem,
+                          },
+                        ),
                 ),
               ],
             ),

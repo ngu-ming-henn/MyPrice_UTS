@@ -209,7 +209,7 @@ class CartScreen extends StatelessWidget {
                             if (cart.saveFoodSavingsSen > 0)
                               _summaryRow(
                                 context,
-                                '🍞 Save Food savings',
+                                '🏷️ Deal savings',
                                 '-${formatRM(cart.saveFoodSavingsSen)}',
                               ),
                             _summaryRow(
@@ -339,9 +339,7 @@ class _CartLine extends StatelessWidget {
                     context.tr('{price} each', {
                           'price': formatRM(line.unitPriceSen),
                         }) +
-                        (line.isSaveFood
-                            ? ' · 🍞 ${context.tr('Save Food')}'
-                            : ''),
+                        (line.isSaveFood ? ' · 🏷️ ${context.tr('Deal')}' : ''),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 6),

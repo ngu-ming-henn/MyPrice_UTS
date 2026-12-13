@@ -421,7 +421,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         decimal: true,
                       ),
                       decoration: InputDecoration(
-                        labelText: context.tr('Save Food price (optional)'),
+                        labelText: context.tr('Deal price (optional)'),
                         prefixText: 'RM ',
                         helperText: context.tr('Leave empty for no deal'),
                       ),

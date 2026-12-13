@@ -120,7 +120,7 @@ class ComboCard extends StatelessWidget {
                       child: Text(
                         p.name +
                             (p.isOnSaveFood
-                                ? '  🍞 ${context.tr('Save Food')}'
+                                ? '  🏷️ ${context.tr('Deal')}'
                                 : ''),
                       ),
                     ),

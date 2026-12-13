@@ -41,7 +41,7 @@ class OrderItemsList extends StatelessWidget {
                               'price': formatRM(item.unitPriceSen),
                             }) +
                             (item.isSaveFood
-                                ? '  ·  🍞 ${context.tr('Save Food')}'
+                                ? '  ·  🏷️ ${context.tr('Deal')}'
                                 : ''),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,

@@ -27,7 +27,7 @@ class NotificationService {
     android: AndroidNotificationDetails(
       'smartshop_alerts',
       'SmartShop alerts',
-      channelDescription: 'Order ready, Save Food deals and stock alerts',
+      channelDescription: 'Order ready, special deals and stock alerts',
       importance: Importance.high,
       priority: Priority.high,
     ),

@@ -180,7 +180,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
           Text(
             context.tr(
               'Picks in-stock items you have bought before, popular items and '
-              'Save Food deals. Pay at the counter when you collect.',
+              'special deals. Pay at the counter when you collect.',
             ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(

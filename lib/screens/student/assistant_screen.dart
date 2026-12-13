@@ -47,7 +47,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     'Pen and shampoo under RM15',
     'Hostel stuff under RM20',
     'Where is my order?',
-    'Any Save Food deals?',
+    'Any special deals?',
   ];
 
   @override
@@ -351,8 +351,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
         Card(
           child: ListTile(
             leading: const Icon(Icons.eco_outlined),
-            title: Text(context.tr('No Save Food deals right now.')),
-            subtitle: Text(context.tr('They appear when food is near expiry.')),
+            title: Text(context.tr('No special deals right now.')),
+            subtitle: Text(
+              context.tr('They appear when the koperasi marks items down.'),
+            ),
           ),
         ),
       ];
@@ -361,10 +363,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       for (final p in answer.deals.take(8))
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: ProductTile(
-            product: p,
-            onTap: () => context.push(productPath(p.barcode)),
-          ),
+          child: ProductTile(product: p, onTap: () => openProduct(context, p)),
         ),
     ];
   }

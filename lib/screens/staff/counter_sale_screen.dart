@@ -172,7 +172,7 @@ class CounterSaleScreen extends StatelessWidget {
                                       Text(
                                         formatRM(line.unitPriceSen) +
                                             (line.isSaveFood
-                                                ? ' · 🍞 ${context.tr('Save Food')}'
+                                                ? ' · 🏷️ ${context.tr('Deal')}'
                                                 : ''),
                                         style: theme.textTheme.bodySmall,
                                       ),

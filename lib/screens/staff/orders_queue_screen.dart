@@ -336,7 +336,7 @@ class _QueueCard extends StatelessWidget {
             const SizedBox(height: 8),
             for (final item in order.items)
               Text(
-                '${item.qty} × ${item.name}${item.isSaveFood ? '  🍞' : ''}',
+                '${item.qty} × ${item.name}${item.isSaveFood ? '  🏷️' : ''}',
               ),
             const SizedBox(height: 8),
             Wrap(
