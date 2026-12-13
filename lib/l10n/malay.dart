@@ -1475,44 +1475,108 @@ const malayStrings = <String, String>{
   'Campus map': 'Peta kampus',
   'under {price}': 'bawah {price}',
   'Late snack': 'Snek malam',
-  'Let me think… 🤔':
-      'Biar saya fikir… 🤔',
-  'I am listening… 👂':
-      'Saya sedang mendengar… 👂',
+  'Let me think… 🤔': 'Biar saya fikir… 🤔',
+  'I am listening… 👂': 'Saya sedang mendengar… 👂',
   'The SmartShop AI robot. Tap to say hi.':
       'Robot AI SmartShop. Tekan untuk menyapa.',
   'Type what you need, or tap the mic':
       'Taip apa yang anda perlukan, atau tekan mikrofon',
-  'Oops, something went wrong 😥':
-      'Alamak, ada masalah 😥',
-  'Hmm, nothing fits that budget 😅':
-      'Hmm, tiada yang muat bajet itu 😅',
-  'Here are {count} combos for you 👇':
-      'Ini {count} kombo untuk anda 👇',
-  'Here is your order status 👇':
-      'Ini status pesanan anda 👇',
+  'Oops, something went wrong 😥': 'Alamak, ada masalah 😥',
+  'Hmm, nothing fits that budget 😅': 'Hmm, tiada yang muat bajet itu 😅',
+  'Here are {count} combos for you 👇': 'Ini {count} kombo untuk anda 👇',
+  'Here is your order status 👇': 'Ini status pesanan anda 👇',
   'No deals right now, check back soon!':
       'Tiada tawaran buat masa ini, semak semula nanti!',
-  "Today's special deals 👇":
-      'Tawaran istimewa hari ini 👇',
-  'Type your question…':
-      'Taip soalan anda…',
-  'See all results for “{q}”':
-      'Lihat semua hasil untuk “{q}”',
+  "Today's special deals 👇": 'Tawaran istimewa hari ini 👇',
+  'Type your question…': 'Taip soalan anda…',
+  'See all results for “{q}”': 'Lihat semua hasil untuk “{q}”',
   'Hidden. Your pickup QR is still in Orders.':
       'Disembunyikan. QR pengambilan anda masih dalam Pesanan.',
-  'Ask the SmartShop AI':
-      'Tanya AI SmartShop',
+  'Ask the SmartShop AI': 'Tanya AI SmartShop',
   'Hi! What can I find for you today? 👋':
       'Hai! Apa yang boleh saya carikan hari ini? 👋',
   'Tell me your budget, I will do the maths 🧮':
       'Beritahu bajet anda, saya kira untuk anda 🧮',
-  'Hehe, that tickles! 😆':
-      'Hehe, gelinya! 😆',
+  'Hehe, that tickles! 😆': 'Hehe, gelinya! 😆',
   'Hungry? Try "lunch under RM8" 🍛':
       'Lapar? Cuba "makan tengah hari bawah RM8" 🍛',
   'I know every item in the koperasi 🛒':
       'Saya tahu semua barang di koperasi 🛒',
-  'English or Bahasa Melayu. Tell me your budget and what you feel like, for example:':
-      'Bahasa Inggeris atau Bahasa Melayu. Beritahu bajet dan apa yang anda mahu, contohnya:',
+  'English or Bahasa Melayu. Tell me your budget and what you feel like, for example:': 'Bahasa Inggeris atau Bahasa Melayu. Beritahu bajet dan apa yang anda mahu, contohnya:',
+  'Final exams': 'Peperiksaan akhir',
+  'Today: {what}': 'Hari ini: {what}',
+  'Now': 'Sekarang',
+  'in {days} day(s)': 'dalam {days} hari',
+  'koperasi closed': 'koperasi tutup',
+  '{count} specials': '{count} tawaran istimewa',
+  'Marked {count} week(s) from the UTS academic calendar.':
+      '{count} minggu ditanda daripada kalendar akademik UTS.',
+  'Fill in from the UTS calendar': 'Isi daripada kalendar UTS',
+  'Deal runs': 'Tempoh tawaran',
+  'Always (until removed)': 'Sentiasa (sehingga dibuang)',
+  'UTS Koperasi · closed today ({day})':
+      'Koperasi UTS · tutup hari ini ({day})',
+  'until {date}': 'sehingga {date}',
+  '{name} is today!': '{name} hari ini!',
+  '{name} in {days} day(s)': '{name} dalam {days} hari',
+  '{count} {name} specials': '{count} tawaran istimewa {name}',
+  'Specials': 'Tawaran',
+  'Calendar': 'Kalendar',
+  'Exam season: you have got this!': 'Musim peperiksaan: anda boleh!',
+  'Final exams start in {days} day(s)':
+      'Peperiksaan akhir bermula dalam {days} hari',
+  'Final exams until {date}': 'Peperiksaan akhir sehingga {date}',
+  '{count} exam specials (coffee, snacks)':
+      '{count} tawaran peperiksaan (kopi, snek)',
+  'Next: {name} in {days} day(s)': 'Seterusnya: {name} dalam {days} hari',
+  'Festive look': 'Rupa perayaan',
+  'Off': 'Tutup',
+  'Auto: the app dresses up for Christmas, Chinese New Year, Hari Raya, Gawai, Merdeka and Deepavali. Tap one to preview it.': 'Auto: aplikasi berhias untuk Krismas, Tahun Baru Cina, Hari Raya, Gawai, Merdeka dan Deepavali. Tekan satu untuk melihatnya.',
+  'From the UTS Academic Calendar for Undergraduates, Session 2026/2027 (uts.edu.my), and the Sarawak public holidays 2027. Dates marked ~ follow the moon and may move a day.': 'Daripada Kalendar Akademik UTS untuk Prasiswazah, Sesi 2026/2027 (uts.edu.my), dan cuti umum Sarawak 2027. Tarikh bertanda ~ mengikut bulan dan mungkin berubah sehari.',
+  'Exam weeks': 'Minggu peperiksaan',
+  'Christmas': 'Krismas',
+  'Chinese New Year': 'Tahun Baru Cina',
+  'Hari Raya': 'Hari Raya',
+  'Gawai': 'Gawai',
+  'Merdeka': 'Merdeka',
+  'Deepavali': 'Deepavali',
+  'Merry Christmas!': 'Selamat Hari Krismas!',
+  'Gong Xi Fa Cai!': 'Gong Xi Fa Cai!',
+  'Selamat Hari Raya Aidilfitri!': 'Selamat Hari Raya Aidilfitri!',
+  'Selamat Hari Gawai! Gayu Guru Gerai Nyamai':
+      'Selamat Hari Gawai! Gayu Guru Gerai Nyamai',
+  'Selamat Hari Merdeka!': 'Selamat Hari Merdeka!',
+  'Happy Deepavali!': 'Selamat Hari Deepavali!',
+  'Registration and orientation': 'Pendaftaran dan orientasi',
+  'Classes (September semester)': 'Kuliah (semester September)',
+  'Classes (February semester)': 'Kuliah (semester Februari)',
+  'Classes (July short semester)': 'Kuliah (semester pendek Julai)',
+  'Mid-semester break': 'Cuti pertengahan semester',
+  'Revision week': 'Minggu ulang kaji',
+  'End-semester break': 'Cuti akhir semester',
+  'Exams end before Chinese New Year Eve (by 4 Feb).':
+      'Peperiksaan tamat sebelum malam Tahun Baru Cina (sebelum 4 Feb).',
+  'Christmas Day': 'Hari Krismas',
+  "New Year's Day": 'Hari Tahun Baru',
+  'Hari Raya Aidilfitri': 'Hari Raya Aidilfitri',
+  'Good Friday': 'Jumaat Agung',
+  'Labour Day': 'Hari Pekerja',
+  'Hari Raya Haji': 'Hari Raya Haji',
+  'Wesak Day': 'Hari Wesak',
+  'Gawai Dayak': 'Gawai Dayak',
+  'Awal Muharram': 'Awal Muharram',
+  "Agong's Birthday": 'Hari Keputeraan Agong',
+  'Sarawak Day': 'Hari Sarawak',
+  'Maulidur Rasul': 'Maulidur Rasul',
+  'Merdeka Day': 'Hari Merdeka',
+  'Malaysia Day': 'Hari Malaysia',
+  "Sarawak Governor's Birthday": 'Hari Jadi TYT Sarawak',
+  'Not a public holiday in Sarawak.': 'Bukan cuti umum di Sarawak.',
+  'UTS registration': 'Pendaftaran UTS',
+  'UTS classes': 'Kuliah UTS',
+  'UTS break': 'Cuti UTS',
+  'UTS revision week': 'Minggu ulang kaji UTS',
+  'UTS exams': 'Peperiksaan UTS',
+  'Festival': 'Perayaan',
+  'Public holiday': 'Cuti umum',
 };

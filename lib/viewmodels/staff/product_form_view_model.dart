@@ -45,6 +45,9 @@ class ProductFormViewModel extends ViewModel {
   DateTime? expiryDate;
   bool isActive = true;
 
+  /// What the deal is for: null (always on) or an Occasion id.
+  String? dealOccasion;
+
   /// How the code was entered, logged with the opening stock.
   String source = MovementSource.manual;
 
@@ -115,6 +118,7 @@ class ProductFormViewModel extends ViewModel {
             : 'Others';
         expiryDate = p.expiryDate;
         isActive = p.isActive;
+        dealOccasion = p.dealOccasion;
       }
       return p;
     } finally {
@@ -142,6 +146,11 @@ class ProductFormViewModel extends ViewModel {
 
   void setExpiry(DateTime? date) {
     expiryDate = date;
+    notify();
+  }
+
+  void setDealOccasion(String? value) {
+    dealOccasion = value;
     notify();
   }
 
@@ -176,6 +185,7 @@ class ProductFormViewModel extends ViewModel {
       category: category,
       priceSen: priceSen,
       saveFoodPriceSen: saveFoodPriceSen,
+      dealOccasion: dealOccasion,
       stock: isNew ? openingStock : original!.stock,
       lowStockThreshold: lowStockThreshold,
       expiryDate: expiryDate,

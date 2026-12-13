@@ -7,6 +7,7 @@ import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
+import '../../models/campus_calendar.dart';
 import '../../models/order.dart';
 import '../../models/product.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -16,6 +17,7 @@ import '../../widgets/cart_button.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deal_widgets.dart';
 import '../../widgets/feature_carousel.dart';
+import '../../widgets/festive.dart';
 import '../../widgets/floating_nav_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
@@ -57,6 +59,9 @@ class StudentHomeScreen extends StatelessWidget {
                   mealQuestion: ask,
                   dealCount: deals.length,
                 ),
+                // Christmas, CNY, Raya, Gawai... or exam weeks: the greeting
+                // and the specials; else what is coming up.
+                SeasonBanner(dealCounts: vm.occasionDeals),
                 _ReadyOrdersBanner(
                   orders: vm.readyOrders,
                   onHide: vm.hideReady,
@@ -108,7 +113,8 @@ class StudentHomeScreen extends StatelessWidget {
               final more = popular.where((p) => !p.isOnSaveFood).toList();
               final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-              return CustomScrollView(
+              final festival = festiveNow(context);
+              final scroll = CustomScrollView(
                 slivers: [
                   SliverList.list(
                     children: [
@@ -166,6 +172,22 @@ class StudentHomeScreen extends StatelessWidget {
                   // Room to scroll the last row clear of the bottom bar.
                   SliverToBoxAdapter(
                     child: SizedBox(height: 24 + context.navBarRoom),
+                  ),
+                ],
+              );
+              if (festival == null) return scroll;
+              return Stack(
+                children: [
+                  scroll,
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 240,
+                    child: FestiveParticles(
+                      particles: festiveLooks[festival]!.particles,
+                      count: 10,
+                    ),
                   ),
                 ],
               );
@@ -379,7 +401,8 @@ class _Header extends StatelessWidget {
       DayPart.evening =>
         name.isEmpty ? 'Good evening 👋' : 'Good evening, {name} 👋',
     };
-    final open = ShopLocation.isOpen(DateTime.now());
+    final holiday = holidayOn(DateTime.now());
+    final open = holiday == null && ShopLocation.isOpen(DateTime.now());
     final color = open ? context.eco : context.colors.error;
     String time(int hour) => formatTime(DateTime(2000, 1, 1, hour));
 
@@ -431,7 +454,12 @@ class _Header extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        open
+                        holiday != null
+                            ? context.tr(
+                                'UTS Koperasi · closed today ({day})',
+                                {'day': context.tr(holiday.title)},
+                              )
+                            : open
                             ? context.tr('UTS Koperasi · open until {time}', {
                                 'time': time(AppRules.closingHour),
                               })
@@ -756,9 +784,11 @@ class _FeatureCarousel extends StatelessWidget {
           FeatureSlide(
             colors: const [Color(0xFFC2410C), Color(0xFF9A3412)],
             art: SlideCutout(meal, size: 120),
-            leading: const SizedBox(
+            leading: SizedBox(
               height: 40,
-              child: FittedBox(child: AiMascot(size: 44)),
+              child: FittedBox(
+                child: AiMascot(size: 44, hat: festiveHat(context)),
+              ),
             ),
             title: context.tr(tipTitle),
             body: context.tr(tipBody),

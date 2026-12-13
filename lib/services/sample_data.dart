@@ -4,6 +4,7 @@ import '../core/constants.dart';
 import '../core/utils/codes.dart';
 import '../core/utils/format.dart';
 import '../models/money.dart';
+import '../models/campus_calendar.dart';
 import '../models/product.dart';
 
 /// Demo catalogue for testing and the presentation. `sold` is a starting
@@ -43,11 +44,15 @@ List<Product> buildSampleProducts(DateTime now) {
     description: about,
     ingredients: _sampleIngredients[name],
     tags: _sampleTags[name] ?? const [],
-    // A few near-expiry items start on Save Food (about 40% off), so the
-    // deals show straight away in the demo.
+    // A few near-expiry items start on a deal (about 40% off), so the
+    // deals show straight away in the demo; a few more are occasion deals
+    // (20% off during exam weeks, Christmas, CNY...).
     saveFoodPriceSen: _sampleSaveFood.contains(name)
         ? (priceSen * 0.6 / 10).round() * 10
+        : _sampleOccasionDeals.containsKey(name)
+        ? (priceSen * 0.8 / 10).round() * 10
         : null,
+    dealOccasion: _sampleOccasionDeals[name]?.id,
   );
 
   return [
@@ -1273,6 +1278,20 @@ int sampleCostSen(Product p) => (p.priceSen * 0.7 / 10).round() * 10;
 
 /// Near-expiry samples that start as Save Food deals.
 const _sampleSaveFood = {'Curry Puff', 'White Bread Loaf', 'Chocolate Muffin'};
+
+/// Demo deals for an occasion: on only during its dates.
+const _sampleOccasionDeals = {
+  'Nescafe Latte Can 240ml': Occasion.exams,
+  'Old Town White Coffee (15 sachets)': Occasion.exams,
+  'Kinder Bueno': Occasion.christmas,
+  'Pocky Chocolate': Occasion.christmas,
+  'Oreo Original 133g': Occasion.chineseNewYear,
+  'Ribena Blackcurrant 330ml': Occasion.chineseNewYear,
+  'Kuih Lapis': Occasion.hariRaya,
+  'Teh Tarik 3-in-1 (10 sachets)': Occasion.hariRaya,
+  'Onde-onde (5 pcs)': Occasion.gawai,
+  'Kuih Seri Muka': Occasion.deepavali,
+};
 
 /// Sample products with a real photo in `assets/sample_photos/` (the
 /// background removed; see CREDITS.md there): name -> file name.

@@ -539,12 +539,14 @@ class _Shortcuts extends StatelessWidget {
         ? [
             (Icons.receipt_long, 'Orders', '/staff/orders'),
             (Icons.account_balance_wallet_outlined, 'Money', '/staff/money'),
+            (Icons.event_outlined, 'Calendar', '/calendar'),
             (Icons.location_on_outlined, 'Map', '/shop'),
             (Icons.info_outline, 'About', '/settings'),
           ]
         : [
             (Icons.receipt_long, 'My orders', '/orders'),
             (Icons.eco_outlined, 'Points', '/points'),
+            (Icons.event_outlined, 'Calendar', '/calendar'),
             (Icons.location_on_outlined, 'Map', '/shop'),
             (Icons.info_outline, 'About', '/settings'),
           ];

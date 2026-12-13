@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import '../models/campus_calendar.dart';
 import '../viewmodels/settings_view_model.dart';
 
 /// Language (English / Bahasa Melayu), light / dark mode and notifications.
@@ -57,6 +58,34 @@ class PreferencesCard extends StatelessWidget {
             _ThemePicker(
               mode: settings.themeMode,
               onChanged: settings.setThemeMode,
+            ),
+            const SizedBox(height: 8),
+            label(Icons.celebration_outlined, context.tr('Festive look')),
+            Text(
+              context.tr(
+                'Auto: the app dresses up for Christmas, Chinese New Year, '
+                'Hari Raya, Gawai, Merdeka and Deepavali. Tap one to preview it.',
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final (value, text) in [
+                  (SettingsViewModel.festiveAuto, context.tr('Auto')),
+                  (SettingsViewModel.festiveOff, context.tr('Off')),
+                  for (final o in Occasion.values)
+                    if (o.isFestival)
+                      (o.id, '${o.emoji} ${context.tr(o.label)}'),
+                ])
+                  ChoiceChip(
+                    label: Text(text),
+                    selected: settings.festiveMode == value,
+                    onSelected: (_) => settings.setFestiveMode(value),
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
             SwitchListTile(

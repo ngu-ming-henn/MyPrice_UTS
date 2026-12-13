@@ -16,6 +16,11 @@ class SettingsViewModel extends ChangeNotifier {
   static const _notificationsKey = 'notificationsEnabled';
   static const _languageKey = 'language';
   static const _themeKey = 'themeMode';
+  static const _festiveKey = 'festiveMode';
+
+  /// Festive look: by the date, off, or an Occasion id to preview.
+  static const festiveAuto = 'auto';
+  static const festiveOff = 'off';
 
   bool get notificationsEnabled => _prefs.getBool(_notificationsKey) ?? true;
 
@@ -31,6 +36,15 @@ class SettingsViewModel extends ChangeNotifier {
     'dark' => ThemeMode.dark,
     _ => ThemeMode.system,
   };
+
+  /// [festiveAuto] (dress up on festival days), [festiveOff], or a
+  /// festival's id to preview its look now.
+  String get festiveMode => _prefs.getString(_festiveKey) ?? festiveAuto;
+
+  Future<void> setFestiveMode(String value) async {
+    await _prefs.setString(_festiveKey, value);
+    notifyListeners();
+  }
 
   Future<void> setNotificationsEnabled(bool value) async {
     await _prefs.setBool(_notificationsKey, value);

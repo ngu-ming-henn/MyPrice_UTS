@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import 'festive.dart';
 
 /// The soft pearl background of the student Home and the AI assistant.
 class PearlBackground extends StatelessWidget {
@@ -906,7 +907,9 @@ class AiNavButton extends StatelessWidget {
                   ],
                 ),
               ),
-              child: Center(child: AiMascot(size: size - 8)),
+              child: Center(
+                child: AiMascot(size: size - 8, hat: festiveHat(context)),
+              ),
             ),
           ),
         ),

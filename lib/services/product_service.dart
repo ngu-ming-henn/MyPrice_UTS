@@ -277,6 +277,14 @@ class ProductService {
             update['saveFoodPriceSen'] = p.saveFoodPriceSen;
           }
         }
+        // The demo's occasion deals (exam weeks, Christmas, CNY...).
+        if (sameName &&
+            p.dealOccasion != null &&
+            old['dealOccasion'] == null &&
+            old['saveFoodPriceSen'] == null) {
+          update['saveFoodPriceSen'] = p.saveFoodPriceSen;
+          update['dealOccasion'] = p.dealOccasion;
+        }
         if (sameName &&
             ((old['photoSides'] as List?) ?? const []).isEmpty &&
             sampleProductPhotos.containsKey(p.name)) {

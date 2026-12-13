@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/campus_calendar.dart';
+import '../screens/common/calendar_screen.dart';
+import '../viewmodels/common/calendar_view_model.dart';
 import '../models/product.dart';
 import '../services/auth_service.dart';
 import '../services/budget_planner_service.dart';
@@ -93,6 +96,7 @@ bool _isShared(String loc) =>
     loc.startsWith('/account/') ||
     loc == '/settings' ||
     loc == '/shop' ||
+    loc == '/calendar' ||
     loc == '/scanner';
 
 /// Staff pages only the owner may open (money, planning, product details,
@@ -291,6 +295,7 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
               initialCategory: q['category'],
               query: q['q'],
               saveFoodOnly: q['saveFood'] == '1',
+              occasion: Occasion.byId(q['occasion']),
             ),
             const ProductListScreen(),
           );
@@ -384,6 +389,14 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
         ),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      // UTS dates, festivals and holidays, with the specials.
+      GoRoute(
+        path: '/calendar',
+        builder: (_, _) => _mvvm(
+          (c) => CalendarViewModel(c.read<ProductService>()),
+          const CalendarScreen(),
+        ),
+      ),
       GoRoute(
         path: '/shop',
         builder: (_, _) => _mvvm(

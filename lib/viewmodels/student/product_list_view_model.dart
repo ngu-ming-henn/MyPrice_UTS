@@ -1,3 +1,4 @@
+import '../../models/campus_calendar.dart';
 import '../../models/product.dart';
 import '../../services/product_service.dart';
 import '../view_model.dart';
@@ -9,13 +10,17 @@ class ProductListViewModel extends ViewModel {
     String? initialCategory,
     String? query,
     bool saveFoodOnly = false,
+    this.occasion,
   }) : _category = initialCategory,
        _query = query ?? '',
-       _saveFood = saveFoodOnly {
+       _saveFood = saveFoodOnly || occasion != null {
     follow(products.watchActiveProducts(), (list) => _all = list);
   }
 
   List<Product>? _all;
+
+  /// Only the deals for this occasion (e.g. the Christmas specials).
+  final Occasion? occasion;
   String _query;
   String? _category;
   bool _saveFood;
@@ -34,6 +39,7 @@ class ProductListViewModel extends ViewModel {
     return all.where((p) {
       if (_category != null && p.category != _category) return false;
       if (_saveFood && !p.isOnSaveFood) return false;
+      if (occasion != null && p.dealOccasion != occasion!.id) return false;
       if (_inStockOnly && p.isOutOfStock) return false;
       if (q.isEmpty) return true;
       return p.name.toLowerCase().contains(q) ||

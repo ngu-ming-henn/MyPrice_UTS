@@ -50,6 +50,24 @@ class CampusCalendarScreen extends StatelessWidget {
                   ),
                   style: theme.textTheme.bodyMedium,
                 ),
+                const SizedBox(height: 12),
+                // The real UTS dates, in one tap.
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final n = await vm.fillFromUts();
+                    if (context.mounted) {
+                      showSnack(
+                        context,
+                        context.tr(
+                          'Marked {count} week(s) from the UTS academic calendar.',
+                          {'count': n},
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.event_available_outlined),
+                  label: Text(context.tr('Fill in from the UTS calendar')),
+                ),
                 SectionHeader(title: context.tr('Coming weeks')),
                 Card(
                   child: Column(

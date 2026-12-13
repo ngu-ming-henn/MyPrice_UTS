@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'campus_calendar.dart';
+
 import '../core/constants.dart';
 import '../core/utils/firestore_helpers.dart';
 import '../core/utils/format.dart';
@@ -17,6 +19,7 @@ class Product {
     required this.stock,
     required this.lowStockThreshold,
     this.saveFoodPriceSen,
+    this.dealOccasion,
     this.soldCount = 0,
     this.expiryDate,
     this.imageUrl,
@@ -34,7 +37,11 @@ class Product {
   final String name;
   final String category;
   final int priceSen; // RM18.50 -> 1850
-  final int? saveFoodPriceSen; // null = no Save Food deal
+  final int? saveFoodPriceSen; // null = no deal
+
+  /// The occasion the deal is for (an [Occasion] id, e.g. "exams"): on
+  /// only during its dates. Null: on until staff take it off.
+  final String? dealOccasion;
   final int stock;
   final int soldCount; // total units sold (AI Budget Planner popularity)
   final int lowStockThreshold;
@@ -58,7 +65,17 @@ class Product {
 
   bool get isOutOfStock => stock <= 0;
   bool get isLowStock => stock > 0 && stock <= lowStockThreshold;
-  bool get isOnSaveFood => saveFoodPriceSen != null;
+
+  /// On a deal now (an occasion's deal only during its dates).
+  bool get isOnSaveFood =>
+      saveFoodPriceSen != null &&
+      (dealOccasion == null || dealIsOnAt(DateTime.now()));
+
+  /// Whether an occasion deal is on at [time] (an unknown occasion: no).
+  bool dealIsOnAt(DateTime time) {
+    final occasion = Occasion.byId(dealOccasion);
+    return occasion != null && occasionIsOn(occasion, time);
+  }
 
   /// Business rule 7.4: low stock when `stock <= lowStockThreshold`
   /// (includes out of stock).
@@ -67,7 +84,7 @@ class Product {
   /// Without a code from a manufacturer, e.g. "SK-000123".
   bool get hasShortCode => barcode.startsWith(shortCodePrefix);
 
-  int get effectivePriceSen => saveFoodPriceSen ?? priceSen;
+  int get effectivePriceSen => isOnSaveFood ? saveFoodPriceSen! : priceSen;
   int get saveFoodSavingSen =>
       isOnSaveFood ? (priceSen - saveFoodPriceSen!).clamp(0, priceSen) : 0;
 
@@ -107,6 +124,7 @@ class Product {
       category: d['category'] as String? ?? 'Others',
       priceSen: readInt(d['priceSen']),
       saveFoodPriceSen: readIntOrNull(d['saveFoodPriceSen']),
+      dealOccasion: d['dealOccasion'] as String?,
       stock: readInt(d['stock']),
       soldCount: readInt(d['soldCount']),
       lowStockThreshold: readInt(
@@ -146,6 +164,7 @@ class Product {
     'category': category,
     'priceSen': priceSen,
     'saveFoodPriceSen': saveFoodPriceSen,
+    'dealOccasion': saveFoodPriceSen == null ? null : dealOccasion,
     'lowStockThreshold': lowStockThreshold,
     'expiryDate': toTimestamp(expiryDate),
     'imageUrl': imageUrl,

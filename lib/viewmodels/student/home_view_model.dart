@@ -1,3 +1,4 @@
+import '../../models/campus_calendar.dart';
 import '../../models/order.dart';
 import '../../models/product.dart';
 import '../../services/order_service.dart';
@@ -65,6 +66,18 @@ class HomeViewModel extends ViewModel {
       }
     }
     return covers;
+  }
+
+  /// Deals on now for each occasion (the season banner's "specials").
+  Map<Occasion, int> get occasionDeals {
+    final counts = <Occasion, int>{};
+    for (final p in _products ?? const <Product>[]) {
+      final o = Occasion.byId(p.dealOccasion);
+      if (o != null && p.isOnSaveFood && !p.isOutOfStock) {
+        counts[o] = (counts[o] ?? 0) + 1;
+      }
+    }
+    return counts;
   }
 
   /// What the Hot Deal advert cycles through.

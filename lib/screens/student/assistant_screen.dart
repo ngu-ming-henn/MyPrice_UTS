@@ -11,6 +11,7 @@ import '../../viewmodels/student/assistant_view_model.dart';
 import '../../widgets/ai_widgets.dart';
 import '../../widgets/cart_button.dart';
 import '../../widgets/common.dart';
+import '../../widgets/festive.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/planner_widgets.dart';
 import '../../widgets/product_widgets.dart';
@@ -183,6 +184,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               ? MascotMood.listening
               : MascotMood.idle,
           level: vm.level,
+          hat: festiveHat(context),
           onTap: () => setState(() => _greeting++),
           semanticLabel: context.tr('The SmartShop AI robot. Tap to say hi.'),
         ),
@@ -282,7 +284,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const AiMascot(size: 44, mood: MascotMood.happy),
+            AiMascot(
+              size: 44,
+              mood: MascotMood.happy,
+              hat: festiveHat(context),
+            ),
             const SizedBox(width: 6),
             Flexible(child: _ChatBubble(text: reply, mine: false)),
           ],

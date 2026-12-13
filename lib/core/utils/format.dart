@@ -32,6 +32,21 @@ int? parseRMToSen(String input) {
 }
 
 String formatDate(DateTime d) => dateFormat('d MMM yyyy').format(d);
+
+/// A few days: "25 Dec", "18–24 Jan", "30 Jan – 7 Feb".
+String formatDayRange(DateTime start, DateTime end) {
+  final dayMonth = dateFormat('d MMM');
+  if (start.year == end.year &&
+      start.month == end.month &&
+      start.day == end.day) {
+    return dayMonth.format(start);
+  }
+  if (start.year == end.year && start.month == end.month) {
+    return '${start.day}–${dayMonth.format(end)}';
+  }
+  return '${dayMonth.format(start)} – ${dayMonth.format(end)}';
+}
+
 String formatDateTime(DateTime d) => dateFormat('d MMM yyyy, h:mm a').format(d);
 String formatTime(DateTime d) => dateFormat('h:mm a').format(d);
 

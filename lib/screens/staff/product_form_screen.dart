@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/utils/codes.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
+import '../../models/campus_calendar.dart';
 import '../../models/product_photo.dart';
 import '../../viewmodels/staff/product_form_view_model.dart';
 import '../../widgets/common.dart';
@@ -439,6 +440,33 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         }
                         return null;
                       },
+                    ),
+                    const SizedBox(height: 12),
+                    // A deal for an occasion turns itself on and off.
+                    DropdownButtonFormField<String?>(
+                      initialValue: vm.dealOccasion,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.tr('Deal runs'),
+                        prefixIcon: const Icon(Icons.event_available_outlined),
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(context.tr('Always (until removed)')),
+                        ),
+                        for (final o in Occasion.values)
+                          if (windowOf(o, DateTime.now()) case final w?)
+                            DropdownMenuItem(
+                              value: o.id,
+                              child: Text(
+                                '${o.emoji} ${context.tr(o.label)} '
+                                '(${formatDayRange(w.start, w.end)})',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                      ],
+                      onChanged: vm.setDealOccasion,
                     ),
                     const SizedBox(height: 4),
                     Text(
