@@ -53,6 +53,8 @@ class SalesTotals {
   int _sales = 0;
   int _qr = 0;
   int _card = 0;
+  int _wallet = 0;
+  int _points = 0;
   int _orders = 0;
   int _saveFood = 0;
   int _cost = 0;
@@ -62,8 +64,18 @@ class SalesTotals {
 
   int get salesSen => _sales;
 
-  /// Into the drawer (cash, or paid before the app recorded how).
-  int get cashSen => _sales - _qr - _card;
+  /// Into the drawer (cash, or paid before the app recorded how). Sales
+  /// are at the normal price, so the green points discount and wallet
+  /// payments come off too.
+  int get cashSen => _sales - _qr - _card - _wallet - _points;
+
+  /// Paid from students' SmartShop wallets (the money came in at their
+  /// top-ups, not today at the counter).
+  int get walletSen => _wallet;
+
+  /// Paid by green points: the reward discount the koperasi gives; the
+  /// sales still count the normal price.
+  int get pointsSen => _points;
 
   /// DuitNow QR: straight into the bank.
   int get qrSen => _qr;
@@ -93,8 +105,11 @@ class SalesTotals {
     for (final o in orders.where((o) => o.isCollected)) {
       _orders++;
       _sales += o.totalSen;
-      if (o.paidByQr) _qr += o.totalSen;
-      if (o.paidByCard) _card += o.totalSen;
+      _points += o.pointsDiscountSen;
+      final paid = o.toPaySen;
+      if (o.paidByQr) _qr += paid;
+      if (o.paidByCard) _card += paid;
+      if (o.paidFromWallet) _wallet += paid;
       for (final item in o.items) {
         final line = _line(item.productId, item.name);
         line.units += item.qty;
@@ -117,6 +132,8 @@ class SalesTotals {
     _sales += c.salesSen;
     _qr += c.qrSen;
     _card += c.cardSen;
+    _wallet += c.walletSen;
+    _points += c.pointsSen;
     _saveFood += c.saveFoodSen;
     _cost += c.costSen;
     _costedSales += c.costSen + c.profitSen;
@@ -191,6 +208,8 @@ class DayClosing {
     required this.floatSen,
     required this.countedSen,
     this.cardSen = 0,
+    this.walletSen = 0,
+    this.pointsSen = 0,
     this.unitsWithoutCost = 0,
     this.products = const {},
     this.closedBy = '',
@@ -212,6 +231,8 @@ class DayClosing {
     cashSen: totals.cashSen,
     qrSen: totals.qrSen,
     cardSen: totals.cardSen,
+    walletSen: totals.walletSen,
+    pointsSen: totals.pointsSen,
     costSen: totals.costSen,
     profitSen: totals.profitSen,
     orderCount: totals.orderCount,
@@ -239,6 +260,11 @@ class DayClosing {
 
   /// Paid by card (0 for days closed before cards were recorded).
   final int cardSen;
+
+  /// Paid from SmartShop wallets, and by green points (the reward
+  /// discount); 0 for days closed before the wallet.
+  final int walletSen;
+  final int pointsSen;
   final int costSen;
   final int profitSen;
   final int orderCount;
@@ -286,6 +312,8 @@ class DayClosing {
       cashSen: readInt(d['cashSen']),
       qrSen: readInt(d['qrSen']),
       cardSen: readInt(d['cardSen']),
+      walletSen: readInt(d['walletSen']),
+      pointsSen: readInt(d['pointsSen']),
       costSen: readInt(d['costSen']),
       profitSen: readInt(d['profitSen']),
       orderCount: readInt(d['orderCount']),
@@ -313,6 +341,8 @@ class DayClosing {
     'cashSen': cashSen,
     'qrSen': qrSen,
     'cardSen': cardSen,
+    'walletSen': walletSen,
+    'pointsSen': pointsSen,
     'costSen': costSen,
     'profitSen': profitSen,
     'orderCount': orderCount,

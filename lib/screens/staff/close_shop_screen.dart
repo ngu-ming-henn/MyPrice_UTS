@@ -171,6 +171,18 @@ class _CloseShopScreenState extends State<CloseShopScreen> {
                           label: context.tr('Card (in the bank)'),
                           value: formatRM(t.cardSen),
                         ),
+                      if (t.walletSen > 0)
+                        MoneyRow(
+                          label: context.tr(
+                            'SmartShop wallets (paid at top-up)',
+                          ),
+                          value: formatRM(t.walletSen),
+                        ),
+                      if (t.pointsSen > 0)
+                        MoneyRow(
+                          label: context.tr('Green points (reward discount)'),
+                          value: formatRM(t.pointsSen),
+                        ),
                       MoneyRow(
                         label: context.tr('Profit'),
                         value: formatRM(t.profitSen),

@@ -42,7 +42,11 @@ Future<PaymentReceipt?> payWithEwallet(
   BuildContext context, {
   required WalletViewModel wallet,
   required int amountSen,
-}) => _sheet(context, _EwalletPay(wallet: wallet, amountSen: amountSen));
+  bool topUp = false,
+}) => _sheet(
+  context,
+  _EwalletPay(wallet: wallet, amountSen: amountSen, topUp: topUp),
+);
 
 /// Show a DuitNow QR for [amountSen] and wait for the bank app.
 Future<PaymentReceipt?> payByDuitNow(
@@ -489,7 +493,14 @@ class _CodeBoxesState extends State<CodeBoxes> {
 // ------------------------------------------------------------- e-wallet
 
 class _EwalletPay extends StatefulWidget {
-  const _EwalletPay({required this.wallet, required this.amountSen});
+  const _EwalletPay({
+    required this.wallet,
+    required this.amountSen,
+    this.topUp = false,
+  });
+
+  /// A wallet top-up, not a pre-order (the words say so).
+  final bool topUp;
   final WalletViewModel wallet;
   final int amountSen;
 
@@ -597,11 +608,16 @@ class _EwalletPayState extends State<_EwalletPay> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          context.tr(
-                            'UTS Koperasi asks you to pay {amount} for your '
-                            'pre-order.',
-                            {'amount': formatRM(widget.amountSen)},
-                          ),
+                          widget.topUp
+                              ? context.tr(
+                                  'Top up your SmartShop wallet with {amount}.',
+                                  {'amount': formatRM(widget.amountSen)},
+                                )
+                              : context.tr(
+                                  'UTS Koperasi asks you to pay {amount} for '
+                                  'your pre-order.',
+                                  {'amount': formatRM(widget.amountSen)},
+                                ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),

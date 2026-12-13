@@ -196,6 +196,16 @@ class ClosingSummaryCard extends StatelessWidget {
                 label: context.tr('Card (in the bank)'),
                 value: formatRM(c.cardSen),
               ),
+            if (c.walletSen > 0)
+              MoneyRow(
+                label: context.tr('SmartShop wallets (paid at top-up)'),
+                value: formatRM(c.walletSen),
+              ),
+            if (c.pointsSen > 0)
+              MoneyRow(
+                label: context.tr('Green points (reward discount)'),
+                value: formatRM(c.pointsSen),
+              ),
           ],
         ),
       ),

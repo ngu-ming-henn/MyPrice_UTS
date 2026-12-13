@@ -179,6 +179,7 @@ const minCardSen = 200;
 
 /// The ways a student can pay; all but cash are paid in the app.
 const studentPaymentChoices = [
+  PaymentMethod.wallet,
   PaymentMethod.card,
   PaymentMethod.ewallet,
   PaymentMethod.qr,

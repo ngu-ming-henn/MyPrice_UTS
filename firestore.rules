@@ -52,19 +52,26 @@ service cloud.firestore {
                         || (request.resource.data.role == 'staff'
                             && (invitedRole() == 'staff' || firstAdmin())));
       // The owner may change anyone's role except their own (so there is
-      // always an owner). Crew may only add green points to someone else
-      // (when they hand over an order). Everyone may edit their own profile
-      // but not their role or points.
+      // always an owner). Crew may change someone else's green points and
+      // wallet (when they hand over or cancel an order). Everyone may edit
+      // their own profile but not their role or points; their wallet may
+      // go down (paying) or up by at most RM 500 at a time (a top-up or a
+      // refund) and never below zero. Test mode: a live shop would let its
+      // payment server credit top-ups.
       allow update: if (isOwner()
                         && request.resource.data.role in ['student', 'crew', 'staff']
                         && (request.auth.uid != uid
                             || request.resource.data.role == resource.data.role))
                     || (isCrew() && request.auth.uid != uid
-                        && changed().hasOnly(['greenPoints'])
-                        && request.resource.data.greenPoints > resource.data.greenPoints)
+                        && changed().hasOnly(['greenPoints', 'walletSen', 'walletMoves'])
+                        && request.resource.data.greenPoints >= 0
+                        && request.resource.data.get('walletSen', 0) >= 0)
                     || (signedIn() && request.auth.uid == uid
                         && request.resource.data.role == resource.data.role
-                        && request.resource.data.greenPoints == resource.data.greenPoints);
+                        && request.resource.data.greenPoints == resource.data.greenPoints
+                        && request.resource.data.get('walletSen', 0) >= 0
+                        && request.resource.data.get('walletSen', 0)
+                             <= resource.data.get('walletSen', 0) + 50000);
     }
 
     // Emails the owner added in More -> Team, with the role they get.

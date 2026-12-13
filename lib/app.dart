@@ -27,6 +27,7 @@ import 'services/product_service.dart';
 import 'services/speech_service.dart';
 import 'services/stock_service.dart';
 import 'services/stripe_gateway.dart';
+import 'services/wallet_service.dart';
 
 class SmartShopApp extends StatefulWidget {
   const SmartShopApp({super.key, required this.prefs});
@@ -69,6 +70,8 @@ class _SmartShopAppState extends State<SmartShopApp> {
     _gateway,
     uid: () => _auth.user?.uid ?? '',
     account: _auth,
+    user: () => _auth.user,
+    walletService: WalletService(),
   );
   final _splash = SplashGate();
   late final GoRouter _router = createRouter(_auth, _splash);

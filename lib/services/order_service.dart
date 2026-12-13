@@ -5,6 +5,7 @@ import '../core/constants.dart';
 import '../core/utils/codes.dart';
 import '../core/utils/errors.dart';
 import '../core/utils/firestore_helpers.dart';
+import '../core/utils/format.dart';
 import '../core/utils/points.dart';
 import '../l10n/strings.dart';
 import '../models/app_user.dart';
@@ -12,6 +13,7 @@ import '../models/order.dart';
 import '../models/payment.dart';
 import '../models/product.dart';
 import '../models/stock_movement.dart';
+import '../models/wallet.dart';
 
 /// Result of placing a pre-order: [synced] is false when the order was
 /// saved offline and will be sent when the connection returns.
@@ -87,34 +89,38 @@ class OrderService {
 
   // ------------------------------------------------------------- pre-orders
 
-  /// Student places a pre-order ("Pay at counter"). Stock is NOT deducted
-  /// yet; that happens when staff tap "Accept & pack".
+  /// Student places a pre-order. Stock is NOT deducted yet; that happens
+  /// when staff tap "Accept & pack". [pointsUsed] green points come off
+  /// the price (100 = RM 1.00; taken when it is collected). Paid in the
+  /// app already ([paid]), from the wallet now ([fromWallet], online), or
+  /// at the counter.
   Future<PlaceOrderResult> placePreorder({
     required AppUser user,
     required List<OrderItem> items,
     required bool noPlasticBag,
     String payWith = PaymentMethod.cash,
     PaymentReceipt? paid,
+    int pointsUsed = 0,
+    bool fromWallet = false,
   }) async {
     if (items.isEmpty) throw const AppException('Your cart is empty.');
     final ref = _orders.doc();
-    final write = ref.set({
+    final total = totalOf(items);
+    final discount = pointsDiscountSen(pointsUsed).clamp(0, total);
+    final toPay = total - discount;
+    final order = {
       'type': OrderType.preorder,
       'userId': user.uid,
       'customerName': user.name,
       'items': [for (final i in items) i.toMap()],
-      'totalSen': totalOf(items),
+      'totalSen': total,
       'status': OrderStatus.pending,
       'noPlasticBag': noPlasticBag,
       // How they pay (staff see it when collecting).
-      'payWith': paid?.method ?? payWith,
-      // Paid in the app already: staff only hand the items over.
-      if (paid != null) ...{
-        'paidInApp': true,
-        'paymentMethod': paid.method,
-        'paymentRef': paid.reference,
-        'paymentLabel': paid.label,
-        'paidAt': Timestamp.fromDate(paid.paidAt),
+      'payWith': fromWallet ? PaymentMethod.wallet : paid?.method ?? payWith,
+      if (pointsUsed > 0) ...{
+        'pointsUsed': pointsUsed,
+        'pointsDiscountSen': discount,
       },
       'pickupCode': generatePickupCode(),
       'pointsEarned': calculateGreenPoints(
@@ -125,12 +131,93 @@ class OrderService {
       'createdAt': FieldValue.serverTimestamp(),
       'readyAt': null,
       'collectedAt': null,
+    };
+    if (fromWallet) {
+      // Paid from the wallet now, in one step with the order.
+      await _payFromWallet(ref, user.uid, toPay, {
+        ...order,
+        'paidInApp': true,
+        'paymentMethod': PaymentMethod.wallet,
+        'paymentRef': 'wallet',
+        'paymentLabel': 'SmartShop wallet',
+        'paidSen': toPay,
+        'paidAt': FieldValue.serverTimestamp(),
+      });
+      return (orderId: ref.id, synced: true);
+    }
+    final write = ref.set({
+      ...order,
+      // Paid in the app already: staff only hand the items over.
+      if (paid != null) ...{
+        'paidInApp': true,
+        'paymentMethod': paid.method,
+        'paymentRef': paid.reference,
+        'paymentLabel': paid.label,
+        'paidSen': toPay,
+        'paidAt': Timestamp.fromDate(paid.paidAt),
+      },
     });
     final synced = await waitForSync(
       write,
       timeout: const Duration(seconds: 8),
     );
     return (orderId: ref.id, synced: synced);
+  }
+
+  /// Takes [amountSen] from [uid]'s wallet and writes [order], together.
+  Future<void> _payFromWallet(
+    DocumentReference<Map<String, dynamic>> ref,
+    String uid,
+    int amountSen,
+    Map<String, dynamic> order,
+  ) => _db.runTransaction((tx) async {
+    final userRef = _db.collection('users').doc(uid);
+    final user = (await tx.get(userRef)).data() ?? const <String, dynamic>{};
+    final balance = readInt(user['walletSen']);
+    if (balance < amountSen) {
+      throw AppException(
+        'Your wallet has {balance}. Top it up, or pick another way to pay.',
+        {'balance': formatRM(balance)},
+      );
+    }
+    tx.set(ref, order);
+    tx.update(userRef, {
+      'walletSen': balance - amountSen,
+      'walletMoves': withMove(
+        user['walletMoves'],
+        WalletMove(
+          kind: WalletMoveKind.pay,
+          amountSen: -amountSen,
+          label: 'Order {no}',
+          at: DateTime.now(),
+          orderId: ref.id,
+        ),
+      ),
+    });
+  });
+
+  /// A cancelled order paid from the wallet: the money goes back to it,
+  /// inside the cancelling transaction (call before its writes).
+  Future<void Function()> _refundToWallet(Transaction tx, Order order) async {
+    if (!order.paidInApp || !order.paidFromWallet || order.userId == null) {
+      return () {};
+    }
+    final userRef = _db.collection('users').doc(order.userId);
+    final user = (await tx.get(userRef)).data() ?? const <String, dynamic>{};
+    final amount = order.paidSen ?? order.toPaySen;
+    return () => tx.update(userRef, {
+      'walletSen': readInt(user['walletSen']) + amount,
+      'walletMoves': withMove(
+        user['walletMoves'],
+        WalletMove(
+          kind: WalletMoveKind.refund,
+          amountSen: amount,
+          label: 'Refund · order {no}',
+          at: DateTime.now(),
+          orderId: order.id,
+        ),
+      ),
+    });
   }
 
   /// Staff: deducts stock for every item inside one transaction and marks
@@ -196,14 +283,25 @@ class OrderService {
           'This is your own order. Ask another staff member to hand it over.',
         );
       }
+      // Green points: the ones earned in, the ones spent on it out (never
+      // below zero).
+      final userRef = order.userId == null
+          ? null
+          : _db.collection('users').doc(order.userId);
+      final points = userRef != null && order.pointsUsed > 0
+          ? readInt((await tx.get(userRef)).data()?['greenPoints'])
+          : null;
       tx.update(orderRef, {
         'status': OrderStatus.collected,
         'paymentMethod': paymentMethod,
         'handledBy': staffId,
         'collectedAt': FieldValue.serverTimestamp(),
       });
-      if (order.userId != null && order.pointsEarned > 0) {
-        tx.update(_db.collection('users').doc(order.userId), {
+      if (userRef != null && points != null) {
+        final after = points + order.pointsEarned - order.pointsUsed;
+        tx.update(userRef, {'greenPoints': after < 0 ? 0 : after});
+      } else if (userRef != null && order.pointsEarned > 0) {
+        tx.update(userRef, {
           'greenPoints': FieldValue.increment(order.pointsEarned),
         });
       }
@@ -212,8 +310,21 @@ class OrderService {
 
   /// Student cancels their own PENDING order (only `status` may change,
   /// see the security rules).
-  Future<void> cancelPending(String orderId) =>
-      _orders.doc(orderId).update({'status': OrderStatus.cancelled});
+  Future<void> cancelPending(String orderId) => _db.runTransaction((tx) async {
+    final ref = _orders.doc(orderId);
+    final snap = await tx.get(ref);
+    if (!snap.exists) throw const AppException('Order not found.');
+    final order = Order.fromDoc(snap);
+    if (!order.isPending) {
+      throw AppException('This order is already {status}.', {
+        'status': AppStrings.tr(order.status),
+      });
+    }
+    // Paid from the wallet: the money goes back to it.
+    final refund = await _refundToWallet(tx, order);
+    tx.update(ref, {'status': OrderStatus.cancelled});
+    refund();
+  });
 
   /// TC19: shown when staff scan a pickup QR that is not READY.
   static String notReadyMessage(Order order) => order.isPending
@@ -263,6 +374,8 @@ class OrderService {
           'status': AppStrings.tr(order.status),
         });
       }
+      // Paid from the wallet: the money goes back to it.
+      final refund = await _refundToWallet(tx, order);
       if (order.isReady) {
         final qty = _qtyByProduct(order.items);
         final refs = {for (final id in qty.keys) id: _products.doc(id)};
@@ -301,6 +414,7 @@ class OrderService {
         'handledBy': staffId,
         'cancelReason': ?reason,
       });
+      refund();
     });
   }
 

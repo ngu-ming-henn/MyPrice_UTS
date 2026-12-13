@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/app_user.dart';
 import '../models/payment.dart';
+import '../models/wallet.dart';
 import '../services/card_store.dart';
 import '../services/payment_gateway.dart';
+import '../services/wallet_service.dart';
 
 /// Paying in the app: the student's saved cards (kept on this phone) and
 /// the payment company (Stripe's test mode, or the app's own). Views pay
@@ -13,8 +16,12 @@ class WalletViewModel extends ChangeNotifier {
     this._gateway, {
     required String Function() uid,
     Listenable? account,
+    AppUser? Function()? user,
+    WalletService? walletService,
   }) : _uid = uid,
-       _account = account {
+       _account = account,
+       _user = user,
+       _walletService = walletService {
     _store.addListener(notifyListeners);
     // Another account: other saved cards.
     _account?.addListener(notifyListeners);
@@ -24,6 +31,19 @@ class WalletViewModel extends ChangeNotifier {
   final PaymentGateway _gateway;
   final String Function() _uid;
   final Listenable? _account;
+  final AppUser? Function()? _user;
+  final WalletService? _walletService;
+
+  /// The SmartShop wallet's balance and history (newest first).
+  int get balanceSen => _user?.call()?.walletSen ?? 0;
+  List<WalletMove> get moves => _user?.call()?.walletMoves ?? const [];
+
+  /// Green points (100 = RM 1.00 off at checkout).
+  int get greenPoints => _user?.call()?.greenPoints ?? 0;
+
+  /// Adds a top-up paid in the app ([receipt]) to the wallet.
+  Future<void> topUp(int amountSen, PaymentReceipt receipt) =>
+      _walletService!.topUp(_uid(), amountSen, receipt);
 
   /// No real money moves: show "Test mode".
   bool get testMode => _gateway.testMode;

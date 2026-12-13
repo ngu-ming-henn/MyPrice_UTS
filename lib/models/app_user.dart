@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/constants.dart';
 import '../core/utils/firestore_helpers.dart';
+import 'wallet.dart';
 
 /// An email the owner added in More -> Team before it had an account, and
 /// the role it gets on registering.
@@ -21,6 +22,8 @@ class AppUser {
     this.phone = '',
     this.photo,
     this.createdAt,
+    this.walletSen = 0,
+    this.walletMoves = const [],
   });
 
   final String uid;
@@ -32,6 +35,10 @@ class AppUser {
   final String phone; // optional, e.g. "012-345 6789"
   final Uint8List? photo; // small JPEG, saved in the profile document
   final DateTime? createdAt;
+
+  /// The SmartShop wallet's balance, and its last moves (newest first).
+  final int walletSen;
+  final List<WalletMove> walletMoves;
 
   /// The koperasi owner: everything, also money and the team.
   bool get isOwner => role == UserRoles.staff;
@@ -57,6 +64,11 @@ class AppUser {
       phone: d['phone'] as String? ?? '',
       photo: (d['photo'] as Blob?)?.bytes,
       createdAt: readDate(d['createdAt']),
+      walletSen: readInt(d['walletSen']),
+      walletMoves: [
+        for (final m in (d['walletMoves'] as List?) ?? const [])
+          if (m is Map) WalletMove.fromMap(Map<String, dynamic>.from(m)),
+      ],
     );
   }
 

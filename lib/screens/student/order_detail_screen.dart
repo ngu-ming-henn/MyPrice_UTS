@@ -551,8 +551,22 @@ class _PayLine extends StatelessWidget {
             'method': context.tr(PaymentMethod.choiceLabel(pay)),
           })
         : order.isCancelled
-        ? context.tr('Refunded to {method} (test mode)', {'method': label})
-        : context.tr('Paid with {method}', {'method': label});
+        ? (order.paidFromWallet
+              ? context.tr('Refunded to your wallet')
+              : context.tr('Refunded to {method} (test mode)', {
+                  'method': label,
+                }))
+        : context.tr('Paid with {method}', {
+            'method': order.paidFromWallet
+                ? context.tr('your SmartShop wallet')
+                : label,
+          });
+    final points = order.pointsUsed > 0
+        ? context.tr('{points} green points: −{amount}', {
+            'points': order.pointsUsed,
+            'amount': formatRM(order.pointsDiscountSen),
+          })
+        : null;
     return Row(
       children: [
         Container(
@@ -574,7 +588,7 @@ class _PayLine extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            text,
+            [text, ?points].join('\n'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               fontWeight: order.paidInApp ? FontWeight.w700 : null,
             ),

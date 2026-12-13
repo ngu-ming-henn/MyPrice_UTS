@@ -63,6 +63,9 @@ class Order {
     this.paidInApp = false,
     this.paymentRef,
     this.paymentLabel,
+    this.pointsUsed = 0,
+    this.pointsDiscountSen = 0,
+    this.paidSen,
     this.handledBy,
     this.cancelReason,
     this.createdAt,
@@ -98,6 +101,21 @@ class Order {
 
   /// What it was paid with, e.g. "Visa •••• 4242".
   final String? paymentLabel;
+
+  /// Green points spent on it (taken when it is collected; a cancelled
+  /// order gives them back by never taking them), and the discount they
+  /// give. [totalSen] stays the normal price (what the shop books).
+  final int pointsUsed;
+  final int pointsDiscountSen;
+
+  /// What was paid in the app (null: nothing yet).
+  final int? paidSen;
+
+  /// What the student pays: the total minus the green points discount.
+  int get toPaySen => (totalSen - pointsDiscountSen).clamp(0, totalSen);
+
+  /// Paid from the SmartShop wallet (no money taken at the counter).
+  bool get paidFromWallet => paymentMethod == PaymentMethod.wallet;
   final String? handledBy;
   final String? cancelReason; // see CancelReason, set by staff only
   final DateTime? createdAt; // null while the server timestamp is pending
@@ -180,6 +198,9 @@ class Order {
       paidInApp: d['paidInApp'] as bool? ?? false,
       paymentRef: d['paymentRef'] as String?,
       paymentLabel: d['paymentLabel'] as String?,
+      pointsUsed: readInt(d['pointsUsed']),
+      pointsDiscountSen: readInt(d['pointsDiscountSen']),
+      paidSen: readIntOrNull(d['paidSen']),
       handledBy: d['handledBy'] as String?,
       cancelReason: d['cancelReason'] as String?,
       createdAt: readDate(d['createdAt']),

@@ -74,7 +74,7 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
         message:
             '${o.customerName ?? context.tr('Customer')} · '
             '${o.paymentLabel ?? context.tr(PaymentMethod.label(o.paymentMethod))} · '
-            '${formatRM(o.totalSen)}\n\n'
+            '${formatRM(o.toPaySen)}\n\n'
             '${context.tr('Hand over the items.')}',
         confirmLabel: context.tr('Hand over'),
         cancelLabel: context.tr('Back'),
@@ -87,7 +87,7 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
     }
     final method = await askPayment(
       context,
-      title: context.tr('Collect {total}', {'total': formatRM(o.totalSen)}),
+      title: context.tr('Collect {total}', {'total': formatRM(o.toPaySen)}),
       message:
           '${o.customerName ?? context.tr('Customer')} · '
           '${context.tr('{count} item(s)', {'count': o.itemCount})}\n'
@@ -129,7 +129,7 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
                 title: context.tr('Verified'),
                 subtitle:
                     '${o.customerName ?? context.tr('Student')} · '
-                    '${formatRM(o.totalSen)}',
+                    '${formatRM(o.toPaySen)}',
               )
             : (
                 ok: false,

@@ -32,6 +32,11 @@ Color payColor(BuildContext context, String method) {
       dark ? const Color(0xFF3987E5) : const Color(0xFF2A78D6),
     PaymentMethod.card =>
       dark ? const Color(0xFFD95926) : const Color(0xFFEB6834),
+    // Checked with the palette validator: blue, orange, aqua, violet,
+    // yellow is a passing order in light and dark (donut, wrapping).
+    PaymentMethod.wallet =>
+      dark ? const Color(0xFFD28E05) : const Color(0xFFF2A600),
+    'points' => dark ? const Color(0xFF9887EF) : const Color(0xFF6A4CE2),
     _ => dark ? const Color(0xFF199E70) : const Color(0xFF1BAF7A),
   };
 }
@@ -490,6 +495,8 @@ class PaymentMixChart extends StatelessWidget {
       (PaymentMethod.qr, 'TNG eWallet / DuitNow QR', totals.qrSen),
       (PaymentMethod.card, 'Card', totals.cardSen),
       (PaymentMethod.cash, 'Cash', totals.cashSen),
+      ('points', 'Green points (rewards)', totals.pointsSen),
+      (PaymentMethod.wallet, 'SmartShop wallet', totals.walletSen),
     ];
     final total = totals.salesSen;
     final shown = parts.where((p) => p.$3 > 0).toList();

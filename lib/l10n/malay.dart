@@ -1581,56 +1581,79 @@ const malayStrings = <String, String>{
   'Public holiday': 'Cuti umum',
   'Hi there! 👋 What can I get you today?':
       'Hai! 👋 Apa yang boleh saya bantu hari ini?',
-  'You are welcome! 😊 Anything else?':
-      'Sama-sama! 😊 Ada apa-apa lagi?',
+  'You are welcome! 😊 Anything else?': 'Sama-sama! 😊 Ada apa-apa lagi?',
   'I am great, thanks for asking! 🤖 Hungry for something?':
       'Saya sihat, terima kasih bertanya! 🤖 Lapar nak makan apa?',
-  'Here is what I can do for you 👇':
-      'Ini yang saya boleh bantu 👇',
-  'We are open now until {to} 🕗':
-      'Kami buka sekarang sehingga {to} 🕗',
+  'Here is what I can do for you 👇': 'Ini yang saya boleh bantu 👇',
+  'We are open now until {to} 🕗': 'Kami buka sekarang sehingga {to} 🕗',
   'We are closed now. We open Monday to Friday, {from} – {to}.':
       'Kami tutup sekarang. Kami buka Isnin hingga Jumaat, {from} – {to}.',
-  'We are closed today ({day}). We open Monday to Friday, {from} – {to}.':
-      'Kami tutup hari ini ({day}). Kami buka Isnin hingga Jumaat, {from} – {to}.',
-  'Bye! See you at the koperasi 👋':
-      'Bye! Jumpa di koperasi 👋',
+  'We are closed today ({day}). We open Monday to Friday, {from} – {to}.': 'Kami tutup hari ini ({day}). Kami buka Isnin hingga Jumaat, {from} – {to}.',
+  'Bye! See you at the koperasi 👋': 'Bye! Jumpa di koperasi 👋',
   'Sorry, I did not get that 😅 I am still learning! Try one of these:':
       'Maaf, saya tidak faham 😅 Saya masih belajar! Cuba salah satu ini:',
-  'Open the map':
-      'Buka peta',
-  'UTS dates':
-      'Tarikh UTS',
-  '{name} now':
-      '{name} sekarang',
-  '{days} days to {name}':
-      '{days} hari lagi ke {name}',
-  'Good luck in your exams 📚':
-      'Semoga berjaya dalam peperiksaan 📚',
-  'Coming up: {name}':
-      'Akan datang: {name}',
+  'Open the map': 'Buka peta',
+  'UTS dates': 'Tarikh UTS',
+  '{name} now': '{name} sekarang',
+  '{days} days to {name}': '{days} hari lagi ke {name}',
+  'Good luck in your exams 📚': 'Semoga berjaya dalam peperiksaan 📚',
+  'Coming up: {name}': 'Akan datang: {name}',
   'In {days} day(s). See the campus calendar.':
       'Dalam {days} hari. Lihat kalendar kampus.',
-  'I am the SmartShop AI, the UTS Koperasi helper robot 🤖 I find meals within your budget, check your orders and show the deals.':
-      'Saya AI SmartShop, robot pembantu Koperasi UTS 🤖 Saya cari makanan ikut bajet anda, semak pesanan dan tunjuk tawaran.',
-  'The UTS Koperasi is on the Sibu campus. Tap below for the map and directions 📍':
-      'Koperasi UTS terletak di kampus Sibu. Tekan di bawah untuk peta dan arah 📍',
-  'Pay in the app by card, TNG eWallet or DuitNow QR, or pay cash at the counter when you collect 💳':
-      'Bayar dalam aplikasi dengan kad, TNG eWallet atau DuitNow QR, atau bayar tunai di kaunter semasa mengambil 💳',
-  'You have {points} green points 🌱 You get +5 for skipping the plastic bag and +10 for each deal item.':
-      'Anda ada {points} mata hijau 🌱 Dapat +5 tanpa beg plastik dan +10 untuk setiap barang tawaran.',
-  'When your order is READY, show its pickup QR at the counter. I will tell you when it is ready 🛍️':
-      'Apabila pesanan anda SEDIA, tunjukkan QR pengambilan di kaunter. Saya akan beritahu bila ia sedia 🛍️',
-  'Dress up for Christmas, Chinese New Year, Hari Raya, Gawai, Merdeka and Deepavali':
-      'Berhias untuk Krismas, Tahun Baru Cina, Hari Raya, Gawai, Merdeka dan Deepavali',
-  'Exam specials':
-      'Tawaran peperiksaan',
-  'Xmas':
-      'Krismas',
-  'CNY':
-      'CNY',
-  'Raya':
-      'Raya',
-  'Exams':
-      'Peperiksaan',
+  'I am the SmartShop AI, the UTS Koperasi helper robot 🤖 I find meals within your budget, check your orders and show the deals.': 'Saya AI SmartShop, robot pembantu Koperasi UTS 🤖 Saya cari makanan ikut bajet anda, semak pesanan dan tunjuk tawaran.',
+  'The UTS Koperasi is on the Sibu campus. Tap below for the map and directions 📍': 'Koperasi UTS terletak di kampus Sibu. Tekan di bawah untuk peta dan arah 📍',
+  'Pay in the app by card, TNG eWallet or DuitNow QR, or pay cash at the counter when you collect 💳': 'Bayar dalam aplikasi dengan kad, TNG eWallet atau DuitNow QR, atau bayar tunai di kaunter semasa mengambil 💳',
+  'You have {points} green points 🌱 You get +5 for skipping the plastic bag and +10 for each deal item.': 'Anda ada {points} mata hijau 🌱 Dapat +5 tanpa beg plastik dan +10 untuk setiap barang tawaran.',
+  'When your order is READY, show its pickup QR at the counter. I will tell you when it is ready 🛍️': 'Apabila pesanan anda SEDIA, tunjukkan QR pengambilan di kaunter. Saya akan beritahu bila ia sedia 🛍️',
+  'Dress up for Christmas, Chinese New Year, Hari Raya, Gawai, Merdeka and Deepavali': 'Berhias untuk Krismas, Tahun Baru Cina, Hari Raya, Gawai, Merdeka dan Deepavali',
+  'Exam specials': 'Tawaran peperiksaan',
+  'Xmas': 'Krismas',
+  'CNY': 'CNY',
+  'Raya': 'Raya',
+  'Exams': 'Peperiksaan',
+  'SmartShop wallets (paid at top-up)':
+      'Dompet SmartShop (dibayar semasa tambah nilai)',
+  'Green points (reward discount)': 'Mata hijau (diskaun ganjaran)',
+  'Top up your wallet': 'Tambah nilai dompet anda',
+  'Use {points} green points': 'Guna {points} mata hijau',
+  'Refunded to your wallet': 'Dikembalikan ke dompet anda',
+  'your SmartShop wallet': 'dompet SmartShop anda',
+  '{points} green points: −{amount}': '{points} mata hijau: −{amount}',
+  'Wallet': 'Dompet',
+  'No top-ups or payments yet.': 'Belum ada tambah nilai atau bayaran.',
+  '{amount} added to your wallet': '{amount} ditambah ke dompet anda',
+  'Card (add one first)': 'Kad (tambah satu dahulu)',
+  'Pay with': 'Bayar dengan',
+  'Test mode: no real money moves.': 'Mod ujian: tiada wang sebenar bergerak.',
+  'Top up {amount}': 'Tambah nilai {amount}',
+  'SmartShop wallet': 'Dompet SmartShop',
+  'TEST MODE': 'MOD UJIAN',
+  'Balance': 'Baki',
+  'Pay pre-orders in one tap.': 'Bayar pra-pesanan dengan satu tekan.',
+  'Top up': 'Tambah nilai',
+  'Top-up · {via}': 'Tambah nilai · {via}',
+  'Refund · order {no}': 'Bayaran balik · pesanan {no}',
+  'Balance: {amount}': 'Baki: {amount}',
+  'Worth {amount} off. Use them at checkout: 100 points = RM 1.00.':
+      'Bernilai diskaun {amount}. Guna semasa pembayaran: 100 mata = RM 1.00.',
+  '−{amount} off · you have {have} points (100 = RM 1.00)':
+      'Diskaun −{amount} · anda ada {have} mata (100 = RM 1.00)',
+  'Pay {total} from wallet & place pre-order':
+      'Bayar {total} dari dompet & buat pra-pesanan',
+  '🎁 Green points discount': '🎁 Diskaun mata hijau',
+  'To pay': 'Perlu dibayar',
+  'Your wallet has {balance}. Top it up, or pick another way to pay.':
+      'Dompet anda ada {balance}. Tambah nilai, atau pilih cara bayaran lain.',
+  'Top up between RM 1.00 and RM 500.00.':
+      'Tambah nilai antara RM 1.00 dan RM 500.00.',
+  'Pay from your SmartShop wallet in one tap.':
+      'Bayar dari dompet SmartShop anda dengan satu tekan.',
+  'Top up your wallet by card, TNG eWallet or DuitNow QR':
+      'Tambah nilai dompet dengan kad, TNG eWallet atau DuitNow QR',
+  'Pay from the balance in one tap': 'Bayar dari baki dengan satu tekan',
+  'Green points (rewards)': 'Mata hijau (ganjaran)',
+  'Top up your SmartShop wallet with {amount}.':
+      'Tambah nilai dompet SmartShop anda sebanyak {amount}.',
+  'Pay {total} from wallet': 'Bayar {total} dari dompet',
+  'Paid from your wallet balance now. A cancelled order goes back to your wallet.': 'Dibayar dari baki dompet anda sekarang. Pesanan yang dibatalkan dikembalikan ke dompet anda.',
 };

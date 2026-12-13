@@ -59,19 +59,34 @@ class OrderItemsList extends StatelessWidget {
               ],
             ),
           ),
+        if (order.pointsDiscountSen > 0) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('{points} green points', {
+                    'points': order.pointsUsed,
+                  }),
+                ),
+              ),
+              Text('−${formatRM(order.pointsDiscountSen)}'),
+            ],
+          ),
+        ],
         const Divider(height: 24),
         Row(
           children: [
             Expanded(
               child: Text(
-                context.tr('Total'),
+                context.tr(order.pointsDiscountSen > 0 ? 'Paid' : 'Total'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             Text(
-              formatRM(order.totalSen),
+              formatRM(order.toPaySen),
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),

@@ -15,6 +15,13 @@ class AppRules {
   /// Green points for every Save Food unit bought.
   static const pointsPerSaveFoodItem = 10;
 
+  /// Green points spent at checkout: 100 points = RM 1.00 off. The shop
+  /// still books the normal price; the discount is a reward.
+  static const pointsPerRinggit = 100;
+
+  /// The most one wallet top-up can add.
+  static const walletTopUpMaxSen = 50000;
+
   /// Redemption: this many points = RM1 voucher.
   static const pointsPerRinggitVoucher = 100;
 
@@ -154,6 +161,10 @@ class PaymentMethod {
   /// TNG eWallet, approved in the app: to the bank too.
   static const ewallet = 'ewallet';
 
+  /// The student's SmartShop wallet: the money came in when they topped
+  /// it up, so nothing is taken at the counter.
+  static const wallet = 'wallet';
+
   /// What staff pick from when they take the money at the counter.
   static const all = [cash, qr, card];
 
@@ -164,6 +175,7 @@ class PaymentMethod {
     qr => 'DuitNow QR',
     card => 'Card',
     ewallet => 'TNG eWallet',
+    wallet => 'SmartShop wallet',
     _ => 'Paid at counter',
   };
 
@@ -172,6 +184,7 @@ class PaymentMethod {
     qr => 'DuitNow QR',
     card => 'Debit / credit card',
     ewallet => 'TNG eWallet',
+    wallet => 'SmartShop wallet',
     _ => 'Cash',
   };
 }

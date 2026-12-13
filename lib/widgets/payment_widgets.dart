@@ -32,6 +32,17 @@ class PayStyle {
 }
 
 PayStyle payStyleOf(String method) => switch (method) {
+  PaymentMethod.wallet => const PayStyle(
+    icon: Icons.wallet_rounded,
+    colors: [Color(0xFF1A1A6E), Color(0xFF3949AB), Color(0xFFC9A227)],
+    short: 'Wallet',
+    line: 'Pay from your SmartShop wallet in one tap.',
+    steps: [
+      'Top up your wallet by card, TNG eWallet or DuitNow QR',
+      'Pay from the balance in one tap',
+      'Paid: just show your pickup QR and collect',
+    ],
+  ),
   PaymentMethod.card => const PayStyle(
     icon: Icons.credit_card_rounded,
     colors: [Color(0xFF6A4CF0), Color(0xFFE85C9C), Color(0xFFFFA45B)],
@@ -99,11 +110,15 @@ class PayCard extends StatelessWidget {
     required this.method,
     this.back = false,
     this.totalSen,
+    this.balanceSen,
   });
 
   final String method;
   final bool back;
   final int? totalSen;
+
+  /// The wallet's balance (on the wallet's card).
+  final int? balanceSen;
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +245,11 @@ class PayCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            context.tr(style.line),
+                            method == PaymentMethod.wallet && balanceSen != null
+                                ? context.tr('Balance: {amount}', {
+                                    'amount': formatRM(balanceSen!),
+                                  })
+                                : context.tr(style.line),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: white.withValues(alpha: 0.88),
                             ),
@@ -652,7 +671,11 @@ class PaymentChoice extends StatefulWidget {
     this.onCard,
     this.onAddCard,
     this.testMode = true,
+    this.walletSen,
   });
+
+  /// The wallet's balance, shown on its card.
+  final int? walletSen;
 
   final String value;
   final ValueChanged<String> onChanged;
@@ -748,6 +771,7 @@ class _PaymentChoiceState extends State<PaymentChoice> {
                         method: widget.value,
                         back: _back,
                         totalSen: widget.totalSen,
+                        balanceSen: widget.walletSen,
                       ),
                     ),
                   ),
@@ -776,6 +800,11 @@ class _PaymentChoiceState extends State<PaymentChoice> {
         Text(
           cash
               ? context.tr('You pay at the counter when you collect.')
+              : widget.value == PaymentMethod.wallet
+              ? context.tr(
+                  'Paid from your wallet balance now. A cancelled order goes '
+                  'back to your wallet.',
+                )
               : widget.testMode
               ? context.tr(
                   'Test mode: no real money moves. Cards are kept only as a '

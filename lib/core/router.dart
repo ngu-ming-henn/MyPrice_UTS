@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/campus_calendar.dart';
 import '../screens/common/calendar_screen.dart';
+import '../screens/student/wallet_screen.dart';
 import '../viewmodels/common/calendar_view_model.dart';
 import '../models/product.dart';
 import '../services/auth_service.dart';
@@ -355,6 +356,8 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
           const OrderDetailScreen(),
         ),
       ),
+      // The SmartShop wallet and green points.
+      GoRoute(path: '/wallet', builder: (_, _) => const WalletScreen()),
       // Cards saved for paying in the app.
       GoRoute(path: '/cards', builder: (_, _) => const PaymentMethodsScreen()),
       GoRoute(path: '/cards/add', builder: (_, _) => const AddCardScreen()),

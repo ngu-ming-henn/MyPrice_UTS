@@ -95,7 +95,8 @@ class _CartButtonState extends State<CartButton>
   }
 }
 
-/// "🌱 120" chip in the student app bar.
+/// "🌱 120" chip in the student app bar: opens the wallet (points live
+/// there with the balance).
 class GreenPointsChip extends StatelessWidget {
   const GreenPointsChip({super.key, required this.points});
   final int points;
@@ -106,7 +107,7 @@ class GreenPointsChip extends StatelessWidget {
     // least 48 px, Android's accessibility minimum).
     return InkWell(
       borderRadius: BorderRadius.circular(24),
-      onTap: () => context.push('/points'),
+      onTap: () => context.push('/wallet'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Center(

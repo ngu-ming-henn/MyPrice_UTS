@@ -10,6 +10,8 @@ import '../../core/theme.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
 import '../../models/payment.dart';
+import '../../models/wallet.dart';
+import 'wallet_screen.dart';
 import '../../viewmodels/cart_view_model.dart';
 import '../../viewmodels/student/checkout_view_model.dart';
 import '../../viewmodels/wallet_view_model.dart';
@@ -44,10 +46,13 @@ class CartScreen extends StatelessWidget {
   Future<void> _placeOrder(BuildContext context, SavedCard? card) async {
     final vm = context.read<CheckoutViewModel>();
     PaymentReceipt? paid;
-    if (vm.paysInApp) {
+    if (vm.payWith == PaymentMethod.wallet) {
+      // Paid from the wallet together with the order; top up if short.
+      if (vm.walletShort) return showTopUp(context);
+    } else if (vm.paysInApp) {
       // Pay first (the payment company's screens), then place the order.
       final wallet = context.read<WalletViewModel>();
-      final amount = context.read<CartViewModel>().totalSen;
+      final amount = vm.toPaySen;
       switch (vm.payWith) {
         case PaymentMethod.card:
           if (card == null) return _addCard(context);
@@ -93,7 +98,7 @@ class CartScreen extends StatelessWidget {
     final wallet = context.watch<WalletViewModel>();
     final cards = wallet.cards;
     final card = _card(cards, checkout.cardToken);
-    final total = formatRM(cart.totalSen);
+    final total = formatRM(checkout.toPaySen);
 
     return Scaffold(
       appBar: AppBar(
@@ -109,6 +114,12 @@ class CartScreen extends StatelessWidget {
                       ? context.tr('Place pre-order · {total}', {
                           'total': total,
                         })
+                      : checkout.payWith == PaymentMethod.wallet
+                      ? (checkout.walletShort
+                            ? context.tr('Top up your wallet')
+                            : context.tr('Pay {total} from wallet', {
+                                'total': total,
+                              }))
                       : checkout.payWith == PaymentMethod.card && card == null
                       ? context.tr('Add a card to pay')
                       : context.tr('Pay {total} & place pre-order', {
@@ -188,11 +199,50 @@ class CartScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // Green points: 100 = RM 1.00 off.
+                    if (usablePoints(checkout.availablePoints, cart.totalSen) >
+                        0)
+                      Card(
+                        child: SwitchListTile(
+                          value: checkout.usePoints,
+                          onChanged: checkout.setUsePoints,
+                          secondary: Icon(
+                            Icons.redeem_rounded,
+                            color: context.eco,
+                          ),
+                          title: Text(
+                            context.tr('Use {points} green points', {
+                              'points': usablePoints(
+                                checkout.availablePoints,
+                                cart.totalSen,
+                              ),
+                            }),
+                          ),
+                          subtitle: Text(
+                            context.tr(
+                              '−{amount} off · you have {have} points '
+                              '(100 = RM 1.00)',
+                              {
+                                'amount': formatRM(
+                                  pointsDiscountSen(
+                                    usablePoints(
+                                      checkout.availablePoints,
+                                      cart.totalSen,
+                                    ),
+                                  ),
+                                ),
+                                'have': checkout.availablePoints,
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
                     _SectionTitle(context.tr('How will you pay?')),
                     PaymentChoice(
                       value: checkout.payWith,
                       onChanged: checkout.choosePayment,
-                      totalSen: cart.totalSen,
+                      totalSen: checkout.toPaySen,
+                      walletSen: checkout.walletSen,
                       cards: cards,
                       cardToken: card?.token,
                       onCard: checkout.chooseCard,
@@ -217,11 +267,17 @@ class CartScreen extends StatelessWidget {
                               '🌱 Green points to earn',
                               '+${cart.pointsPreview}',
                             ),
+                            if (checkout.pointsDiscount > 0)
+                              _summaryRow(
+                                context,
+                                '🎁 Green points discount',
+                                '-${formatRM(checkout.pointsDiscount)}',
+                              ),
                             const Divider(height: 24),
                             _summaryRow(
                               context,
-                              'Total',
-                              formatRM(cart.totalSen),
+                              checkout.pointsDiscount > 0 ? 'To pay' : 'Total',
+                              formatRM(checkout.toPaySen),
                               bold: true,
                             ),
                           ],
