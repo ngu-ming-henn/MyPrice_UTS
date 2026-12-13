@@ -13,6 +13,8 @@
 
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+        <!-- UTS navy (not black or white) until the app's own navy opening
+             screen draws, so the start has no black or white flash. -->
+        <item name="android:windowBackground">@drawable/launch_background</item>
     </style>
 </resources>
