@@ -10,8 +10,9 @@ import '../../models/money.dart';
 import '../../viewmodels/staff/money_view_model.dart';
 import '../../widgets/closing_widgets.dart';
 import '../../widgets/common.dart';
-import '../../widgets/daily_bar_chart.dart';
 import '../../widgets/floating_nav_bar.dart';
+import '../../widgets/money_charts.dart';
+import '../../widgets/motion.dart';
 
 /// Money tab: profit for today / 7 / 30 days, the products that earn the
 /// most and the least, waste vs Save Food, how campus weeks compare and the
@@ -72,59 +73,13 @@ class _MoneyBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final t = report.totals;
-    final big = theme.textTheme.titleLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-    );
     final closings = vm.closings;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: IntrinsicHeight(
-              child: Row(
-                children: [
-                  _Summary(
-                    label: context.tr('Sales'),
-                    child: Text(formatRM(t.salesSen), style: big),
-                  ),
-                  const VerticalDivider(width: 1),
-                  _Summary(
-                    label: context.tr('Cost'),
-                    child: Text(formatRM(t.costSen), style: big),
-                  ),
-                  const VerticalDivider(width: 1),
-                  _Summary(
-                    label: t.marginPct == null
-                        ? context.tr('Profit')
-                        : context.tr('Profit ({pct}%)', {'pct': t.marginPct}),
-                    child: Text(
-                      formatRM(t.profitSen),
-                      style: big?.copyWith(
-                        color: t.profitSen < 0 ? AppColors.error : context.eco,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Text(
-            context.tr('{count} orders · Cash {cash} · DuitNow QR {qr}', {
-              'count': t.orderCount,
-              'cash': formatRM(t.cashSen),
-              'qr': formatRM(t.qrSen),
-            }),
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
+        _Dashboard(vm: vm, report: report),
         if (t.unitsWithoutCost > 0) ...[
           const SizedBox(height: 12),
           Card(
@@ -143,46 +98,6 @@ class _MoneyBody extends StatelessWidget {
             ),
           ),
         ],
-        if (vm.days > 1) ...[
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Text(
-                      context.tr('Daily profit (RM)'),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 12),
-                    child: Text(
-                      context.tr(
-                        'Sales minus cost price. Tap a bar for the exact amount.',
-                      ),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                  SizedBox(
-                    height: 200,
-                    child: DailyBarChart(data: report.dailyProfit),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-        SectionHeader(title: context.tr('💰 Earns the most')),
-        _ProductList(
-          items: report.best,
-          empty: context.tr('No sales with a cost price in this period yet.'),
-        ),
         if (report.worst.isNotEmpty) ...[
           SectionHeader(title: context.tr('Earns the least')),
           _ProductList(items: report.worst, empty: ''),
@@ -262,32 +177,6 @@ class _MoneyBody extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// One number in the summary card.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.label, required this.child});
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        children: [
-          FittedBox(child: child),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// Products with their units, profit and margin.
@@ -434,3 +323,140 @@ IconData _weekIcon(String type) => switch (type) {
   WeekType.event => Icons.celebration,
   _ => Icons.calendar_view_week,
 };
+
+/// The top of the Money tab, Power BI style: profit as the lead number,
+/// sales / margin / basket tiles, the trend, how students paid and the
+/// products that earn the most.
+class _Dashboard extends StatelessWidget {
+  const _Dashboard({required this.vm, required this.report});
+  final MoneyViewModel vm;
+  final MoneyReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = report.totals;
+    final period = switch (vm.days) {
+      1 => context.tr('Today'),
+      7 => context.tr('Last 7 days'),
+      _ => context.tr('Last 30 days'),
+    };
+    final profits = [for (final d in report.dailyProfit) d.sen];
+    // The trend skips days the koperasi was closed (weekends) with no
+    // sales, so a weekend does not look like sales crashing.
+    final open = [
+      for (var i = 0; i < report.dailyProfit.length; i++)
+        if (AppRules.openWeekdays.contains(report.dailyProfit[i].day.weekday) ||
+            report.dailySalesSen[i] != 0)
+          i,
+    ];
+    final tiles = [
+      StatTile(
+        label: context.tr('Sales'),
+        valueSen: t.salesSen,
+        note: context.tr('{count} orders', {'count': t.orderCount}),
+        footer: vm.days > 1
+            ? Sparkline(values: [for (final i in open) report.dailySalesSen[i]])
+            : null,
+      ),
+      StatTile(
+        label: context.tr('Margin'),
+        valueSen: 0,
+        valueText: t.marginPct == null ? '–' : '${t.marginPct}%',
+        note: context.tr('Cost {cost}', {'cost': formatRM(t.costSen)}),
+        footer: t.marginPct == null ? null : MarginMeter(pct: t.marginPct!),
+      ),
+      StatTile(
+        label: context.tr('Average basket'),
+        valueSen: report.basketSen,
+        note: context.tr('per order'),
+      ),
+      StatTile(
+        label: context.tr('Saved by Save Food'),
+        valueSen: t.saveFoodSen,
+        note: context.tr('Waste {waste}', {'waste': formatRM(report.wasteSen)}),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FadeSlideIn(
+          child: StatTile(
+            hero: true,
+            label: context.tr('Profit · {period}', {'period': period}),
+            valueSen: t.profitSen,
+            negative: t.profitSen < 0,
+            note: context.tr('Sales minus cost price'),
+            footer: vm.days > 1
+                ? Sparkline(
+                    values: [for (final i in open) profits[i]],
+                    height: 44,
+                  )
+                : null,
+          ),
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, box) {
+            // Two tiles a row on a phone, four on a wide screen.
+            final perRow = box.maxWidth >= 640 ? 4 : 2;
+            final width = (box.maxWidth - 10 * (perRow - 1)) / perRow;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final (i, tile) in tiles.indexed)
+                  SizedBox(
+                    width: width,
+                    child: FadeSlideIn(delay: stagger(i + 1), child: tile),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (vm.days > 1) ...[
+          const SizedBox(height: 12),
+          FadeSlideIn(
+            delay: stagger(5),
+            child: DashCard(
+              title: context.tr('Sales and profit'),
+              subtitle: context.tr(
+                'Per day, in RM. Touch the chart for a day.',
+              ),
+              child: SalesProfitChart(
+                days: [for (final i in open) report.dailyProfit[i].day],
+                salesSen: [for (final i in open) report.dailySalesSen[i]],
+                profitSen: [for (final i in open) profits[i]],
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        FadeSlideIn(
+          delay: stagger(6),
+          child: DashCard(
+            title: context.tr('How students paid'),
+            subtitle: context.tr(
+              'Cash goes in the drawer; QR and card to the bank.',
+            ),
+            child: PaymentMixChart(totals: t),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FadeSlideIn(
+          delay: stagger(7),
+          child: DashCard(
+            title: context.tr('Earns the most'),
+            subtitle: context.tr('Profit per product in this period.'),
+            child: report.best.isEmpty
+                ? Text(
+                    context.tr(
+                      'No sales with a cost price in this period yet.',
+                    ),
+                  )
+                : TopProductBars(items: report.best),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -139,6 +139,7 @@ class MoneyReport {
     required this.totals,
     required this.wasteSen,
     required this.dailyProfit,
+    this.dailySalesSen = const [],
   });
 
   final SalesTotals totals;
@@ -148,6 +149,13 @@ class MoneyReport {
 
   /// Profit per day (sen) and orders, oldest first.
   final List<({DateTime day, int sen, int orders})> dailyProfit;
+
+  /// Sales per day (sen), same days as [dailyProfit].
+  final List<int> dailySalesSen;
+
+  /// Average spent per order.
+  int get basketSen =>
+      totals.orderCount == 0 ? 0 : totals.salesSen ~/ totals.orderCount;
 
   List<ProductSales> get _withProfit =>
       totals.byProduct.values.where((p) => p.profitSen != null).toList();
@@ -211,6 +219,10 @@ class MoneyReport {
                 SalesTotals.of(open[i], costs).profitSen,
             orders: closed[i]?.orderCount ?? open[i].length,
           ),
+      ],
+      dailySalesSen: [
+        for (var i = 0; i < days; i++)
+          closed[i]?.salesSen ?? SalesTotals.of(open[i], costs).salesSen,
       ],
     );
   }

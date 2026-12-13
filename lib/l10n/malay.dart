@@ -1246,6 +1246,23 @@ const malayStrings = <String, String>{
   'Verifying…': 'Mengesahkan…',
   'Could not check it': 'Tidak dapat menyemaknya',
   'Please try again.': 'Sila cuba lagi.',
-  'Added to cart':
-      'Ditambah ke troli',
+  'Added to cart': 'Ditambah ke troli',
+  'Margin': 'Margin',
+  'Cost {cost}': 'Kos {cost}',
+  'Average basket': 'Purata bakul',
+  'per order': 'setiap pesanan',
+  'Waste {waste}': 'Pembaziran {waste}',
+  'Profit · {period}': 'Untung · {period}',
+  'Sales minus cost price': 'Jualan tolak harga kos',
+  'Sales and profit': 'Jualan dan untung',
+  'Per day, in RM. Touch the chart for a day.':
+      'Setiap hari, dalam RM. Sentuh carta untuk melihat sehari.',
+  'How students paid': 'Cara pelajar membayar',
+  'Cash goes in the drawer; QR and card to the bank.':
+      'Tunai masuk ke laci; QR dan kad ke bank.',
+  'Earns the most': 'Paling menguntungkan',
+  'Profit per product in this period.':
+      'Untung setiap produk dalam tempoh ini.',
+  'Margin {pct}%': 'Margin {pct}%',
+  '{units} sold': '{units} terjual',
 };
