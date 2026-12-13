@@ -1239,4 +1239,13 @@ const malayStrings = <String, String>{
   'Placed': 'Dibuat',
   'Preparing': 'Disediakan',
   'Order placed': 'Pesanan dibuat',
+  'Checking pickup code {code}': 'Menyemak kod pengambilan {code}',
+  'Code not found': 'Kod tidak dijumpai',
+  'Verified': 'Disahkan',
+  'Not ready yet': 'Belum sedia',
+  'Verifying…': 'Mengesahkan…',
+  'Could not check it': 'Tidak dapat menyemaknya',
+  'Please try again.': 'Sila cuba lagi.',
+  'Added to cart':
+      'Ditambah ke troli',
 };

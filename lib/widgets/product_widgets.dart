@@ -8,6 +8,7 @@ import '../l10n/strings.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 import '../viewmodels/cart_view_model.dart';
+import 'cart_fly.dart';
 import 'common.dart';
 import 'cutout_image.dart';
 import 'motion.dart';
@@ -446,12 +447,38 @@ class ProductCard extends StatelessWidget {
 
 /// The round "+" on product cards: one more of it in the cart, straight
 /// from the list (48 px to tap, a smaller circle to see).
-class QuickAddButton extends StatelessWidget {
+class QuickAddButton extends StatefulWidget {
   const QuickAddButton({super.key, required this.product});
   final Product product;
 
   @override
+  State<QuickAddButton> createState() => _QuickAddButtonState();
+}
+
+class _QuickAddButtonState extends State<QuickAddButton> {
+  /// Shows a tick for a moment after adding.
+  bool _added = false;
+
+  void _add() {
+    final product = widget.product;
+    context.read<CartViewModel>().add(product);
+    flyToCart(
+      context,
+      product,
+      message: context.tr('Added {qty} × {name} to cart', {
+        'qty': 1,
+        'name': product.name,
+      }),
+    );
+    setState(() => _added = true);
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _added = false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
     final inCart = context.select<CartViewModel, int>(
       (c) => c.qtyOf(product.barcode),
     );
@@ -463,18 +490,7 @@ class QuickAddButton extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: canAdd
-            ? () {
-                context.read<CartViewModel>().add(product);
-                showSnack(
-                  context,
-                  context.tr('Added {qty} × {name} to cart', {
-                    'qty': 1,
-                    'name': product.name,
-                  }),
-                );
-              }
-            : null,
+        onTap: canAdd ? _add : null,
         child: SizedBox.square(
           dimension: 48,
           child: Center(
@@ -484,16 +500,29 @@ class QuickAddButton extends StatelessWidget {
               height: 34,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: canAdd
+                color: _added
+                    ? context.eco
+                    : canAdd
                     ? context.brand
                     : context.colors.surfaceContainerHighest,
               ),
-              child: Icon(
-                inCart > 0 && !canAdd ? Icons.check : Icons.add,
-                size: 20,
-                color: canAdd
-                    ? context.colors.onPrimary
-                    : context.colors.onSurfaceVariant,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                transitionBuilder: (child, animation) => ScaleTransition(
+                  scale: CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutBack,
+                  ),
+                  child: child,
+                ),
+                child: Icon(
+                  _added || (inCart > 0 && !canAdd) ? Icons.check : Icons.add,
+                  key: ValueKey(_added || (inCart > 0 && !canAdd)),
+                  size: 20,
+                  color: canAdd || _added
+                      ? context.colors.onPrimary
+                      : context.colors.onSurfaceVariant,
+                ),
               ),
             ),
           ),

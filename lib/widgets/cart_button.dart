@@ -5,32 +5,91 @@ import 'package:provider/provider.dart';
 import '../core/theme.dart';
 import '../l10n/strings.dart';
 import '../viewmodels/cart_view_model.dart';
+import 'cart_fly.dart';
 import 'motion.dart';
 
-/// Cart icon with the number of items, for app bars.
-class CartButton extends StatelessWidget {
+/// Cart icon with the number of items, for app bars. Items added with
+/// [flyToCart] fly into it, and it bounces when they land.
+class CartButton extends StatefulWidget {
   const CartButton({super.key});
+
+  @override
+  State<CartButton> createState() => _CartButtonState();
+}
+
+class _CartButtonState extends State<CartButton>
+    with SingleTickerProviderStateMixin
+    implements CartTarget {
+  final _icon = GlobalKey();
+  late final AnimationController _bump = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    CartTargets.add(this);
+  }
+
+  @override
+  void dispose() {
+    CartTargets.remove(this);
+    _bump.dispose();
+    super.dispose();
+  }
+
+  @override
+  Offset? get center {
+    // Only the cart icon of the page in front counts.
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return null;
+    final box = _icon.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return null;
+    return box.localToGlobal(box.size.center(Offset.zero));
+  }
+
+  @override
+  void bump() {
+    if (mounted) _bump.forward(from: 0);
+  }
 
   @override
   Widget build(BuildContext context) {
     final count = context.select<CartViewModel, int>((c) => c.itemCount);
     return IconButton(
+      key: _icon,
       tooltip: context.tr('Cart'),
       onPressed: () => context.push('/cart'),
-      icon: Badge(
-        isLabelVisible: count > 0,
-        backgroundColor: AppColors.accent,
-        textColor: AppColors.textOnAccent,
-        // Bounces whenever the number changes.
-        label: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 450),
-          transitionBuilder: (child, animation) => ScaleTransition(
-            scale: CurvedAnimation(parent: animation, curve: Curves.elasticOut),
-            child: child,
-          ),
-          child: Text('$count', key: ValueKey(count)),
+      icon: AnimatedBuilder(
+        animation: _bump,
+        builder: (context, child) => Transform.scale(
+          // A quick swell and settle.
+          scale:
+              1 +
+              0.35 *
+                  Curves.easeOut.transform(
+                    (1 - (2 * _bump.value - 1).abs()).clamp(0, 1),
+                  ),
+          child: child,
         ),
-        child: const Icon(Icons.shopping_cart_outlined),
+        child: Badge(
+          isLabelVisible: count > 0,
+          backgroundColor: AppColors.accent,
+          textColor: AppColors.textOnAccent,
+          // Bounces whenever the number changes.
+          label: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 450),
+            transitionBuilder: (child, animation) => ScaleTransition(
+              scale: CurvedAnimation(
+                parent: animation,
+                curve: Curves.elasticOut,
+              ),
+              child: child,
+            ),
+            child: Text('$count', key: ValueKey(count)),
+          ),
+          child: const Icon(Icons.shopping_cart_outlined),
+        ),
       ),
     );
   }

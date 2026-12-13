@@ -11,6 +11,7 @@ import '../../models/product_photo.dart';
 import '../../viewmodels/cart_view_model.dart';
 import '../../viewmodels/student/product_detail_view_model.dart';
 import '../../widgets/cart_button.dart';
+import '../../widgets/cart_fly.dart';
 import '../../widgets/common.dart';
 import '../../widgets/cutout_image.dart';
 import '../../widgets/product_sides_viewer.dart';
@@ -22,20 +23,20 @@ import '../../widgets/product_widgets.dart';
 class ProductDetailScreen extends StatelessWidget {
   const ProductDetailScreen({super.key});
 
-  void _addToCart(BuildContext context, Product product) {
+  /// Adds the chosen quantity; the item flies from [from] (the button) into
+  /// the cart icon. False when everything is in the cart already.
+  bool _addToCart(BuildContext context, BuildContext from, Product product) {
     final added = context.read<ProductDetailViewModel>().addToCart();
     if (added > 0) {
-      showSnack(
-        context,
-        context.tr('Added {qty} × {name} to cart', {
+      flyToCart(
+        from,
+        product,
+        message: context.tr('Added {qty} × {name} to cart', {
           'qty': added,
           'name': product.name,
         }),
-        action: SnackBarAction(
-          label: context.tr('View cart'),
-          onPressed: () => context.push('/cart'),
-        ),
       );
+      return true;
     } else {
       showSnack(
         context,
@@ -43,6 +44,7 @@ class ProductDetailScreen extends StatelessWidget {
           'count': product.stock,
         }),
       );
+      return false;
     }
   }
 
@@ -74,7 +76,7 @@ class ProductDetailScreen extends StatelessWidget {
           ? null
           : _AddToCartBar(
               product: product,
-              onAdd: () => _addToCart(context, product),
+              onAdd: (from) => _addToCart(context, from, product),
             ),
     );
   }
@@ -234,14 +236,31 @@ class ProductDetailScreen extends StatelessWidget {
 }
 
 /// "− 2 +" and "Add to cart", always at the bottom of the screen.
-class _AddToCartBar extends StatelessWidget {
+class _AddToCartBar extends StatefulWidget {
   const _AddToCartBar({required this.product, required this.onAdd});
 
   final Product product;
-  final VoidCallback onAdd;
+  final bool Function(BuildContext from) onAdd;
+
+  @override
+  State<_AddToCartBar> createState() => _AddToCartBarState();
+}
+
+class _AddToCartBarState extends State<_AddToCartBar> {
+  /// "Added to cart" for a moment after adding.
+  bool _added = false;
+
+  void _add(BuildContext from) {
+    if (!widget.onAdd(from)) return;
+    setState(() => _added = true);
+    Future<void>.delayed(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _added = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final product = widget.product;
     final theme = Theme.of(context);
     final vm = context.watch<ProductDetailViewModel>();
     final inCart = context.select<CartViewModel, int>(
@@ -279,16 +298,58 @@ class _AddToCartBar extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton.icon(
-                      onPressed: canAdd < 1 ? null : onAdd,
-                      icon: const Icon(Icons.shopping_basket_outlined),
-                      label: Text(
-                        context.tr(
-                          product.isOutOfStock
-                              ? 'Out of stock'
-                              : canAdd < 1
-                              ? 'All in cart'
-                              : 'Add to cart',
+                    child: Builder(
+                      builder: (button) => FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _added ? context.eco : null,
+                          foregroundColor: _added ? Colors.white : null,
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        onPressed: canAdd < 1 && !_added
+                            ? null
+                            : _added
+                            ? () {}
+                            : () => _add(button),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 280),
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(0, 0.4),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: Row(
+                            key: ValueKey(_added),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _added
+                                    ? Icons.check_circle_rounded
+                                    : Icons.shopping_basket_outlined,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  context.tr(
+                                    _added
+                                        ? 'Added to cart'
+                                        : product.isOutOfStock
+                                        ? 'Out of stock'
+                                        : canAdd < 1
+                                        ? 'All in cart'
+                                        : 'Add to cart',
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

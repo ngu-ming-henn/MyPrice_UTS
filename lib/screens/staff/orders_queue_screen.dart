@@ -11,6 +11,7 @@ import '../../viewmodels/staff/orders_queue_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/payment_dialog.dart';
 import '../../widgets/payment_widgets.dart';
+import '../../widgets/verify_dialog.dart';
 import '../../widgets/product_widgets.dart';
 import '../common/scanner_page.dart';
 import '../../widgets/floating_nav_bar.dart';
@@ -90,18 +91,35 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
     );
     if (code == null || !mounted) return;
     try {
-      final order = await _vm.findByPickupCode(code);
+      // "Verifying…", then a tick for a READY order or a red cross (TC19).
+      final order = await showVerifying<Order?>(
+        context,
+        work: _vm.findByPickupCode(code),
+        verifying: context.tr('Checking pickup code {code}', {'code': code}),
+        outcome: (o) => o == null
+            ? (
+                ok: false,
+                title: context.tr('Code not found'),
+                subtitle: context.tr('No order with pickup code {code}', {
+                  'code': code,
+                }),
+              )
+            : o.isReady
+            ? (
+                ok: true,
+                title: context.tr('Verified'),
+                subtitle:
+                    '${o.customerName ?? context.tr('Student')} · '
+                    '${formatRM(o.totalSen)}',
+              )
+            : (
+                ok: false,
+                title: context.tr('Not ready yet'),
+                subtitle: _vm.notReadyMessage(o),
+              ),
+      );
       if (!mounted) return;
-      if (order == null) {
-        showSnack(
-          context,
-          context.tr('No order with pickup code {code}', {'code': code}),
-        );
-      } else if (order.isReady) {
-        await _collect(order);
-      } else {
-        showSnack(context, _vm.notReadyMessage(order)); // TC19
-      }
+      if (order != null && order.isReady) await _collect(order);
     } catch (e) {
       if (mounted) showError(context, e);
     }
