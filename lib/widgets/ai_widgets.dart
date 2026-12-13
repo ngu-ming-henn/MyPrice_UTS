@@ -163,31 +163,257 @@ class SoundWave extends StatelessWidget {
   }
 }
 
-/// The round AI button at the end of the student's bottom bar: tap it and
-/// say what you want. It glows softly so it is easy to find.
-class AiNavButton extends StatelessWidget {
-  const AiNavButton({super.key, required this.onTap});
-  final VoidCallback onTap;
+/// The SmartShop AI as a little robot: a navy head with a glowing visor,
+/// cyan eyes that look around and blink, a smile, and an antenna light
+/// that pulses. Still when the phone asks for less motion.
+class AiMascot extends StatefulWidget {
+  const AiMascot({super.key, this.size = 60});
+  final double size;
+
+  @override
+  State<AiMascot> createState() => _AiMascotState();
+}
+
+class _AiMascotState extends State<AiMascot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _life = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _life.stop();
+      _life.value = 0.3;
+    } else if (!_life.isAnimating) {
+      _life.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryBright.withValues(alpha: 0.45),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _life,
+        builder: (context, _) => CustomPaint(
+          size: Size.square(widget.size),
+          painter: _MascotPainter(_life.value),
+        ),
       ),
-      child: AiOrb(
-        size: 64,
-        onTap: onTap,
-        semanticLabel: context.tr('Ask the SmartShop AI by voice'),
+    );
+  }
+}
+
+class _MascotPainter extends CustomPainter {
+  _MascotPainter(this.t);
+
+  /// 0..1 through one 4.2 s loop.
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    // A gentle bob.
+    final bob = math.sin(t * 2 * math.pi) * s * 0.015;
+    final c = Offset(s / 2, s * 0.57 + bob);
+    final r = s * 0.37;
+
+    // Antenna and its pulsing gold light.
+    final pulse = 0.5 + 0.5 * math.sin(t * 4 * math.pi);
+    final top = Offset(c.dx, c.dy - r - s * 0.1);
+    canvas.drawLine(
+      Offset(c.dx, c.dy - r + 2),
+      top,
+      Paint()
+        ..color = const Color(0xFF9FB4FF)
+        ..strokeWidth = s * 0.035
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(
+      top,
+      s * 0.09,
+      Paint()
+        ..color = AppColors.accent.withValues(alpha: 0.25 + 0.35 * pulse)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.04),
+    );
+    canvas.drawCircle(top, s * 0.045, Paint()..color = AppColors.accent);
+
+    // Ears.
+    final ear = Paint()..color = const Color(0xFF2A3DB8);
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(c.dx + side * r * 1.02, c.dy + r * 0.05),
+            width: r * 0.2,
+            height: r * 0.5,
+          ),
+          Radius.circular(r * 0.1),
+        ),
+        ear,
+      );
+    }
+
+    // Head: a round navy-to-blue ball.
+    final head = Rect.fromCircle(center: c, radius: r);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.35, -0.45),
+          colors: [Color(0xFF6E8BFF), Color(0xFF2F4BD6), Color(0xFF1A1A6E)],
+          stops: [0, 0.55, 1],
+        ).createShader(head),
+    );
+
+    // Visor.
+    final visor = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(c.dx, c.dy - r * 0.02),
+        width: r * 1.36,
+        height: r * 0.8,
+      ),
+      Radius.circular(r * 0.36),
+    );
+    canvas.drawRRect(
+      visor,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0B1033), Color(0xFF151C52)],
+        ).createShader(visor.outerRect),
+    );
+
+    // Eyes: look left and right now and then, and blink.
+    final look = math.sin(t * 2 * math.pi) * r * 0.07;
+    final blinkAt = (t - 0.9) / 0.06; // a quick blink near the loop's end
+    final open = blinkAt > 0 && blinkAt < 1
+        ? (1 - math.sin(blinkAt * math.pi)).clamp(0.08, 1.0)
+        : 1.0;
+    final eye = Paint()..color = const Color(0xFF7FF6FF);
+    final glow = Paint()
+      ..color = const Color(0xFF7FF6FF).withValues(alpha: 0.5)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.08);
+    for (final side in [-1.0, 1.0]) {
+      final rect = Rect.fromCenter(
+        center: Offset(c.dx + side * r * 0.3 + look, c.dy - r * 0.08),
+        width: r * 0.2,
+        height: r * 0.3 * open,
+      );
+      final rr = RRect.fromRectAndRadius(rect, Radius.circular(r * 0.1));
+      canvas
+        ..drawRRect(rr, glow)
+        ..drawRRect(rr, eye);
+    }
+
+    // Smile.
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(c.dx + look * 0.5, c.dy + r * 0.12),
+        width: r * 0.36,
+        height: r * 0.22,
+      ),
+      0.15 * math.pi,
+      0.7 * math.pi,
+      false,
+      Paint()
+        ..color = const Color(0xFF7FF6FF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.07
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Pink cheeks and a shine on the head.
+    final cheek = Paint()
+      ..color = const Color(0xFFFF8FB1).withValues(alpha: 0.55);
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(c.dx + side * r * 0.58, c.dy + r * 0.48),
+          width: r * 0.22,
+          height: r * 0.12,
+        ),
+        cheek,
+      );
+    }
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(c.dx - r * 0.42, c.dy - r * 0.62),
+        width: r * 0.42,
+        height: r * 0.2,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MascotPainter old) => old.t != t;
+}
+
+/// The AI in the middle of the student's bottom bar: the robot in a white
+/// ring that stands a little above the bar. Tap it and say what you want.
+class AiNavButton extends StatelessWidget {
+  const AiNavButton({super.key, required this.onTap, this.size = 60});
+  final VoidCallback onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.isDark;
+    return Semantics(
+      button: true,
+      label: context.tr('Ask the SmartShop AI by voice'),
+      excludeSemantics: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: dark ? AppColors.surfaceDark : Colors.white,
+          border: Border.all(
+            color: dark ? AppColors.surfaceDark : Colors.white,
+            width: 3,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: dark ? 0.5 : 0.22),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Ink(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.primaryBright.withValues(alpha: 0.14),
+                    AppColors.accent.withValues(alpha: 0.18),
+                  ],
+                ),
+              ),
+              child: Center(child: AiMascot(size: size - 8)),
+            ),
+          ),
+        ),
       ),
     );
   }

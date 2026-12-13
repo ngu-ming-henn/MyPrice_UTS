@@ -1410,4 +1410,5 @@ const malayStrings = <String, String>{
       'Bank anda menolak kad ini. Cuba kad lain.',
   'Wrong code. Try again.': 'Kod salah. Cuba lagi.',
   'Wrong PIN. Try again.': 'PIN salah. Cuba lagi.',
+  'Ask AI': 'Tanya AI',
 };

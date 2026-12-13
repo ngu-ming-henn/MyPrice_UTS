@@ -17,8 +17,9 @@ class NavItem {
 }
 
 /// The bottom bar as a floating frosted-glass pill (iOS style): a navy
-/// bubble slides to the tab you pick. [action] is a round button beside it
-/// (the student's AI). Put it in `bottomNavigationBar` of a Scaffold with
+/// bubble slides to the tab you pick. [center] (the student's AI) sits in
+/// the middle slot and stands a little above the bar, with [centerLabel]
+/// under it. Put it in `bottomNavigationBar` of a Scaffold with
 /// `extendBody: true`, so the page scrolls behind the glass.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
@@ -26,21 +27,33 @@ class FloatingNavBar extends StatelessWidget {
     required this.items,
     required this.index,
     required this.onTap,
-    this.action,
+    this.center,
+    this.centerLabel,
+    this.centerSize = 60,
   });
 
   final List<NavItem> items;
   final int index;
   final ValueChanged<int> onTap;
-  final Widget? action;
+  final Widget? center;
+  final String? centerLabel;
+  final double centerSize;
 
   static const height = 68.0;
+
+  /// How far the middle button stands above the bar.
+  static const rise = 28.0;
 
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final radius = BorderRadius.circular(height / 2);
+    final hasCenter = center != null;
+    final slots = items.length + (hasCenter ? 1 : 0);
+    // The middle slot is the AI's; the tabs sit around it.
+    final mid = items.length ~/ 2;
+    int slotOf(int i) => hasCenter && i >= mid ? i + 1 : i;
     final pill = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -73,14 +86,14 @@ class FloatingNavBar extends StatelessWidget {
               maxScaleFactor: 1.3,
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final width = box.maxWidth / items.length;
+                  final width = box.maxWidth / slots;
                   return Stack(
                     children: [
                       // The bubble behind the picked tab.
                       AnimatedPositioned(
                         duration: const Duration(milliseconds: 420),
                         curve: Curves.easeOutBack,
-                        left: index * width + 5,
+                        left: slotOf(index) * width + 5,
                         top: 6,
                         bottom: 6,
                         width: width - 10,
@@ -95,7 +108,30 @@ class FloatingNavBar extends StatelessWidget {
                       ),
                       Row(
                         children: [
-                          for (var i = 0; i < items.length; i++)
+                          for (var i = 0; i < items.length; i++) ...[
+                            if (hasCenter && i == mid)
+                              Expanded(
+                                child: ExcludeSemantics(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 9),
+                                    child: Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: Text(
+                                        centerLabel ?? '',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              color: context.brand,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             Expanded(
                               child: _NavButton(
                                 item: items[i],
@@ -107,6 +143,7 @@ class FloatingNavBar extends StatelessWidget {
                                 },
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ],
@@ -120,11 +157,31 @@ class FloatingNavBar extends StatelessWidget {
     );
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, math.max(12, bottom + 4)),
-      child: Row(
-        children: [
-          Expanded(child: pill),
-          if (action != null) ...[const SizedBox(width: 10), action!],
-        ],
+      child: SizedBox(
+        height: height + (hasCenter ? rise : 0),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final slotWidth = box.maxWidth / slots;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: height,
+                  child: pill,
+                ),
+                if (hasCenter)
+                  Positioned(
+                    top: 0,
+                    left: mid * slotWidth + (slotWidth - centerSize) / 2,
+                    child: center!,
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

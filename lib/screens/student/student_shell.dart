@@ -7,9 +7,9 @@ import '../../viewmodels/auth_view_model.dart';
 import '../../widgets/ai_widgets.dart';
 import '../../widgets/floating_nav_bar.dart';
 
-/// Student bottom bar: Home · Scan · Orders · Profile, and the AI orb
-/// beside it; crew (part-time students) also get "Work", which takes them
-/// to the staff app.
+/// Student bottom bar: Home · Scan · the AI robot · Orders · Profile; crew
+/// (part-time students) also get "Work", which takes them to the staff
+/// app.
 class StudentShell extends StatelessWidget {
   const StudentShell({super.key, required this.location, required this.child});
 
@@ -29,8 +29,9 @@ class StudentShell extends StatelessWidget {
       bottomNavigationBar: FloatingNavBar(
         index: index < 0 ? 0 : index,
         onTap: (i) => context.go(_tabs[i]),
-        // The AI is always one tap away, beside the tabs.
-        action: AiNavButton(onTap: () => context.push('/assistant?listen=1')),
+        // The AI robot in the middle: always one tap away.
+        center: AiNavButton(onTap: () => context.push('/assistant?listen=1')),
+        centerLabel: context.tr('Ask AI'),
         items: [
           NavItem(
             Icons.home_outlined,
