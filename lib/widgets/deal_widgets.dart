@@ -33,32 +33,45 @@ class CategoriesAndDeal extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Column(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < productCategories.length; i++)
-                Expanded(
-                  child: FadeSlideIn(
-                    delay: stagger(i, stepMs: 50),
-                    offset: 10,
-                    child: _CategoryCircle(
-                      category: productCategories[i],
-                      cover: covers[productCategories[i]],
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          CategoryCircles(covers: covers),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: SizedBox(
               height: 150,
-              child: _HotDealCard(products: featured),
+              child: HotDealCard(products: featured),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The five categories as round pictures in one row.
+class CategoryCircles extends StatelessWidget {
+  const CategoryCircles({super.key, this.covers = const {}});
+
+  /// A product with a photo for each category's circle.
+  final Map<String, Product> covers;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < productCategories.length; i++)
+          Expanded(
+            child: FadeSlideIn(
+              delay: stagger(i, stepMs: 50),
+              offset: 10,
+              child: _CategoryCircle(
+                category: productCategories[i],
+                cover: covers[productCategories[i]],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -120,15 +133,18 @@ class _CategoryCircle extends StatelessWidget {
 
 /// "HOT DEAL" advert: slides to the next real product every few seconds;
 /// the product floats and the badge pulses. Tap to open the product.
-class _HotDealCard extends StatefulWidget {
-  const _HotDealCard({required this.products});
+/// [compact]: a portrait card for a narrow column (the photo above the
+/// name and price).
+class HotDealCard extends StatefulWidget {
+  const HotDealCard({super.key, required this.products, this.compact = false});
   final List<Product> products;
+  final bool compact;
 
   @override
-  State<_HotDealCard> createState() => _HotDealCardState();
+  State<HotDealCard> createState() => _HotDealCardState();
 }
 
-class _HotDealCardState extends State<_HotDealCard>
+class _HotDealCardState extends State<HotDealCard>
     with SingleTickerProviderStateMixin {
   int _index = 0;
   Timer? _timer;
@@ -229,7 +245,7 @@ class _HotDealCardState extends State<_HotDealCard>
                             ),
                           ),
                           const Spacer(),
-                          if (products.length > 1)
+                          if (products.length > 1 && !widget.compact)
                             Row(
                               children: [
                                 for (var i = 0; i < products.length; i++)
@@ -274,6 +290,7 @@ class _HotDealCardState extends State<_HotDealCard>
                               : _DealContent(
                                   key: ValueKey(product.barcode),
                                   product: product,
+                                  compact: widget.compact,
                                 ),
                         ),
                       ),
@@ -290,12 +307,65 @@ class _HotDealCardState extends State<_HotDealCard>
 }
 
 class _DealContent extends StatelessWidget {
-  const _DealContent({super.key, required this.product});
+  const _DealContent({super.key, required this.product, this.compact = false});
   final Product product;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
+    final picture = productPicture(product) != null
+        ? ProductImage(product: product, size: compact ? 62 : 84, radius: 14)
+        : Text(
+            productEmoji(product),
+            style: TextStyle(fontSize: compact ? 38 : 46),
+          );
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Center(child: Floating(distance: 6, child: picture)),
+          ),
+          Text(
+            product.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: white,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 6,
+            children: [
+              Text(
+                formatRM(product.effectivePriceSen),
+                style: const TextStyle(
+                  color: white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
+              if (product.isOnSaveFood)
+                Text(
+                  formatRM(product.priceSen),
+                  style: TextStyle(
+                    color: white.withValues(alpha: 0.8),
+                    decoration: TextDecoration.lineThrough,
+                    decorationColor: white,
+                    fontSize: 11,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
     return Row(
       children: [
         Expanded(
@@ -337,19 +407,7 @@ class _DealContent extends StatelessWidget {
           ),
         ),
         // The owner's photo (or the image link), floating gently.
-        if (productPicture(product) != null)
-          Floating(
-            distance: 8,
-            child: ProductImage(product: product, size: 84, radius: 14),
-          )
-        else
-          Floating(
-            distance: 8,
-            child: Text(
-              productEmoji(product),
-              style: const TextStyle(fontSize: 46),
-            ),
-          ),
+        Floating(distance: 8, child: picture),
       ],
     );
   }

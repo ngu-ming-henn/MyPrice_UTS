@@ -36,10 +36,21 @@ class FeatureSlide {
 /// The photo zooms in very slowly. The dots below show where you are and
 /// can be tapped.
 class FeatureCarousel extends StatefulWidget {
-  const FeatureCarousel({super.key, required this.slides, this.height = 172});
+  const FeatureCarousel({
+    super.key,
+    required this.slides,
+    this.height = 172,
+    this.compact = false,
+    this.pagePadding = const EdgeInsets.symmetric(horizontal: 16),
+  });
 
   final List<FeatureSlide> slides;
   final double height;
+
+  /// A narrow column (beside the hot deal): the text across the bottom,
+  /// the photo above it.
+  final bool compact;
+  final EdgeInsets pagePadding;
 
   @override
   State<FeatureCarousel> createState() => _FeatureCarouselState();
@@ -118,8 +129,12 @@ class _FeatureCarouselState extends State<FeatureCarousel>
               itemCount: slides.length,
               onPageChanged: (page) => setState(() => _page = page),
               itemBuilder: (context, i) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _Slide(slide: slides[i], zoom: _zoom),
+                padding: widget.pagePadding,
+                child: _Slide(
+                  slide: slides[i],
+                  zoom: _zoom,
+                  compact: widget.compact,
+                ),
               ),
             ),
           ),
@@ -168,10 +183,11 @@ class _FeatureCarouselState extends State<FeatureCarousel>
 }
 
 class _Slide extends StatelessWidget {
-  const _Slide({required this.slide, required this.zoom});
+  const _Slide({required this.slide, required this.zoom, this.compact = false});
 
   final FeatureSlide slide;
   final Animation<double> zoom;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -204,25 +220,40 @@ class _Slide extends StatelessWidget {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      slide.tint.withValues(alpha: 0.96),
-                      slide.tint.withValues(alpha: 0.88),
-                      slide.tint.withValues(alpha: 0.0),
-                    ],
-                    stops: const [0, 0.5, 0.85],
-                  ),
+                  // Compact: clear at the top, solid behind the text at the
+                  // bottom. Wide: solid on the left, clear on the right.
+                  gradient: compact
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            slide.tint.withValues(alpha: 0.15),
+                            slide.tint.withValues(alpha: 0.85),
+                            slide.tint.withValues(alpha: 0.97),
+                          ],
+                          stops: const [0, 0.5, 1],
+                        )
+                      : LinearGradient(
+                          colors: [
+                            slide.tint.withValues(alpha: 0.96),
+                            slide.tint.withValues(alpha: 0.88),
+                            slide.tint.withValues(alpha: 0.0),
+                          ],
+                          stops: const [0, 0.5, 0.85],
+                        ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                padding: compact
+                    ? const EdgeInsets.fromLTRB(12, 10, 12, 6)
+                    : const EdgeInsets.fromLTRB(16, 14, 16, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     slide.leading,
                     const Spacer(),
                     FractionallySizedBox(
-                      widthFactor: 0.62,
+                      widthFactor: compact ? 1 : 0.62,
                       alignment: Alignment.centerLeft,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,10 +262,14 @@ class _Slide extends StatelessWidget {
                             slide.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: light,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style:
+                                (compact
+                                        ? theme.textTheme.titleSmall
+                                        : theme.textTheme.titleMedium)
+                                    ?.copyWith(
+                                      color: light,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                           ),
                           const SizedBox(height: 2),
                           Text(

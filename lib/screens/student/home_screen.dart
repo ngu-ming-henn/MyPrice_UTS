@@ -74,12 +74,17 @@ class StudentHomeScreen extends StatelessWidget {
                 ),
                 _QuickChips(mealQuestion: ask),
                 _ReadyOrdersBanner(orders: vm.readyOrders),
-                // The koperasi, the AI tip, the planner and green shopping:
-                // one rectangle, swipe (or wait) to see the next.
-                _FeatureCarousel(dayPart: vm.dayPart, question: ask),
-                CategoriesAndDeal(
+                // The koperasi, the AI tip, the planner and green shopping
+                // (swipe, or wait) beside today's hot deal; the categories
+                // under them.
+                _CarouselAndDeal(
+                  dayPart: vm.dayPart,
+                  question: ask,
                   featured: vm.featured,
-                  covers: vm.categoryCovers,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                  child: CategoryCircles(covers: vm.categoryCovers),
                 ),
                 if (deals.isNotEmpty) ...[
                   SectionHeader(
@@ -329,13 +334,80 @@ class _QuickChips extends StatelessWidget {
   }
 }
 
+/// The carousel (A) and the hot deal (B) side by side, like a shop's
+/// banner row; stacked on a narrow phone or with very large text.
+class _CarouselAndDeal extends StatelessWidget {
+  const _CarouselAndDeal({
+    required this.dayPart,
+    required this.question,
+    required this.featured,
+  });
+
+  final DayPart dayPart;
+  final String question;
+  final List<Product> featured;
+
+  static const _height = 184.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth < 340 || scale > 1.3) {
+          return Column(
+            children: [
+              _FeatureCarousel(dayPart: dayPart, question: question),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: SizedBox(
+                  height: 150,
+                  child: HotDealCard(products: featured),
+                ),
+              ),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 3,
+              child: _FeatureCarousel(
+                dayPart: dayPart,
+                question: question,
+                compact: true,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(5, 12, 16, 0),
+                child: SizedBox(
+                  height: _height,
+                  child: HotDealCard(products: featured, compact: true),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// The AI tip for this time of day, the AI Budget Planner and green
 /// shopping, in one rectangle: swipe, or wait. Each has a related photo
 /// (Wikimedia Commons, CC BY-SA, credited on the slide and in About).
 class _FeatureCarousel extends StatelessWidget {
-  const _FeatureCarousel({required this.dayPart, required this.question});
+  const _FeatureCarousel({
+    required this.dayPart,
+    required this.question,
+    this.compact = false,
+  });
   final DayPart dayPart;
   final String question;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -370,6 +442,11 @@ class _FeatureCarousel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: FeatureCarousel(
+        compact: compact,
+        height: compact ? _CarouselAndDeal._height : 172,
+        pagePadding: compact
+            ? const EdgeInsets.only(left: 16, right: 5)
+            : const EdgeInsets.symmetric(horizontal: 16),
         slides: [
           // Where the koperasi is, and whether it is open.
           FeatureSlide(
