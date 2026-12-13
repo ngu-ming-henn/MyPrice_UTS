@@ -530,18 +530,19 @@ class PaymentMixChart extends StatelessWidget {
                   ),
                 ),
               ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.tr('Total'),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+              // Inside the hole (radius 50), whatever the text size.
+              SizedBox(
+                width: 84,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.tr('Total'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: FittedBox(
+                    FittedBox(
                       child: Text(
                         formatRM(total),
                         style: theme.textTheme.titleSmall?.copyWith(
@@ -549,8 +550,8 @@ class PaymentMixChart extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -627,6 +628,21 @@ class TopProductBars extends StatelessWidget {
     final theme = Theme.of(context);
     final accent = _accent(context);
     final top = items.fold(1, (m, p) => math.max(m, p.profitSen!.abs()));
+    final valueStyle = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w700,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    // The widest amount, at the current text size: the bars share the rest,
+    // so every bar is on the same scale and no amount gets cut off.
+    final scaler = MediaQuery.textScalerOf(context);
+    final valueWidth = items.fold(0.0, (w, p) {
+      final painter = TextPainter(
+        text: TextSpan(text: formatRM(p.profitSen!), style: valueStyle),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+      )..layout();
+      return math.max(w, painter.width);
+    });
     return Column(
       children: [
         for (final (i, p) in items.indexed)
@@ -667,7 +683,10 @@ class TopProductBars extends StatelessWidget {
                           duration: Duration(milliseconds: 700 + i * 90),
                           curve: Curves.easeOutCubic,
                           builder: (context, t, _) => Container(
-                            width: math.max(4, (box.maxWidth - 80) * t),
+                            width: math.max(
+                              4,
+                              (box.maxWidth - valueWidth - 12) * t,
+                            ),
                             height: 10,
                             decoration: BoxDecoration(
                               color: p.profitSen! < 0
@@ -680,13 +699,7 @@ class TopProductBars extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          formatRM(p.profitSen!),
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
+                        Text(formatRM(p.profitSen!), style: valueStyle),
                       ],
                     ),
                   ),
