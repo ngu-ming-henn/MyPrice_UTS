@@ -1265,4 +1265,9 @@ const malayStrings = <String, String>{
       'Untung setiap produk dalam tempoh ini.',
   'Margin {pct}%': 'Margin {pct}%',
   '{units} sold': '{units} terjual',
+  'About': 'Perihal',
+  'Points': 'Mata',
+  'Use device settings': 'Guna tetapan peranti',
+  'Match the light or dark mode of your phone':
+      'Ikut mod cerah atau gelap telefon anda',
 };

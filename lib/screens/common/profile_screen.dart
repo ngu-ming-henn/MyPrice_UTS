@@ -39,6 +39,7 @@ class ProfileScreen extends StatelessWidget {
     if (user == null) return const Scaffold(body: LoadingView());
 
     final sections = <Widget>[
+      _Shortcuts(owner: user.isOwner),
       if (!user.isOwner) _MemberQrCard(user: user),
       _Section(
         title: context.tr('Account'),
@@ -516,6 +517,77 @@ class _Tile extends StatelessWidget {
       ),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: const Icon(Icons.chevron_right),
+    );
+  }
+}
+
+/// Round shortcuts under the header: orders, points, the map, about.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.owner});
+  final bool owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = owner
+        ? [
+            (Icons.receipt_long, 'Orders', '/staff/orders'),
+            (Icons.account_balance_wallet_outlined, 'Money', '/staff/money'),
+            (Icons.location_on_outlined, 'Map', '/shop'),
+            (Icons.info_outline, 'About', '/settings'),
+          ]
+        : [
+            (Icons.receipt_long, 'My orders', '/orders'),
+            (Icons.eco_outlined, 'Points', '/points'),
+            (Icons.location_on_outlined, 'Map', '/shop'),
+            (Icons.info_outline, 'About', '/settings'),
+          ];
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        child: Row(
+          children: [
+            for (final (icon, label, path) in items)
+              Expanded(
+                child: Pressable(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () =>
+                        path.startsWith('/orders') || path.startsWith('/staff/')
+                        ? context.go(path)
+                        : context.push(path),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: context.colors.primaryContainer,
+                            ),
+                            child: Icon(
+                              icon,
+                              color: context.colors.onPrimaryContainer,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            context.tr(label),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
