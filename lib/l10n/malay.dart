@@ -1270,4 +1270,55 @@ const malayStrings = <String, String>{
   'Use device settings': 'Guna tetapan peranti',
   'Match the light or dark mode of your phone':
       'Ikut mod cerah atau gelap telefon anda',
+  'Blackcurrant juice drink, rich in vitamin C.':
+      'Minuman jus blackcurrant, kaya dengan vitamin C.',
+  'Light, cooling chrysanthemum tea in a pack.':
+      'Teh bunga kekwa yang ringan dan menyejukkan dalam kotak.',
+  'Japanese-style green tea, lightly sweetened.':
+      'Teh hijau gaya Jepun, sedikit manis.',
+  'Fizzy orange soft drink. Best served cold.':
+      'Minuman ringan oren berkarbonat. Paling sedap sejuk.',
+  'Cultured milk drink with live cultures, 5 small bottles.':
+      'Minuman susu berkultur dengan kultur hidup, 5 botol kecil.',
+  'Strawberry flavoured milk drink with a straw.':
+      'Minuman susu perisa strawberi dengan straw.',
+  'Ipoh-style 3-in-1 white coffee: smooth, creamy and sweet.':
+      'Kopi putih 3-dalam-1 gaya Ipoh: lembut, berkrim dan manis.',
+  'Cameron Highlands black tea bags. Add hot water and milk.':
+      'Uncang teh hitam Cameron Highlands. Tambah air panas dan susu.',
+  'Crispy wafer fingers covered in milk chocolate.':
+      'Wafer rangup bersalut coklat susu.',
+  'Biscuit sticks dipped in chocolate.': 'Batang biskut bersalut coklat.',
+  'Chewy mint sweets in a roll.': 'Gula-gula pudina kenyal dalam satu gulung.',
+  'Crunchy cookies packed with chocolate chips.':
+      'Biskut rangup penuh cip coklat.',
+  'Stackable potato crisps with a light salty taste.':
+      'Kerepek kentang bersusun dengan rasa masin yang ringan.',
+  'Soft cake roll with chocolate cream, a quick bite.':
+      'Kek gulung lembut dengan krim coklat, snek ringkas.',
+  'Crispy wafer with hazelnut cream, covered in milk chocolate.':
+      'Wafer rangup dengan krim hazelnut, bersalut coklat susu.',
+  'Crunchy cheese-flavoured corn rings.': 'Cincin jagung rangup perisa keju.',
+  'Oat biscuits in small packs, a lighter snack.':
+      'Biskut oat dalam pek kecil, snek yang lebih ringan.',
+  'Spicy fried yellow noodles with egg, tofu and vegetables.':
+      'Mi kuning goreng pedas dengan telur, tauhu dan sayur.',
+  'Village-style fried rice with anchovies and kangkung.':
+      'Nasi goreng kampung dengan ikan bilis dan kangkung.',
+  'Steamed chicken with fragrant rice, chilli sauce and soup.':
+      'Ayam kukus dengan nasi wangi, sos cili dan sup.',
+  'Flaky flatbread with a side of dhal curry.':
+      'Roti canai rangup dengan kuah dal.',
+  'Egg mayo sandwich in soft white bread.':
+      'Sandwic telur mayo dalam roti putih lembut.',
+  'Fresh local banana, a quick healthy snack.':
+      'Pisang tempatan segar, snek sihat yang cepat.',
+  'Crisp, sweet red apple.': 'Epal merah yang rangup dan manis.',
+  'Pandan rice balls with palm sugar inside, rolled in coconut.':
+      'Bebola pulut pandan berinti gula Melaka, disalut kelapa.',
+  'Soft steamed bun filled with sweet red bean paste.':
+      'Pau kukus lembut berinti kacang merah manis.',
+  'Layered glutinous rice and pandan custard.':
+      'Kuih berlapis pulut dan kastard pandan.',
+  'Browse all products': 'Lihat semua produk',
 };

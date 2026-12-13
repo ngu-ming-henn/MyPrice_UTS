@@ -163,57 +163,31 @@ class SoundWave extends StatelessWidget {
   }
 }
 
-/// "Tap the AI and say what you want…": the pill at the bottom of Home
-/// that opens the voice assistant.
-class AiBar extends StatelessWidget {
-  const AiBar({super.key, required this.onTap});
+/// The round AI button at the end of the student's bottom bar: tap it and
+/// say what you want. It glows softly so it is easy to find.
+class AiNavButton extends StatelessWidget {
+  const AiNavButton({super.key, required this.onTap});
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      label: context.tr('Ask the SmartShop AI by voice'),
-      excludeSemantics: true,
-      child: Material(
-        color: theme.colorScheme.surface,
-        elevation: 6,
-        shadowColor: AppColors.primaryBright.withValues(alpha: 0.35),
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: AppColors.primaryBright.withValues(alpha: 0.35),
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryBright.withValues(alpha: 0.45),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox.square(
-                  dimension: 40,
-                  child: FittedBox(child: AiOrb(size: 40)),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    context.tr('Tap the AI and say what you want…'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Icon(Icons.mic_none_rounded, color: context.brand),
-              ],
-            ),
-          ),
-        ),
+        ],
+      ),
+      child: AiOrb(
+        size: 64,
+        onTap: onTap,
+        semanticLabel: context.tr('Ask the SmartShop AI by voice'),
       ),
     );
   }

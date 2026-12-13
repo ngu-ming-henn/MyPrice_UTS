@@ -67,3 +67,25 @@ Wikimedia Commons photos: the licence and author below.
 | Sanitary Pads (10 pcs) | Wikimedia Commons | CC BY-SA 4.0 | Cat Shu | https://commons.wikimedia.org/wiki/File:Sanitary_napkin,_Carnation,_Made_in_Taiwan.jpg |
 | Reusable Water Bottle 500ml | Wikimedia Commons | CC0 | Worlds Direction | https://commons.wikimedia.org/wiki/File:Multiple_reusable_water_bottles.jpg |
 | Lanyard with Card Holder | Wikimedia Commons | CC BY-SA 4.0 | Nicolas Rück (WMDE) | https://commons.wikimedia.org/wiki/File:WMDE-Give-Aways_Lanyard_mit_Wikipedia-Logo.jpg |
+| Ribena Blackcurrant 330ml | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/5054267007895 |
+| Pokka Green Tea 500ml | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/8888196188915 |
+| F&N Orange 325ml | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/9556570311011 |
+| Dutch Lady Strawberry Milk 200ml | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/9556166020433 |
+| Old Town White Coffee (15 sachets) | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/9555313900024 |
+| KitKat 4 Finger | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/6294003532987 |
+| Pocky Chocolate | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/8851019510118 |
+| Mentos Mint Roll | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/01925239 |
+| Pringles Original 107g | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/5053990167807 |
+| Gardenia Twiggies Chocolate | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/9556231131033 |
+| Kinder Bueno | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/0009800552108 |
+| Super Ring Cheese | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/9556023331597 |
+| Oat Krunch (8 packs) | Open Food Facts | CC BY-SA 3.0 | Open Food Facts contributors | https://world.openfoodfacts.org/product/9556439885141 |
+| Mee Goreng Mamak | Wikimedia Commons | CC0 | Wiki Farazi | https://commons.wikimedia.org/wiki/File:Mee_goreng_mamak_20231114_133123.jpg |
+| Nasi Goreng Kampung | Wikimedia Commons | CC BY 2.0 | shankar s. from Dubai, united arab emira | https://commons.wikimedia.org/wiki/File:Nasi_Goreng_Kampung_(11967588375).jpg |
+| Chicken Rice | Wikimedia Commons | CC BY 4.0 | Misaochan | https://commons.wikimedia.org/wiki/File:Hainanese_chicken_rice.jpg |
+| Roti Canai with Dhal | Wikimedia Commons | CC BY-SA 3.0 | Qwerty Binary | https://commons.wikimedia.org/wiki/File:Roti_canai_2.jpg |
+| Egg Sandwich | Wikimedia Commons | CC BY-SA 4.0 | David Gossow | https://commons.wikimedia.org/wiki/File:Egg_Sandwich.jpg |
+| Red Apple | Wikimedia Commons | CC BY 2.0 | Abhijit Tembhekar from Mumbai, India | https://commons.wikimedia.org/wiki/File:Red_Apple.jpg |
+| Onde-onde (5 pcs) | Wikimedia Commons | CC BY-SA 4.0 | Robijuniarta | https://commons.wikimedia.org/wiki/File:Klepon_Khas_Tulungagung.jpg |
+| Pau Kacang Merah | Wikimedia Commons | CC BY 2.0 | Guilhem Vellut from Paris, France | https://commons.wikimedia.org/wiki/File:Steamed_bun_stuffed_with_sweet_red_beans_@_Lai-Lai_Ken_@_Paris_(32180464713).jpg |
+| Kuih Seri Muka | Wikimedia Commons | Public domain | SimonLyall | https://commons.wikimedia.org/wiki/File:Seri_Muka1.JPG |

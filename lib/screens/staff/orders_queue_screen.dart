@@ -196,10 +196,14 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
             ],
           ),
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _scanPickup,
-          icon: const Icon(Icons.qr_code_scanner),
-          label: Text(context.tr('Scan pickup QR')),
+        // Above the floating bottom bar (the page runs behind it).
+        floatingActionButton: Padding(
+          padding: EdgeInsets.only(bottom: context.navBarRoom),
+          child: FloatingActionButton.extended(
+            onPressed: _scanPickup,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: Text(context.tr('Scan pickup QR')),
+          ),
         ),
         body: vm.error != null
             ? ErrorView(error: vm.error!)

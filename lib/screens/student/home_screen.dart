@@ -16,15 +16,16 @@ import '../../widgets/cart_button.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deal_widgets.dart';
 import '../../widgets/feature_carousel.dart';
+import '../../widgets/floating_nav_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
 import '../../widgets/user_avatar.dart';
 
-/// Student Home in the soft AI-assistant style: greeting, quick chips, the
-/// UTS campus banner, recommendations, a tip from the AI, categories, Save
-/// Food deals and the green campus card. The AI bar at the bottom opens the
-/// voice assistant. Sections slide in one after another. Data and actions:
-/// [HomeViewModel].
+/// Student Home in the soft AI-assistant style: greeting and search, quick
+/// chips, one photo carousel (the koperasi, the AI tip, the planner, green
+/// shopping), categories, Save Food deals, then every product in two
+/// columns. The AI orb in the bottom bar opens the voice assistant.
+/// Sections slide in one after another. Data and actions: [HomeViewModel].
 class StudentHomeScreen extends StatelessWidget {
   const StudentHomeScreen({super.key});
 
@@ -34,11 +35,6 @@ class StudentHomeScreen extends StatelessWidget {
     return PearlBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-        floatingActionButton: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: AiBar(onTap: () => context.push('/assistant?listen=1')),
-        ),
         body: SafeArea(
           bottom: false,
           child: Builder(
@@ -58,6 +54,15 @@ class StudentHomeScreen extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: context.tr('Search products'),
                       prefixIcon: const Icon(Icons.search),
+                      // Or just say it: the AI listens.
+                      suffixIcon: IconButton(
+                        tooltip: context.tr('Ask the SmartShop AI by voice'),
+                        icon: Icon(
+                          Icons.mic_none_rounded,
+                          color: context.brand,
+                        ),
+                        onPressed: () => context.push('/assistant?listen=1'),
+                      ),
                       border: const OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(28)),
                       ),
@@ -69,7 +74,21 @@ class StudentHomeScreen extends StatelessWidget {
                 ),
                 _QuickChips(mealQuestion: ask),
                 _ReadyOrdersBanner(orders: vm.readyOrders),
-                const _CampusBanner(),
+                // The koperasi, the AI tip, the planner and green shopping:
+                // one rectangle, swipe (or wait) to see the next.
+                _FeatureCarousel(dayPart: vm.dayPart, question: ask),
+                CategoriesAndDeal(
+                  featured: vm.featured,
+                  covers: vm.categoryCovers,
+                ),
+                if (deals.isNotEmpty) ...[
+                  SectionHeader(
+                    title: '🍞 ${context.tr('Save Food deals')}',
+                    action: context.tr('See all'),
+                    onAction: () => context.push('/products?saveFood=1'),
+                  ),
+                  _ProductCarousel(products: deals),
+                ],
                 SectionHeader(
                   title: '✨ ${context.tr('Recommended for you')}',
                   action: context.tr('See all'),
@@ -90,35 +109,68 @@ class StudentHomeScreen extends StatelessWidget {
                           ? 'The koperasi has not added any products.'
                           : 'Check back after the next delivery.',
                     ),
-                  )
-                else
-                  _ProductCarousel(products: popular.take(10).toList()),
-                // AI tip, AI Budget Planner and green shopping: one
-                // rectangle, swipe (or wait) to see the next.
-                _FeatureCarousel(dayPart: vm.dayPart, question: ask),
-                CategoriesAndDeal(
-                  featured: vm.featured,
-                  covers: vm.categoryCovers,
-                ),
-                if (deals.isNotEmpty) ...[
-                  SectionHeader(
-                    title: '🍞 ${context.tr('Save Food deals')}',
-                    action: context.tr('See all'),
-                    onAction: () => context.push('/products?saveFood=1'),
                   ),
-                  _ProductCarousel(products: deals),
-                ],
               ];
+              // Everything else in stock, best sellers first, two a row
+              // (the Save Food deals are already in their row above).
+              final more = popular.where((p) => !p.isOnSaveFood).toList();
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-              return ListView(
-                // Room for the AI bar.
-                padding: const EdgeInsets.only(bottom: 104),
-                children: [
-                  for (var i = 0; i < sections.length; i++)
-                    FadeSlideIn(
-                      delay: stagger(i, stepMs: 60),
-                      child: sections[i],
+              return CustomScrollView(
+                slivers: [
+                  SliverList.list(
+                    children: [
+                      for (var i = 0; i < sections.length; i++)
+                        FadeSlideIn(
+                          delay: stagger(i, stepMs: 60),
+                          child: sections[i],
+                        ),
+                    ],
+                  ),
+                  if (more.isNotEmpty) ...[
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      sliver: SliverGrid.builder(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: gridColumns(
+                            context,
+                            minTileWidth: 160,
+                          ),
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: 150 + 76 * textScale,
+                        ),
+                        itemCount: more.length,
+                        itemBuilder: (context, i) => FadeSlideIn(
+                          delay: stagger(i % 6, stepMs: 50),
+                          offset: 18,
+                          child: ProductCard(
+                            product: more[i],
+                            width: null,
+                            onTap: () =>
+                                context.push(productPath(more[i].barcode)),
+                          ),
+                        ),
+                      ),
                     ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                          onPressed: () => context.push('/products'),
+                          icon: const Icon(Icons.grid_view_rounded),
+                          label: Text(context.tr('Browse all products')),
+                        ),
+                      ),
+                    ),
+                  ],
+                  // Room to scroll the last row clear of the bottom bar.
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: 24 + context.navBarRoom),
+                  ),
                 ],
               );
             },
@@ -277,98 +329,6 @@ class _QuickChips extends StatelessWidget {
   }
 }
 
-/// The UTS campus in Sibu: where the koperasi is. Tap for the map.
-/// Photo: Cerevisae, CC BY-SA 4.0, via Wikimedia Commons.
-class _CampusBanner extends StatelessWidget {
-  const _CampusBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final open = ShopLocation.isOpen(DateTime.now());
-    String time(int hour) => formatTime(DateTime(2000, 1, 1, hour));
-    const light = Colors.white;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Pressable(
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => context.push('/shop'),
-            child: SizedBox(
-              height: 168,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const ExcludeSemantics(
-                    child: Image(
-                      image: AssetImage('assets/images/uts_campus.jpg'),
-                      fit: BoxFit.cover,
-                      alignment: Alignment(0.2, 0),
-                    ),
-                  ),
-                  // Dark at the bottom, so the white text is easy to read.
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppColors.primary.withValues(alpha: 0.05),
-                          AppColors.primary.withValues(alpha: 0.88),
-                        ],
-                        stops: const [0.25, 0.75],
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          context.tr('UTS Koperasi · Sibu'),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: light,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          '${open ? context.tr('Open now · until {time}', {'time': time(AppRules.closingHour)}) : context.tr('Closed now · opens {time}', {'time': time(AppRules.openingHour)})}'
-                          ' · ${context.tr('Pre-order, skip the queue')}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: light,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            context.tr('Photo: {author}, CC BY-SA 4.0', {
-                              'author': 'Cerevisae',
-                            }),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: light.withValues(alpha: 0.9),
-                              fontSize: 10,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The AI tip for this time of day, the AI Budget Planner and green
 /// shopping, in one rectangle: swipe, or wait. Each has a related photo
 /// (Wikimedia Commons, CC BY-SA, credited on the slide and in About).
@@ -397,6 +357,8 @@ class _FeatureCarousel extends StatelessWidget {
       'Photo: {author}, CC BY-SA {licence}',
       {'author': author, 'licence': licence},
     );
+    final open = ShopLocation.isOpen(DateTime.now());
+    String time(int hour) => formatTime(DateTime(2000, 1, 1, hour));
     Widget badge(IconData icon) => Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -409,6 +371,18 @@ class _FeatureCarousel extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: FeatureCarousel(
         slides: [
+          // Where the koperasi is, and whether it is open.
+          FeatureSlide(
+            image: 'assets/images/uts_campus.jpg',
+            tint: AppColors.primary,
+            leading: badge(Icons.storefront_rounded),
+            title: context.tr('UTS Koperasi · Sibu'),
+            body:
+                '${open ? context.tr('Open now · until {time}', {'time': time(AppRules.closingHour)}) : context.tr('Closed now · opens {time}', {'time': time(AppRules.openingHour)})}'
+                ' · ${context.tr('Pre-order, skip the queue')}',
+            credit: photo('Cerevisae'),
+            onTap: () => context.push('/shop'),
+          ),
           // A meal the AI could suggest.
           FeatureSlide(
             image: 'assets/images/slide_meal.jpg',
