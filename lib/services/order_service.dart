@@ -224,12 +224,12 @@ class OrderService {
 
   /// S6: staff tap "Cancel uncollected" when the koperasi closes. Every
   /// READY order past the pickup window is cancelled and its stock restored.
-  /// Returns how many orders were cancelled.
-  Future<int> cancelUncollected({required String staffId}) async {
+  /// Returns the orders that were cancelled.
+  Future<List<Order>> cancelUncollected({required String staffId}) async {
     final snap = await _orders
         .where('status', isEqualTo: OrderStatus.ready)
         .get();
-    var cancelled = 0;
+    final cancelled = <Order>[];
     for (final order in snap.docs.map(Order.fromDoc)) {
       if (!order.isUncollected()) continue;
       try {
@@ -238,7 +238,7 @@ class OrderService {
           staffId: staffId,
           reason: CancelReason.notCollected,
         );
-        cancelled++;
+        cancelled.add(order);
       } on AppException {
         // Collected or cancelled at the same moment: nothing to do.
       }

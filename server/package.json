@@ -1,0 +1,14 @@
+{
+  "name": "smartshop-pay",
+  "private": true,
+  "type": "module",
+  "description": "SmartShop payment server: a Cloudflare Worker between the app and Stripe (test mode).",
+  "scripts": {
+    "test": "node --test",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

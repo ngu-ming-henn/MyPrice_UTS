@@ -10,12 +10,17 @@ import '../../models/payment.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/wallet_view_model.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/common.dart';
 import '../../widgets/payment_widgets.dart';
+import '../../widgets/secure_card_field.dart';
 
 /// Add a card: the card fills in as it is typed, turns over for the CVV,
 /// and wears the design picked under it. Saving sends the card to the
 /// payment company, which gives back a token; the phone keeps only the
 /// token, brand, last 4 digits, name and expiry. Returns the saved card.
+///
+/// With Stripe on, the number, expiry and CVC are typed into Stripe's own
+/// secure field instead of the app's, and never pass through the app.
 class AddCardScreen extends StatefulWidget {
   const AddCardScreen({super.key});
 
@@ -32,6 +37,11 @@ class _AddCardScreenState extends State<AddCardScreen> {
   int _design = 0;
   bool _busy = false;
   String? _problem;
+
+  /// Stripe's card field: what it says has been typed, and whether the
+  /// CVC is being typed.
+  EnteredCard _entered = const EnteredCard();
+  bool _enteringCvc = false;
 
   @override
   void initState() {
@@ -59,7 +69,14 @@ class _AddCardScreenState extends State<AddCardScreen> {
     _cvc.text = '123';
   }
 
+  void _copyTest(String number) {
+    Clipboard.setData(ClipboardData(text: digitsOnly(number)));
+    showSnack(context, context.tr('Copied. Paste it into the card number.'));
+  }
+
   Future<void> _save() async {
+    final wallet = context.read<WalletViewModel>();
+    if (wallet.secureCardField) return _saveEntered(wallet);
     final expiry = digitsOnly(_expiry.text);
     if (expiry.length != 4) {
       setState(() => _problem = context.tr('Enter the expiry date as MM/YY.'));
@@ -69,20 +86,43 @@ class _AddCardScreenState extends State<AddCardScreen> {
       setState(() => _problem = context.tr('Enter the name on the card.'));
       return;
     }
-    final wallet = context.read<WalletViewModel>();
-    setState(() {
-      _busy = true;
-      _problem = null;
-    });
-    try {
-      final card = await wallet.addCard(
+    await _saving(
+      () => wallet.addCard(
         number: _number.text,
         holder: _name.text,
         expMonth: int.parse(expiry.substring(0, 2)),
         expYear: 2000 + int.parse(expiry.substring(2)),
         cvc: _cvc.text,
         design: _design,
+      ),
+    );
+  }
+
+  /// Stripe's card field: Stripe checks the card with the bank (its own
+  /// page, if the card asks for it) and saves it.
+  Future<void> _saveEntered(WalletViewModel wallet) async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _problem = context.tr('Enter the name on the card.'));
+      return;
+    }
+    if (!_entered.complete) {
+      setState(
+        () => _problem = context.tr('Fill in the card number, expiry and CVC.'),
       );
+      return;
+    }
+    await _saving(
+      () => wallet.addEnteredCard(holder: _name.text, design: _design),
+    );
+  }
+
+  Future<void> _saving(Future<SavedCard> Function() save) async {
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    try {
+      final card = await save();
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       context.pop(card);
@@ -99,8 +139,19 @@ class _AddCardScreenState extends State<AddCardScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final brand = brandOf(_number.text);
-    final back = _cvcFocus.hasFocus;
+    final secure = context.read<WalletViewModel>().secureCardField;
+    final brand = secure ? _entered.brand : brandOf(_number.text);
+    final back = secure ? _enteringCvc : _cvcFocus.hasFocus;
+    final nameField = TextField(
+      controller: _name,
+      textCapitalization: TextCapitalization.characters,
+      autofillHints: const [AutofillHints.creditCardName],
+      textInputAction: TextInputAction.next,
+      decoration: InputDecoration(
+        labelText: context.tr('Name on card'),
+        prefixIcon: const Icon(Icons.person_outline),
+      ),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Add a card'))),
       body: ListView(
@@ -113,12 +164,15 @@ class _AddCardScreenState extends State<AddCardScreen> {
               child: SavedCardView(
                 key: ValueKey(back),
                 brand: brand,
-                number: maskedNumber(_number.text, brand),
+                number: secure
+                    ? _entered.number
+                    : maskedNumber(_number.text, brand),
                 holder: _name.text,
-                expiry: _expiry.text,
+                expiry: secure ? _entered.expiry : _expiry.text,
                 design: _design,
                 back: back,
-                cvc: _cvc.text,
+                // Stripe's field never tells the app the CVC.
+                cvc: secure ? '' : _cvc.text,
               ),
             ),
           ),
@@ -177,67 +231,69 @@ class _AddCardScreenState extends State<AddCardScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          TextField(
-            controller: _number,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.creditCardNumber],
-            inputFormatters: [_CardNumberFormatter()],
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: context.tr('Card number'),
-              prefixIcon: const Icon(Icons.credit_card_rounded),
-              suffixText: _number.text.isEmpty ? null : brandName(brand),
+          if (secure) ...[
+            nameField,
+            const SizedBox(height: 12),
+            SecureCardField(
+              onChanged: (card) => setState(() => _entered = card),
+              onCvcFocus: (cvc) => setState(() => _enteringCvc = cvc),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.characters,
-            autofillHints: const [AutofillHints.creditCardName],
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: context.tr('Name on card'),
-              prefixIcon: const Icon(Icons.person_outline),
+          ] else ...[
+            TextField(
+              controller: _number,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.creditCardNumber],
+              inputFormatters: [_CardNumberFormatter()],
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: context.tr('Card number'),
+                prefixIcon: const Icon(Icons.credit_card_rounded),
+                suffixText: _number.text.isEmpty ? null : brandName(brand),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _expiry,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.creditCardExpirationDate],
-                  inputFormatters: [_ExpiryFormatter()],
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: context.tr('Expiry'),
-                    hintText: 'MM/YY',
-                    prefixIcon: const Icon(Icons.event_outlined),
+            const SizedBox(height: 12),
+            nameField,
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _expiry,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [
+                      AutofillHints.creditCardExpirationDate,
+                    ],
+                    inputFormatters: [_ExpiryFormatter()],
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: context.tr('Expiry'),
+                      hintText: 'MM/YY',
+                      prefixIcon: const Icon(Icons.event_outlined),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: _cvc,
-                  focusNode: _cvcFocus,
-                  keyboardType: TextInputType.number,
-                  obscureText: true,
-                  autofillHints: const [AutofillHints.creditCardSecurityCode],
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(4),
-                  ],
-                  onSubmitted: (_) => _save(),
-                  decoration: InputDecoration(
-                    labelText: 'CVV',
-                    prefixIcon: const Icon(Icons.lock_outline),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _cvc,
+                    focusNode: _cvcFocus,
+                    keyboardType: TextInputType.number,
+                    obscureText: true,
+                    autofillHints: const [AutofillHints.creditCardSecurityCode],
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(4),
+                    ],
+                    onSubmitted: (_) => _save(),
+                    decoration: InputDecoration(
+                      labelText: 'CVV',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           // Test mode: the payment company's test cards.
           Container(
@@ -250,29 +306,56 @@ class _AddCardScreenState extends State<AddCardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🧪 ${context.tr('Test mode: use a test card')}',
+                  '🧪 ${secure ? context.tr('Stripe test mode: use a test card') : context.tr('Test mode: use a test card')}',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final (number, label) in [
-                      (TestCards.paid, 'Paid'),
-                      (TestCards.needsCode, 'Asks for a code'),
-                      (TestCards.declined, 'Declined'),
-                    ])
-                      ActionChip(
-                        label: Text(
-                          '•••• ${number.substring(12)} · ${context.tr(label)}',
+                if (secure) ...[
+                  // Stripe's field cannot be filled in by the app: copy and
+                  // paste.
+                  for (final (number, label) in TestCards.stripe)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      title: Text(
+                        number,
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                          fontWeight: FontWeight.w700,
                         ),
-                        onPressed: () => _fillTest(number),
                       ),
-                  ],
-                ),
+                      subtitle: Text(context.tr(label)),
+                      trailing: IconButton(
+                        tooltip: context.tr('Copy'),
+                        icon: const Icon(Icons.copy_rounded),
+                        onPressed: () => _copyTest(number),
+                      ),
+                    ),
+                  Text(
+                    context.tr('Any future expiry date and any 3-digit CVC.'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ] else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final (number, label) in [
+                        (TestCards.paid, 'Paid'),
+                        (TestCards.needsCode, 'Asks for a code'),
+                        (TestCards.declined, 'Declined'),
+                      ])
+                        ActionChip(
+                          label: Text(
+                            '•••• ${number.substring(12)} · ${context.tr(label)}',
+                          ),
+                          onPressed: () => _fillTest(number),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -296,10 +379,16 @@ class _AddCardScreenState extends State<AddCardScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            context.tr(
-              'Only a token and the last 4 digits are kept on this phone. '
-              'The full card number and CVV are never saved.',
-            ),
+            secure
+                ? context.tr(
+                    'Secured by Stripe: the card number goes straight to '
+                    'Stripe and never passes through this app. This phone '
+                    'keeps only a token and the last 4 digits.',
+                  )
+                : context.tr(
+                    'Only a token and the last 4 digits are kept on this '
+                    'phone. The full card number and CVV are never saved.',
+                  ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),

@@ -1411,4 +1411,72 @@ const malayStrings = <String, String>{
   'Wrong code. Try again.': 'Kod salah. Cuba lagi.',
   'Wrong PIN. Try again.': 'PIN salah. Cuba lagi.',
   'Ask AI': 'Tanya AI',
+  'Copied. Paste it into the card number.':
+      'Disalin. Tampal ke dalam nombor kad.',
+  'Fill in the card number, expiry and CVC.':
+      'Isi nombor kad, tarikh luput dan CVC.',
+  'Stripe test mode: use a test card':
+      'Mod ujian Stripe: guna kad ujian',
+  'Copy':
+      'Salin',
+  'Any future expiry date and any 3-digit CVC.':
+      'Mana-mana tarikh luput akan datang dan mana-mana CVC 3 digit.',
+  'Card number, expiry and CVC':
+      'Nombor kad, tarikh luput dan CVC',
+  'Secured by Stripe: the card number goes straight to Stripe and never passes through this app. This phone keeps only a token and the last 4 digits.':
+      'Dilindungi oleh Stripe: nombor kad terus ke Stripe dan tidak melalui aplikasi ini. Telefon ini hanya menyimpan token dan 4 digit terakhir.',
+  'Asks the bank to check':
+      'Bank akan minta pengesahan',
+  'Declined when paying':
+      'Ditolak semasa membayar',
+  'Your bank did not accept this card. Try another card.':
+      'Bank anda tidak menerima kad ini. Cuba kad lain.',
+  'The payment did not go through. Try again.':
+      'Pembayaran tidak berjaya. Cuba lagi.',
+  'Payment cancelled.':
+      'Pembayaran dibatalkan.',
+  'Card payments are not set up on this phone.':
+      'Pembayaran kad belum disediakan di telefon ini.',
+  'Sign in again to pay by card.':
+      'Log masuk semula untuk membayar dengan kad.',
+  'The payment server did not answer. Try again.':
+      'Pelayan pembayaran tidak menjawab. Cuba lagi.',
+  'No connection to the payment server. Check your internet.':
+      'Tiada sambungan ke pelayan pembayaran. Semak internet anda.',
+  'The payment server said no (HTTP {code}).':
+      'Pelayan pembayaran menolak (HTTP {code}).',
+  'Card payments start at RM 2.00. Pick another way to pay.':
+      'Pembayaran kad bermula dari RM 2.00. Pilih cara bayaran lain.',
+  'Card payments start at RM 2.00.':
+      'Pembayaran kad bermula dari RM 2.00.',
+  'This card is not saved to your account. Add it again.':
+      'Kad ini tidak disimpan dalam akaun anda. Tambah semula.',
+  'Sign in to pay by card.':
+      'Log masuk untuk membayar dengan kad.',
+  'Your sign-in has expired. Sign in again.':
+      'Log masuk anda telah tamat. Log masuk semula.',
+  'This sign-in is for another app.':
+      'Log masuk ini untuk aplikasi lain.',
+  'Only a cancelled order is refunded.':
+      'Hanya pesanan yang dibatalkan dibayar balik.',
+  'You cannot refund this order.':
+      'Anda tidak boleh membayar balik pesanan ini.',
+  'The payment server only works with Stripe test keys.':
+      'Pelayan pembayaran hanya berfungsi dengan kunci ujian Stripe.',
+  'The payment server is not set up (Stripe key).':
+      'Pelayan pembayaran belum disediakan (kunci Stripe).',
+  'The payment server had a problem. Try again.':
+      'Pelayan pembayaran menghadapi masalah. Cuba lagi.',
+  'Pick a saved card.':
+      'Pilih kad yang disimpan.',
+  'This amount cannot be paid by card.':
+      'Jumlah ini tidak boleh dibayar dengan kad.',
+  'Sign in with your email to pay by card.':
+      'Log masuk dengan e-mel anda untuk membayar dengan kad.',
+  'This card is not yours.':
+      'Kad ini bukan milik anda.',
+  'This payment is not for this order.':
+      'Pembayaran ini bukan untuk pesanan ini.',
+  'Your card was declined.':
+      'Kad anda ditolak.',
 };

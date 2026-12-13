@@ -7,6 +7,7 @@ import '../services/budget_planner_service.dart';
 import '../services/location_service.dart';
 import '../services/money_service.dart';
 import '../services/order_service.dart';
+import '../services/payment_gateway.dart';
 import '../services/speech_service.dart';
 import '../services/product_service.dart';
 import '../services/stock_service.dart';
@@ -333,6 +334,7 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
           (c) => OrderViewModel(
             c.read<OrderService>(),
             state.pathParameters['id']!,
+            payments: c.read<PaymentGateway>(),
           ),
           const OrderDetailScreen(),
         ),
@@ -426,7 +428,11 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
           GoRoute(
             path: '/staff/orders',
             builder: (_, _) => _mvvm(
-              (c) => OrdersQueueViewModel(c.read<OrderService>(), uid()),
+              (c) => OrdersQueueViewModel(
+                c.read<OrderService>(),
+                uid(),
+                payments: c.read<PaymentGateway>(),
+              ),
               const OrdersQueueScreen(),
             ),
           ),

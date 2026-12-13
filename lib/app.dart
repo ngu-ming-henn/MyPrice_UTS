@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/payment_config.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'l10n/strings.dart';
@@ -24,6 +26,7 @@ import 'services/payment_gateway.dart';
 import 'services/product_service.dart';
 import 'services/speech_service.dart';
 import 'services/stock_service.dart';
+import 'services/stripe_gateway.dart';
 
 class SmartShopApp extends StatefulWidget {
   const SmartShopApp({super.key, required this.prefs});
@@ -50,9 +53,17 @@ class _SmartShopAppState extends State<SmartShopApp> {
   late final SettingsViewModel _settings = SettingsViewModel(widget.prefs);
   late final CardStore _cards = CardStore(widget.prefs);
 
-  /// Paying in the app: the test mode until a real payment company (and a
-  /// server for its secret key) is set up.
-  final PaymentGateway _gateway = SandboxGateway();
+  /// Paying in the app: cards through Stripe's test mode once the payment
+  /// server is set up (core/payment_config.dart), else the app's own test
+  /// mode.
+  late final PaymentGateway _gateway = PaymentConfig.stripeOn
+      ? StripeGateway(
+          server: PaymentServer(
+            PaymentConfig.paymentServerUrl,
+            idToken: _authService.idToken,
+          ),
+        )
+      : SandboxGateway();
   late final WalletViewModel _wallet = WalletViewModel(
     _cards,
     _gateway,
@@ -111,6 +122,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
         Provider.value(value: _moneyService),
         Provider.value(value: _budgetPlanner),
         Provider.value(value: _speech),
+        Provider.value(value: _gateway),
         ChangeNotifierProvider.value(value: _wallet),
         ChangeNotifierProvider.value(value: _auth),
         ChangeNotifierProvider.value(value: _cart),
@@ -129,6 +141,21 @@ class _SmartShopAppState extends State<SmartShopApp> {
           supportedLocales: AppStrings.supportedLocales,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           routerConfig: _router,
+          // Status bar icons dark on light pages and light in dark mode.
+          // The navy screens (opening, sign-in, profile) set their own.
+          builder: (context, child) {
+            final dark = Theme.of(context).brightness == Brightness.dark;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: dark
+                    ? Brightness.light
+                    : Brightness.dark,
+                statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+              ),
+              child: child!,
+            );
+          },
         ),
       ),
     );

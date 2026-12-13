@@ -25,6 +25,16 @@ CardBrand brandOf(String number) {
   return CardBrand.other;
 }
 
+/// The brand as the payment company names it ("Visa", "MasterCard",
+/// "AmericanExpress", "amex"…).
+CardBrand cardBrandNamed(String? name) {
+  final n = (name ?? '').toLowerCase();
+  if (n.contains('visa')) return CardBrand.visa;
+  if (n.contains('master')) return CardBrand.mastercard;
+  if (n.contains('amex') || n.contains('american')) return CardBrand.amex;
+  return CardBrand.other;
+}
+
 String brandName(CardBrand brand) => switch (brand) {
   CardBrand.visa => 'Visa',
   CardBrand.mastercard => 'Mastercard',
@@ -153,7 +163,19 @@ class TestCards {
   /// The code the test bank "sends", and the test e-wallet PIN.
   static const code = '123456';
   static const pin = '123456';
+
+  /// Stripe's test cards, typed into Stripe's card field (any future
+  /// expiry, any CVC): paid; asks the bank (3-D Secure) every time; saves
+  /// but is declined when paying.
+  static const stripe = [
+    ('4242 4242 4242 4242', 'Paid'),
+    ('4000 0027 6000 3184', 'Asks the bank to check'),
+    ('4000 0000 0000 0341', 'Declined when paying'),
+  ];
 }
+
+/// Stripe's smallest charge in ringgit: RM 2.00.
+const minCardSen = 200;
 
 /// The ways a student can pay; all but cash are paid in the app.
 const studentPaymentChoices = [

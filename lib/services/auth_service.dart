@@ -20,6 +20,9 @@ class AuthService {
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
+  /// The sign-in token the payment server checks (renewed when old).
+  Future<String?> idToken() async => _auth.currentUser?.getIdToken();
+
   /// Includes metadata changes so we can tell "not in the local cache yet"
   /// apart from "really does not exist on the server".
   Stream<DocumentSnapshot<Map<String, dynamic>>> watchUserDoc(String uid) =>

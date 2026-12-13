@@ -1,15 +1,19 @@
 import '../../models/order.dart';
 import '../../services/order_service.dart';
+import '../../services/payment_gateway.dart';
 import '../view_model.dart';
 
 /// Orders queue: live pending / ready orders and the staff actions on them
-/// (accept & pack, collect, reject / cancel, cancel uncollected).
+/// (accept & pack, collect, reject / cancel, cancel uncollected). Orders
+/// paid in the app get their money back when cancelled ([payments]).
 class OrdersQueueViewModel extends ViewModel {
-  OrdersQueueViewModel(this._orders, this._staffId) {
+  OrdersQueueViewModel(this._orders, this._staffId, {PaymentGateway? payments})
+    : _payments = payments {
     follow(_orders.watchQueue(), (list) => _queue = list);
   }
 
   final OrderService _orders;
+  final PaymentGateway? _payments;
   final String _staffId;
   List<Order>? _queue;
   final _busyIds = <String>{};
@@ -56,9 +60,12 @@ class OrdersQueueViewModel extends ViewModel {
     ),
   );
 
-  /// Reject a pending order or cancel a ready one (stock goes back).
-  Future<void> cancel(Order o) =>
-      _forOrder(o.id, () => _orders.cancelByStaff(o.id, staffId: _staffId));
+  /// Reject a pending order or cancel a ready one (stock goes back, and
+  /// the money if it was paid in the app).
+  Future<void> cancel(Order o) => _forOrder(o.id, () async {
+    await _orders.cancelByStaff(o.id, staffId: _staffId);
+    await _payments?.refundOrder(o);
+  });
 
   /// The order behind a scanned pickup QR, or null.
   Future<Order?> findByPickupCode(String code) =>
@@ -72,7 +79,18 @@ class OrdersQueueViewModel extends ViewModel {
     cancellingUncollected = true;
     notify();
     try {
-      return await _orders.cancelUncollected(staffId: _staffId);
+      final cancelled = await _orders.cancelUncollected(staffId: _staffId);
+      // Every refund is tried, even if one fails.
+      Object? failed;
+      for (final o in cancelled) {
+        try {
+          await _payments?.refundOrder(o);
+        } catch (e) {
+          failed ??= e;
+        }
+      }
+      if (failed != null) throw failed;
+      return cancelled.length;
     } finally {
       cancellingUncollected = false;
       notify();

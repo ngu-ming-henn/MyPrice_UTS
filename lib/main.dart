@@ -7,9 +7,11 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/payment_config.dart';
 import 'core/theme.dart';
 import 'firebase_options.dart';
 import 'services/notification_service.dart';
+import 'services/stripe_gateway.dart';
 
 /// `flutter run --dart-define=USE_FIREBASE_EMULATOR=true` talks to the
 /// Firebase Local Emulator Suite (`firebase emulators:start`) instead of the
@@ -51,6 +53,14 @@ Future<void> main() async {
   await _freshOfflineCopyAfterSwitch(prefs);
   await initializeDateFormatting('ms'); // Malay month names
   await NotificationService.instance.init();
+  if (PaymentConfig.stripeOn) {
+    try {
+      await FlutterStripeSdk.start(PaymentConfig.stripePublishableKey);
+    } catch (e) {
+      // Shown again when paying by card; the rest of the app works.
+      debugPrint('Stripe could not start: $e');
+    }
+  }
 
   runApp(SmartShopApp(prefs: prefs));
 }

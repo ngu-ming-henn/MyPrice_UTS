@@ -1,5 +1,7 @@
 package com.ssc.smartshop
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity (not FlutterActivity): Stripe's card field and its
+// bank check page (3-D Secure) need it.
+class MainActivity : FlutterFragmentActivity()

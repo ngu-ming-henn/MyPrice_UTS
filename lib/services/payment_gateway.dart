@@ -2,14 +2,23 @@ import 'dart:math';
 
 import '../core/constants.dart';
 import '../core/utils/errors.dart';
+import '../models/order.dart';
 import '../models/payment.dart';
 
-/// Talks to the payment company. [SandboxGateway] is the test mode used
-/// now; a real one (Stripe, Billplz, ToyyibPay…) would do the same steps
-/// through a small server that keeps its secret key.
+/// Talks to the payment company. [SandboxGateway] is the app's own test
+/// mode; StripeGateway (stripe_gateway.dart) pays cards with Stripe's test
+/// mode through the SmartShop payment server, which keeps the secret key.
 abstract class PaymentGateway {
   /// No real money moves (show "Test mode").
   bool get testMode;
+
+  /// True when cards are typed into the payment company's own secure card
+  /// field, so the number never passes through the app: save them with
+  /// [saveEnteredCard]. False: the app's own form and [saveCard].
+  bool get secureCardField;
+
+  /// Whether [card] can pay here (a card saved in the other mode cannot).
+  bool owns(SavedCard card);
 
   /// Turns a card into a token. The full number and the CVV go to the
   /// payment company only; the app keeps the token and the last 4 digits.
@@ -21,6 +30,12 @@ abstract class PaymentGateway {
     required String cvc,
     int design = 0,
   });
+
+  /// Saves the card typed into the secure card field ([secureCardField]).
+  Future<SavedCard> saveEnteredCard({required String holder, int design = 0});
+
+  /// The student removed [card]: the payment company forgets it too.
+  Future<void> forgetCard(SavedCard card);
 
   Future<CardCharge> chargeCard(SavedCard card, int amountSen);
 
@@ -35,6 +50,19 @@ abstract class PaymentGateway {
 
   /// The bank app paid the DuitNow QR (test mode: the test button).
   Future<PaymentReceipt> qrPaid(int amountSen);
+
+  /// Gives back the money of cancelled order [orderId], paid with
+  /// [reference] (the receipt's).
+  Future<void> refund({required String orderId, required String reference});
+}
+
+extension Refunds on PaymentGateway {
+  /// After [order] was cancelled: its money back, if it was paid in the app.
+  Future<void> refundOrder(Order order) async {
+    final reference = order.paymentRef;
+    if (!order.paidInApp || reference == null) return;
+    await refund(orderId: order.id, reference: reference);
+  }
 }
 
 /// Test mode: behaves like a payment company's sandbox, with test cards
@@ -49,6 +77,12 @@ class SandboxGateway implements PaymentGateway {
 
   @override
   bool get testMode => true;
+
+  @override
+  bool get secureCardField => false;
+
+  @override
+  bool owns(SavedCard card) => card.token.startsWith('tok_test_');
 
   String _id(String prefix) =>
       '${prefix}_test_${List.generate(12, (_) => _random.nextInt(36).toRadixString(36)).join()}';
@@ -92,6 +126,14 @@ class SandboxGateway implements PaymentGateway {
       design: design,
     );
   }
+
+  @override
+  Future<SavedCard> saveEnteredCard({required String holder, int design = 0}) =>
+      throw UnsupportedError("The test mode uses the app's own card form.");
+
+  /// The test mode has nothing to forget: the card was only on the phone.
+  @override
+  Future<void> forgetCard(SavedCard card) async {}
 
   PaymentReceipt _receipt(String method, String label) => PaymentReceipt(
     method: method,
@@ -147,4 +189,11 @@ class SandboxGateway implements PaymentGateway {
     await _wait();
     return _receipt(PaymentMethod.qr, 'DuitNow QR');
   }
+
+  /// No money moved in the test mode, so none goes back.
+  @override
+  Future<void> refund({
+    required String orderId,
+    required String reference,
+  }) async {}
 }

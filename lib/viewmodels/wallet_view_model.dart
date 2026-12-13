@@ -5,8 +5,8 @@ import '../services/card_store.dart';
 import '../services/payment_gateway.dart';
 
 /// Paying in the app: the student's saved cards (kept on this phone) and
-/// the payment company (test mode for now). Views pay and save cards
-/// through this, never through the services.
+/// the payment company (Stripe's test mode, or the app's own). Views pay
+/// and save cards through this, never through the services.
 class WalletViewModel extends ChangeNotifier {
   WalletViewModel(
     this._store,
@@ -28,8 +28,13 @@ class WalletViewModel extends ChangeNotifier {
   /// No real money moves: show "Test mode".
   bool get testMode => _gateway.testMode;
 
-  /// This student's saved cards, newest first.
-  List<SavedCard> get cards => _store.cardsFor(_uid());
+  /// Cards are typed into Stripe's own secure field ([addEnteredCard]),
+  /// not the app's form ([addCard]).
+  bool get secureCardField => _gateway.secureCardField;
+
+  /// This student's saved cards that can pay here, newest first.
+  List<SavedCard> get cards =>
+      _store.cardsFor(_uid()).where(_gateway.owns).toList();
 
   /// Sends the card to the payment company and keeps what it gives back
   /// (a token and the last 4 digits).
@@ -53,7 +58,28 @@ class WalletViewModel extends ChangeNotifier {
     return card;
   }
 
-  Future<void> removeCard(String token) => _store.remove(_uid(), token);
+  /// Saves the card typed into Stripe's secure card field.
+  Future<SavedCard> addEnteredCard({
+    required String holder,
+    int design = 0,
+  }) async {
+    final card = await _gateway.saveEnteredCard(holder: holder, design: design);
+    await _store.add(_uid(), card);
+    return card;
+  }
+
+  /// Gone from the phone at once; the payment company is told after.
+  Future<void> removeCard(String token) async {
+    final card = cards.where((c) => c.token == token).firstOrNull;
+    await _store.remove(_uid(), token);
+    if (card == null) return;
+    try {
+      await _gateway.forgetCard(card);
+    } catch (e) {
+      // Offline: the card is still off this phone, it cannot pay from here.
+      debugPrint('Could not remove the card at the payment company: $e');
+    }
+  }
 
   Future<CardCharge> chargeCard(SavedCard card, int amountSen) =>
       _gateway.chargeCard(card, amountSen);

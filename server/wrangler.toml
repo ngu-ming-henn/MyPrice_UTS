@@ -1,0 +1,15 @@
+# The SmartShop payment server (Cloudflare Worker, free plan).
+# Deploy:  npx wrangler deploy
+name = "smartshop-pay"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "testdb-3da20"
+
+# The Stripe SECRET key is not written here (this file is on GitHub).
+# Set it once, it is kept encrypted by Cloudflare:
+#   npx wrangler secret put STRIPE_SECRET_KEY
+
+[observability]
+enabled = true
