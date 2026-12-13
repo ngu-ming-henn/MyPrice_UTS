@@ -64,4 +64,52 @@ void main() {
     expect(shape.getPixel(colours.width ~/ 2, colours.height ~/ 2).a, 255);
     expect(thumb.bytes, lessThan(16 * 1024));
   });
+
+  group("tidying the AI's shape", () {
+    // A 100 x 100 photo: a pack from (20,20) to (80,80) with a white label
+    // (40..50) the AI took for background, a big window (55..78 wide), and
+    // a speck of table at (5,5).
+    img.Image shape() {
+      final cut = img.Image(width: 100, height: 100, numChannels: 4);
+      for (final p in cut) {
+        final pack = p.x >= 20 && p.x < 80 && p.y >= 20 && p.y < 80;
+        final label = p.x >= 40 && p.x < 50 && p.y >= 40 && p.y < 50;
+        final window = p.x >= 55 && p.x < 78 && p.y >= 25 && p.y < 75;
+        final speck = p.x >= 4 && p.x < 7 && p.y >= 4 && p.y < 7;
+        final solid = (pack && !label && !window) || speck;
+        p
+          ..r = solid ? 200 : 0
+          ..a = solid ? 255 : 0;
+      }
+      return cut;
+    }
+
+    final photo = img.Image(width: 100, height: 100)
+      ..clear(img.ColorRgb8(250, 250, 250));
+
+    test('specks of background are dropped', () {
+      final tidy = tidyShape(shape());
+      expect(tidy.getPixel(5, 5).a, 0);
+      expect(tidy.getPixel(30, 30).a, 255);
+      // Without the photo, holes stay as they are.
+      expect(tidy.getPixel(45, 45).a, 0);
+    });
+
+    test('a small hole is filled with the photo, a big one stays', () {
+      final tidy = tidyShape(shape(), colours: photo);
+      expect(tidy.getPixel(45, 45).a, 255);
+      expect(tidy.getPixel(45, 45).r, 250);
+      expect(tidy.getPixel(65, 50).a, 0); // the window (40% of the pack)
+    });
+
+    test('the crop leaves the speck out', () {
+      final cut = cutOutPhoto(
+        img.encodePng(shape()),
+        original: img.encodePng(photo),
+      );
+      final colours = img.decodeJpg(cut.photo.jpeg)!;
+      // Square pack (+ margin), not stretched to the speck in the corner.
+      expect(colours.width, closeTo(colours.height, 2));
+    });
+  });
 }

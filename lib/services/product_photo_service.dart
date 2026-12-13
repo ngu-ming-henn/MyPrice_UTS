@@ -56,10 +56,12 @@ class ProductPhotoService {
     } on MissingPluginException {
       aiReady = false;
     }
-    final cut = await compute(
-      cutOutPhoto,
-      cutOut ?? await File(path).readAsBytes(),
-    );
+    final original = await File(path).readAsBytes();
+    final cut = await compute(cutOutPhotoJob, (
+      cut: cutOut ?? original,
+      // Its colours fill small holes the AI left in the product.
+      original: cutOut == null ? null : original,
+    ));
     return PhotoCut(
       cut.photo,
       foundProduct: cut.foundProduct,
