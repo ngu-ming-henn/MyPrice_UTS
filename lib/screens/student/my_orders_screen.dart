@@ -11,6 +11,7 @@ import '../../viewmodels/student/my_orders_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// My Orders: Pending / Ready / Collected / Cancelled ([MyOrdersViewModel]).
 class MyOrdersScreen extends StatelessWidget {
@@ -68,7 +69,7 @@ class _OrderList extends StatelessWidget {
       return EmptyState(icon: Icons.receipt_long_outlined, title: emptyText);
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + context.navBarRoom),
       itemCount: orders.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, i) => FadeSlideIn(

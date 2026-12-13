@@ -9,6 +9,7 @@ import '../../viewmodels/staff/more_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/preferences_card.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Staff "More" tab: profile, language and appearance, and links to the
 /// other staff tools ([MoreViewModel]).
@@ -112,7 +113,7 @@ class MoreScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('More'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + context.navBarRoom),
         children: [
           Card(
             child: ListTile(

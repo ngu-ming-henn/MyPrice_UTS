@@ -166,6 +166,11 @@ class _CloseShopScreenState extends State<CloseShopScreen> {
                         label: context.tr('DuitNow QR (in the bank)'),
                         value: formatRM(t.qrSen),
                       ),
+                      if (t.cardSen > 0)
+                        MoneyRow(
+                          label: context.tr('Card (in the bank)'),
+                          value: formatRM(t.cardSen),
+                        ),
                       MoneyRow(
                         label: context.tr('Profit'),
                         value: formatRM(t.profitSen),

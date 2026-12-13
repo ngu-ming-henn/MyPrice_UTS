@@ -31,6 +31,18 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _hide = true;
   bool _busy = false;
 
+  /// "Log in" lights up once both boxes have something in them.
+  bool get _filled =>
+      _email.text.trim().isNotEmpty && _password.text.isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_email, _password]) {
+      c.addListener(() => setState(() {}));
+    }
+  }
+
   @override
   void dispose() {
     _email.dispose();
@@ -66,6 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AuthScaffold(
+      reveal: true,
       title: context.tr('Welcome back 👋'),
       subtitle: context.tr(
         'Log in to pre-order and skip the queue at UTS Koperasi.',
@@ -146,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: context.tr('Log in'),
                 icon: Icons.login,
                 busy: _busy,
-                onPressed: _login,
+                onPressed: _filled ? _login : null,
               ),
             ],
           ),

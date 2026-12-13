@@ -191,6 +191,11 @@ class ClosingSummaryCard extends StatelessWidget {
               label: context.tr('DuitNow QR (in the bank)'),
               value: formatRM(c.qrSen),
             ),
+            if (c.cardSen > 0)
+              MoneyRow(
+                label: context.tr('Card (in the bank)'),
+                value: formatRM(c.cardSen),
+              ),
           ],
         ),
       ),

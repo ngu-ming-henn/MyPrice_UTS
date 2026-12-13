@@ -36,6 +36,15 @@ class AppColors {
     colors: [primary, primaryBright],
   );
 
+  /// Deep navy of the opening screen and the login header (they meet in
+  /// the middle of the opening animation).
+  static const openingGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1C1A5E), primary, Color(0xFF34349A)],
+    stops: [0, 0.55, 1],
+  );
+
   /// Pearl background of the student Home and the AI assistant: white,
   /// then a touch of lavender and mint (soft AI-assistant look).
   static const pearlGradient = LinearGradient(

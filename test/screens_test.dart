@@ -38,6 +38,7 @@ import 'package:smartshop/screens/student/green_points_screen.dart';
 import 'package:smartshop/screens/student/home_screen.dart';
 import 'package:smartshop/screens/student/my_orders_screen.dart';
 import 'package:smartshop/screens/student/order_detail_screen.dart';
+import 'package:smartshop/screens/student/order_placed_screen.dart';
 import 'package:smartshop/screens/student/product_detail_screen.dart';
 import 'package:smartshop/screens/student/product_list_screen.dart';
 import 'package:smartshop/services/auth_service.dart';
@@ -462,6 +463,11 @@ void main() {
         t,
         (_) => OrderViewModel(orders, ready.id),
         const OrderDetailScreen(),
+      );
+      await open(
+        t,
+        (_) => OrderViewModel(orders, ready.id),
+        const OrderPlacedScreen(),
       );
       await open(
         t,

@@ -915,6 +915,7 @@ int sampleCostSen(Product p) => (p.priceSen * 0.7 / 10).round() * 10;
       count += u;
     }
     final qr = (sales * 0.35 / 10).round() * 10;
+    final card = (sales * 0.08 / 10).round() * 10;
     const float = 5000;
     // A few days where the drawer did not match, to show the warnings.
     final difference = switch (index) {
@@ -927,15 +928,16 @@ int sampleCostSen(Product p) => (p.priceSen * 0.7 / 10).round() * 10;
       DayClosing(
         day: day,
         salesSen: sales,
-        cashSen: sales - qr,
+        cashSen: sales - qr - card,
         qrSen: qr,
+        cardSen: card,
         costSen: cost,
         profitSen: sales - cost,
         orderCount: max(1, (count / 2.2).round()),
         wasteSen: random.nextInt(5) * 70,
         saveFoodSen: random.nextInt(6) * 100,
         floatSen: float,
-        countedSen: float + sales - qr + difference,
+        countedSen: float + sales - qr - card + difference,
         products: lines,
         closedBy: staffId,
         closedAt: DateTime(

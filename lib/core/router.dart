@@ -75,6 +75,7 @@ import '../screens/student/green_points_screen.dart';
 import '../screens/student/home_screen.dart';
 import '../screens/student/my_orders_screen.dart';
 import '../screens/student/order_detail_screen.dart';
+import '../screens/student/order_placed_screen.dart';
 import '../screens/student/product_detail_screen.dart';
 import '../screens/student/product_list_screen.dart';
 import '../screens/student/scan_screen.dart';
@@ -118,15 +119,53 @@ class SplashGate extends ChangeNotifier {
   }
 }
 
-/// Fade instead of the default slide (splash -> login).
-CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) =>
+/// The opening screen comes in as a navy curtain: after "Log in" the
+/// login header's curve sweeps down over the page (then the home opens).
+CustomTransitionPage<void> _curtainPage(GoRouterState state, Widget child) =>
     CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 600),
-      transitionsBuilder: (context, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
+      transitionDuration: const Duration(milliseconds: 700),
+      transitionsBuilder: (context, animation, _, child) => ClipPath(
+        clipper: CurtainClipper(
+          Curves.easeInOutCubic.transform(animation.value),
+        ),
+        child: child,
+      ),
     );
+
+/// No page animation: the login screen plays its own (the navy draws back
+/// into the curved header), starting from the opening screen's last frame.
+CustomTransitionPage<void> _plainPage(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      transitionsBuilder: (_, _, _, child) => child,
+    );
+
+/// A navy curve sweeping down from the login header's place ([progress]
+/// 0) to below the bottom of the screen (1).
+class CurtainClipper extends CustomClipper<Path> {
+  CurtainClipper(this.progress);
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height * 0.36 + (size.height * 0.64 + 160) * progress;
+    return Path()
+      ..lineTo(0, h - 20)
+      ..cubicTo(w * 0.34, h + 22, w * 0.74, h - 16, w, h - 100)
+      ..lineTo(w, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(CurtainClipper oldClipper) =>
+      oldClipper.progress != progress;
+}
 
 /// MVVM wiring: a page (View) together with its ViewModel. The ViewModel
 /// gets the services provided at the top of the app (`c.read<...>()`) and
@@ -172,11 +211,12 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
     routes: [
       GoRoute(
         path: '/splash',
-        pageBuilder: (_, state) => _fadePage(state, SplashScreen(gate: splash)),
+        pageBuilder: (_, state) =>
+            _curtainPage(state, SplashScreen(gate: splash)),
       ),
       GoRoute(
         path: '/login',
-        pageBuilder: (_, state) => _fadePage(state, const LoginScreen()),
+        pageBuilder: (_, state) => _plainPage(state, const LoginScreen()),
       ),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(
@@ -293,6 +333,17 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
             state.pathParameters['id']!,
           ),
           const OrderDetailScreen(),
+        ),
+      ),
+      // "Thank you" right after placing a pre-order.
+      GoRoute(
+        path: '/order-placed/:id',
+        builder: (_, state) => _mvvm(
+          (c) => OrderViewModel(
+            c.read<OrderService>(),
+            state.pathParameters['id']!,
+          ),
+          const OrderPlacedScreen(),
         ),
       ),
       GoRoute(

@@ -1,3 +1,4 @@
+import '../../core/constants.dart';
 import '../../services/order_service.dart';
 import '../auth_view_model.dart';
 import '../cart_view_model.dart';
@@ -11,6 +12,15 @@ class CheckoutViewModel extends ViewModel {
   final CartViewModel _cart;
   final AuthViewModel _auth;
 
+  /// How the student will pay at the counter (a PaymentMethod).
+  String payWith = PaymentMethod.cash;
+
+  void choosePayment(String method) {
+    if (method == payWith) return;
+    payWith = method;
+    notify();
+  }
+
   /// Places the pre-order and empties the cart. Null when there is nothing
   /// to order. `synced` is false when it was saved offline.
   Future<PlaceOrderResult?> placeOrder() => run(() async {
@@ -20,6 +30,7 @@ class CheckoutViewModel extends ViewModel {
       user: user,
       items: _cart.toOrderItems(),
       noPlasticBag: _cart.noPlasticBag,
+      payWith: payWith,
     );
     _cart.clear();
     return result;

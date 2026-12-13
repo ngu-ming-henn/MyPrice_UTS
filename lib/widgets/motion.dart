@@ -168,3 +168,67 @@ class _FloatingState extends State<Floating>
     );
   }
 }
+
+/// Three dots that hop one after another: "sending", "verifying",
+/// "placing your order".
+class DotsLoader extends StatefulWidget {
+  const DotsLoader({super.key, this.color, this.size = 9});
+  final Color? color;
+  final double size;
+
+  @override
+  State<DotsLoader> createState() => _DotsLoaderState();
+}
+
+class _DotsLoaderState extends State<DotsLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.color ?? Theme.of(context).colorScheme.primary;
+    final size = widget.size;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Builder(
+              builder: (context) {
+                // Each dot hops a third of a beat after the one before.
+                final t = (_controller.value - i * 0.18) % 1;
+                final hop = t < 0.4 ? math.sin(math.pi * t / 0.4) : 0.0;
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: size * 0.28),
+                  child: Transform.translate(
+                    offset: Offset(0, -size * 0.9 * hop),
+                    child: Opacity(
+                      opacity: 0.55 + 0.45 * hop,
+                      child: Container(
+                        width: size,
+                        height: size,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}

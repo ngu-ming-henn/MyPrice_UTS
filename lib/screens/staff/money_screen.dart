@@ -11,6 +11,7 @@ import '../../viewmodels/staff/money_view_model.dart';
 import '../../widgets/closing_widgets.dart';
 import '../../widgets/common.dart';
 import '../../widgets/daily_bar_chart.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Money tab: profit for today / 7 / 30 days, the products that earn the
 /// most and the least, waste vs Save Food, how campus weeks compare and the
@@ -38,7 +39,7 @@ class MoneyScreen extends StatelessWidget {
           : report == null
           ? const LoadingView()
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + context.navBarRoom),
               children: [
                 SegmentedButton<int>(
                   segments: [

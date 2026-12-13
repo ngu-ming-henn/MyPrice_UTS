@@ -52,6 +52,7 @@ class SalesTotals {
 
   int _sales = 0;
   int _qr = 0;
+  int _card = 0;
   int _orders = 0;
   int _saveFood = 0;
   int _cost = 0;
@@ -62,10 +63,13 @@ class SalesTotals {
   int get salesSen => _sales;
 
   /// Into the drawer (cash, or paid before the app recorded how).
-  int get cashSen => _sales - _qr;
+  int get cashSen => _sales - _qr - _card;
 
   /// DuitNow QR: straight into the bank.
   int get qrSen => _qr;
+
+  /// Card terminal: into the bank too.
+  int get cardSen => _card;
   int get orderCount => _orders;
 
   /// Save Food items sold: money earned instead of throwing them away.
@@ -90,6 +94,7 @@ class SalesTotals {
       _orders++;
       _sales += o.totalSen;
       if (o.paidByQr) _qr += o.totalSen;
+      if (o.paidByCard) _card += o.totalSen;
       for (final item in o.items) {
         final line = _line(item.productId, item.name);
         line.units += item.qty;
@@ -111,6 +116,7 @@ class SalesTotals {
     _orders += c.orderCount;
     _sales += c.salesSen;
     _qr += c.qrSen;
+    _card += c.cardSen;
     _saveFood += c.saveFoodSen;
     _cost += c.costSen;
     _costedSales += c.costSen + c.profitSen;
@@ -184,6 +190,7 @@ class DayClosing {
     required this.saveFoodSen,
     required this.floatSen,
     required this.countedSen,
+    this.cardSen = 0,
     this.unitsWithoutCost = 0,
     this.products = const {},
     this.closedBy = '',
@@ -204,6 +211,7 @@ class DayClosing {
     salesSen: totals.salesSen,
     cashSen: totals.cashSen,
     qrSen: totals.qrSen,
+    cardSen: totals.cardSen,
     costSen: totals.costSen,
     profitSen: totals.profitSen,
     orderCount: totals.orderCount,
@@ -228,6 +236,9 @@ class DayClosing {
   final int salesSen;
   final int cashSen;
   final int qrSen;
+
+  /// Paid by card (0 for days closed before cards were recorded).
+  final int cardSen;
   final int costSen;
   final int profitSen;
   final int orderCount;
@@ -274,6 +285,7 @@ class DayClosing {
       salesSen: readInt(d['salesSen']),
       cashSen: readInt(d['cashSen']),
       qrSen: readInt(d['qrSen']),
+      cardSen: readInt(d['cardSen']),
       costSen: readInt(d['costSen']),
       profitSen: readInt(d['profitSen']),
       orderCount: readInt(d['orderCount']),
@@ -300,6 +312,7 @@ class DayClosing {
     'salesSen': salesSen,
     'cashSen': cashSen,
     'qrSen': qrSen,
+    'cardSen': cardSen,
     'costSen': costSen,
     'profitSen': profitSen,
     'orderCount': orderCount,

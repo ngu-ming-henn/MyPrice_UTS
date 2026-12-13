@@ -15,6 +15,7 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/preferences_card.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Profile for students and staff: details, member QR, account settings
 /// (edit profile, change password), language and light / dark mode.
@@ -102,7 +103,7 @@ class ProfileScreen extends StatelessWidget {
         body: Stack(
           children: [
             ListView(
-              padding: EdgeInsets.zero,
+              padding: EdgeInsets.only(bottom: context.navBarRoom),
               children: [
                 _Header(user: user),
                 for (var i = 0; i < sections.length; i++)

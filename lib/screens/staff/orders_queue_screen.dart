@@ -10,8 +10,10 @@ import '../../models/order.dart';
 import '../../viewmodels/staff/orders_queue_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/payment_dialog.dart';
+import '../../widgets/payment_widgets.dart';
 import '../../widgets/product_widgets.dart';
 import '../common/scanner_page.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Orders queue: Accept & pack -> Ready -> scan pickup QR -> Collected;
 /// "Cancel uncollected" after closing time. Data and actions:
@@ -71,6 +73,7 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
           '${context.tr('{count} item(s)', {'count': o.itemCount})}\n'
           '${context.tr('Pickup code {code}', {'code': o.pickupCode ?? '-'})}\n\n'
           '${context.tr('Take payment at the counter, then tap how they paid.')}',
+      suggested: o.payWith,
     );
     if (method == null || !mounted) return;
     if (await _run(() => _vm.collect(o, method)) && mounted) {
@@ -223,7 +226,7 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
     }
     final offset = header == null ? 0 : 1;
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 96 + context.navBarRoom),
       itemCount: orders.length + offset,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
@@ -312,6 +315,16 @@ class _QueueCard extends StatelessWidget {
                       'code': order.pickupCode,
                     }),
                     color: Colors.blueGrey,
+                  ),
+                // How the student said they will pay.
+                if (order.payWith != null)
+                  Pill(
+                    label: context.tr(
+                      PaymentMethod.choiceLabel(order.payWith!),
+                    ),
+                    icon: payStyleOf(order.payWith!).icon,
+                    color: payStyleOf(order.payWith!).colors.first,
+                    textColor: Colors.white,
                   ),
               ],
             ),

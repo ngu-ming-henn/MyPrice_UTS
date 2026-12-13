@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/strings.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Staff bottom bar: Dashboard · Stock · Orders · Money · More for the
 /// owner. Crew have no Money tab; "Shop" takes them to the student app.
@@ -40,41 +41,36 @@ class StaffShell extends StatelessWidget {
     final isCrew = context.select<AuthViewModel, bool>((a) => a.isCrew);
     final tabs = isCrew ? _crewTabs : _ownerTabs;
     return Scaffold(
+      // The page runs behind the floating glass bar.
+      extendBody: true,
       body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index(tabs),
-        onDestinationSelected: (i) => context.go(tabs[i]),
-        destinations: [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: context.tr('Dashboard'),
+      bottomNavigationBar: FloatingNavBar(
+        index: _index(tabs),
+        onTap: (i) => context.go(tabs[i]),
+        items: [
+          NavItem(
+            Icons.dashboard_outlined,
+            context.tr('Dashboard'),
+            selectedIcon: Icons.dashboard,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2),
-            label: context.tr('Stock'),
+          NavItem(
+            Icons.inventory_2_outlined,
+            context.tr('Stock'),
+            selectedIcon: Icons.inventory_2,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: context.tr('Orders'),
+          NavItem(
+            Icons.receipt_long_outlined,
+            context.tr('Orders'),
+            selectedIcon: Icons.receipt_long,
           ),
           if (!isCrew)
-            NavigationDestination(
-              icon: Icon(Icons.account_balance_wallet_outlined),
-              selectedIcon: Icon(Icons.account_balance_wallet),
-              label: context.tr('Money'),
+            NavItem(
+              Icons.account_balance_wallet_outlined,
+              context.tr('Money'),
+              selectedIcon: Icons.account_balance_wallet,
             ),
-          NavigationDestination(
-            icon: Icon(Icons.more_horiz),
-            label: context.tr('More'),
-          ),
-          if (isCrew)
-            NavigationDestination(
-              icon: Icon(Icons.shopping_bag_outlined),
-              label: context.tr('Shop'),
-            ),
+          NavItem(Icons.more_horiz, context.tr('More')),
+          if (isCrew) NavItem(Icons.shopping_bag_outlined, context.tr('Shop')),
         ],
       ),
     );

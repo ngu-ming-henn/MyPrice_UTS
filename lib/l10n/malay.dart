@@ -1176,4 +1176,67 @@ const malayStrings = <String, String>{
   'Swipe to see each side': 'Leret untuk melihat setiap bahagian',
   'Add {name} to cart': 'Tambah {name} ke troli',
   'Sample product photos: Open Food Facts contributors (CC BY-SA 3.0) and Wikimedia Commons authors, background removed.': 'Foto produk contoh: penyumbang Open Food Facts (CC BY-SA 3.0) dan pengarang Wikimedia Commons, latar belakang dibuang.',
+  // Redesign (payment, checkout, order tracking)
+  'Please wait': 'Sila tunggu',
+  'Card (in the bank)': 'Kad (dalam bank)',
+  'Place pre-order · {total}': 'Buat pra-tempahan · {total}',
+  'Your order': 'Pesanan anda',
+  '{count} items': '{count} item',
+  'Pick up': 'Ambil',
+  'UTS Koperasi counter': 'Kaunter Koperasi UTS',
+  'Map': 'Peta',
+  'How will you pay?': 'Bagaimana anda akan bayar?',
+  'Staff confirm the final total at the counter.':
+      'Staf mengesahkan jumlah akhir di kaunter.',
+  'Placing your order…': 'Menghantar pesanan anda…',
+  'Just now': 'Baru sahaja',
+  'Staff are packing your items': 'Staf sedang membungkus barang anda',
+  'Packed': 'Sudah dibungkus',
+  'Pick-up progress': 'Kemajuan pengambilan',
+  'Pay by {method} at the counter': 'Bayar dengan {method} di kaunter',
+  'Thank you for your order!': 'Terima kasih atas pesanan anda!',
+  'We will tell you when it is packed and ready.':
+      'Kami akan maklumkan apabila ia sudah dibungkus dan sedia.',
+  'Continue shopping': 'Teruskan membeli-belah',
+  'Track my order': 'Jejak pesanan saya',
+  'at the counter': 'di kaunter',
+  '+{points} when collected': '+{points} apabila diambil',
+  'How to pay': 'Cara membayar',
+  'PAY AT UTS KOPERASI': 'BAYAR DI KOPERASI UTS',
+  'We tell you when it is packed. Show your QR to collect.': 'Kami maklumkan apabila ia sudah dibungkus. Tunjukkan QR anda untuk mengambil.',
+  'You pay at the counter when you collect. No card details are kept in the app.': 'Anda bayar di kaunter semasa mengambil. Tiada butiran kad disimpan dalam aplikasi.',
+  'Tap to see how to pay': 'Ketik untuk lihat cara membayar',
+  'Tap to turn the card back': 'Ketik untuk pusing semula kad',
+  'TNG eWallet / DuitNow QR': 'TNG eWallet / DuitNow QR',
+  'Debit / credit card': 'Kad debit / kredit',
+  'Card': 'Kad',
+  'TNG / QR': 'TNG / QR',
+  "Scan the koperasi's DuitNow QR with TNG eWallet, Boost, GrabPay or your bank app.": 'Imbas DuitNow QR koperasi dengan TNG eWallet, Boost, GrabPay atau aplikasi bank anda.',
+  'Tap or insert your debit or credit card on the counter terminal.':
+      'Ketik atau masukkan kad debit atau kredit anda pada terminal kaunter.',
+  'Pay in cash when you collect. Exact change helps the queue.':
+      'Bayar tunai semasa mengambil. Wang cukup-cukup memendekkan barisan.',
+  'Scan the DuitNow QR at the counter with TNG eWallet or your bank app':
+      'Imbas DuitNow QR di kaunter dengan TNG eWallet atau aplikasi bank anda',
+  'Staff confirm it and your receipt appears in the app':
+      'Staf mengesahkannya dan resit anda muncul dalam aplikasi',
+  'Tap or insert your debit or credit card':
+      'Ketik atau masukkan kad debit atau kredit anda',
+  'Pay the total in cash': 'Bayar jumlah dengan tunai',
+  'Into the cash drawer': 'Masuk ke laci tunai',
+  'TNG eWallet, Boost, GrabPay or a bank app':
+      'TNG eWallet, Boost, GrabPay atau aplikasi bank',
+  'Debit or credit card on the terminal': 'Kad debit atau kredit pada terminal',
+  "Student's choice": 'Pilihan pelajar',
+  'Preparing at the koperasi': 'Sedang disediakan di koperasi',
+  'Staff will pack your items soon.':
+      'Staf akan membungkus barang anda sebentar lagi.',
+  'Ready for pick-up': 'Sedia untuk diambil',
+  'Waiting for you at the counter until closing time.':
+      'Menunggu anda di kaunter sehingga waktu tutup.',
+  'Thank you! Your receipt is in the app.':
+      'Terima kasih! Resit anda ada dalam aplikasi.',
+  'Placed': 'Dibuat',
+  'Preparing': 'Disediakan',
+  'Order placed': 'Pesanan dibuat',
 };

@@ -12,6 +12,7 @@ import '../../widgets/brand.dart';
 import '../../widgets/closing_widgets.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Today's sales, pending orders, low-stock count, near-expiry count.
 /// All numbers come from [DashboardViewModel] and update live.
@@ -36,7 +37,7 @@ class DashboardScreen extends StatelessWidget {
           final textScale = MediaQuery.textScalerOf(context).scale(1);
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + context.navBarRoom),
             children: [
               Text(
                 context.tr('Hello, {name} 👋', {

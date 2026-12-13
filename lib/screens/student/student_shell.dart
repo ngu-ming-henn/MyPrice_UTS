@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/strings.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Student bottom bar: Home · Scan · Orders · Profile; crew (part-time
 /// students) also get "Work", which takes them to the staff app.
@@ -20,35 +21,30 @@ class StudentShell extends StatelessWidget {
     final isCrew = context.select<AuthViewModel, bool>((a) => a.isCrew);
     final index = _tabs.indexWhere(location.startsWith);
     return Scaffold(
+      // The page runs behind the floating glass bar.
+      extendBody: true,
       body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index < 0 ? 0 : index,
-        onDestinationSelected: (i) => context.go(_tabs[i]),
-        destinations: [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: context.tr('Home'),
+      bottomNavigationBar: FloatingNavBar(
+        index: index < 0 ? 0 : index,
+        onTap: (i) => context.go(_tabs[i]),
+        items: [
+          NavItem(
+            Icons.home_outlined,
+            context.tr('Home'),
+            selectedIcon: Icons.home_rounded,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.qr_code_scanner),
-            label: context.tr('Scan'),
+          NavItem(Icons.qr_code_scanner, context.tr('Scan')),
+          NavItem(
+            Icons.receipt_long_outlined,
+            context.tr('Orders'),
+            selectedIcon: Icons.receipt_long,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: context.tr('Orders'),
+          NavItem(
+            Icons.person_outline,
+            context.tr('Profile'),
+            selectedIcon: Icons.person,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: context.tr('Profile'),
-          ),
-          if (isCrew)
-            NavigationDestination(
-              icon: Icon(Icons.badge_outlined),
-              label: context.tr('Work'),
-            ),
+          if (isCrew) NavItem(Icons.badge_outlined, context.tr('Work')),
         ],
       ),
     );

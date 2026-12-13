@@ -1,3 +1,6 @@
+import 'dart:ui';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -8,11 +11,15 @@ import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
 import '../../viewmodels/cart_view_model.dart';
 import '../../viewmodels/student/checkout_view_model.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/payment_widgets.dart';
 import '../../widgets/product_widgets.dart';
 
-/// Cart & Checkout: items, total, "No plastic bag" toggle, Pay at counter.
-/// The cart is [CartViewModel]; placing the order is [CheckoutViewModel].
+/// Cart & Checkout: items, "No plastic bag", where to pick up, how you
+/// will pay at the counter, then "Place pre-order". The cart is
+/// [CartViewModel]; placing the order is [CheckoutViewModel].
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
@@ -20,15 +27,15 @@ class CartScreen extends StatelessWidget {
     try {
       final result = await context.read<CheckoutViewModel>().placeOrder();
       if (result == null || !context.mounted) return;
-      showSnack(
-        context,
-        context.tr(
-          result.synced
-              ? 'Order placed! We will tell you when it is ready.'
-              : 'Saved offline. It will be sent when you are back online.',
-        ),
-      );
-      context.pushReplacement('/order/${result.orderId}');
+      if (!result.synced) {
+        showSnack(
+          context,
+          context.tr(
+            'Saved offline. It will be sent when you are back online.',
+          ),
+        );
+      }
+      context.pushReplacement('/order-placed/${result.orderId}');
     } catch (e) {
       if (context.mounted) showError(context, e);
     }
@@ -37,11 +44,28 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartViewModel>();
-    final busy = context.select<CheckoutViewModel, bool>((vm) => vm.busy);
+    final checkout = context.watch<CheckoutViewModel>();
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('Cart'))),
+      appBar: AppBar(
+        title: Text(context.tr(cart.isEmpty ? 'Cart' : 'Checkout')),
+      ),
+      bottomNavigationBar: cart.isEmpty
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: GradientButton(
+                  label: context.tr('Place pre-order · {total}', {
+                    'total': formatRM(cart.totalSen),
+                  }),
+                  icon: Icons.check_rounded,
+                  busy: checkout.busy,
+                  onPressed: () => _placeOrder(context),
+                ),
+              ),
+            ),
       body: cart.isEmpty
           ? EmptyState(
               icon: Icons.shopping_cart_outlined,
@@ -52,143 +76,118 @@ class CartScreen extends StatelessWidget {
                 child: Text(context.tr('Browse products')),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.all(16),
+          : Stack(
               children: [
-                for (final line in cart.lines)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Card(
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  children: [
+                    _SectionTitle(
+                      context.tr('Your order'),
+                      trailing: context.tr('{count} items', {
+                        'count': cart.itemCount,
+                      }),
+                    ),
+                    for (final (i, line) in cart.lines.indexed)
+                      FadeSlideIn(
+                        delay: stagger(i, stepMs: 50),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _CartLine(line: line),
+                        ),
+                      ),
+                    Card(
+                      child: SwitchListTile(
+                        value: cart.noPlasticBag,
+                        onChanged: cart.setNoPlasticBag,
+                        secondary: Icon(Icons.eco, color: context.eco),
+                        title: Text(context.tr('No plastic bag')),
+                        subtitle: Text(
+                          context.tr(
+                            'Bring your own bag and earn +{points} green points',
+                            {'points': AppRules.pointsNoPlasticBag},
+                          ),
+                        ),
+                      ),
+                    ),
+                    _SectionTitle(context.tr('Pick up')),
+                    Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: context.colors.primaryContainer,
+                          child: Icon(
+                            Icons.storefront_rounded,
+                            color: context.colors.onPrimaryContainer,
+                          ),
+                        ),
+                        title: Text(context.tr('UTS Koperasi counter')),
+                        subtitle: Text(
+                          context.tr(
+                            'We tell you when it is packed. Show your QR to '
+                            'collect.',
+                          ),
+                        ),
+                        trailing: TextButton(
+                          onPressed: () => context.push('/shop'),
+                          child: Text(context.tr('Map')),
+                        ),
+                      ),
+                    ),
+                    _SectionTitle(context.tr('How will you pay?')),
+                    PaymentChoice(
+                      value: checkout.payWith,
+                      onChanged: checkout.choosePayment,
+                      totalSen: cart.totalSen,
+                    ),
+                    const SizedBox(height: 16),
+                    Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
                           children: [
-                            ProductImage(product: line.product, size: 48),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    line.product.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleSmall,
-                                  ),
-                                  Text(
-                                    context.tr('{price} each', {
-                                          'price': formatRM(line.unitPriceSen),
-                                        }) +
-                                        (line.isSaveFood
-                                            ? ' · 🍞 ${context.tr('Save Food')}'
-                                            : ''),
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  QtyStepper(
-                                    value: line.qty,
-                                    min: 0,
-                                    max: line.product.stock,
-                                    onChanged: (v) =>
-                                        cart.setQty(line.product.barcode, v),
-                                  ),
-                                ],
+                            _summaryRow(context, 'Items', '${cart.itemCount}'),
+                            if (cart.saveFoodSavingsSen > 0)
+                              _summaryRow(
+                                context,
+                                '🍞 Save Food savings',
+                                '-${formatRM(cart.saveFoodSavingsSen)}',
                               ),
+                            _summaryRow(
+                              context,
+                              '🌱 Green points to earn',
+                              '+${cart.pointsPreview}',
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  formatRM(line.lineTotalSen),
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: context.tr('Remove'),
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: () =>
-                                      cart.remove(line.product.barcode),
-                                ),
-                              ],
+                            const Divider(height: 24),
+                            _summaryRow(
+                              context,
+                              'Total',
+                              formatRM(cart.totalSen),
+                              bold: true,
                             ),
                           ],
                         ),
                       ),
                     ),
-                  ),
-                const SizedBox(height: 8),
-                Card(
-                  child: SwitchListTile(
-                    value: cart.noPlasticBag,
-                    onChanged: cart.setNoPlasticBag,
-                    secondary: Icon(Icons.eco, color: context.eco),
-                    title: Text(context.tr('No plastic bag')),
-                    subtitle: Text(
+                    const SizedBox(height: 8),
+                    Text(
                       context.tr(
-                        'Bring your own bag and earn +{points} green points',
-                        {'points': AppRules.pointsNoPlasticBag},
+                        'Staff confirm the final total at the counter.',
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        _summaryRow(context, 'Items', '${cart.itemCount}'),
-                        if (cart.saveFoodSavingsSen > 0)
-                          _summaryRow(
-                            context,
-                            '🍞 Save Food savings',
-                            '-${formatRM(cart.saveFoodSavingsSen)}',
-                          ),
-                        _summaryRow(
-                          context,
-                          '🌱 Green points to earn',
-                          '+${cart.pointsPreview}',
-                        ),
-                        const Divider(height: 24),
-                        _summaryRow(
-                          context,
-                          'Total',
-                          formatRM(cart.totalSen),
-                          bold: true,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.payments_outlined,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        context.tr(
-                          'Pay at counter when you collect. Staff confirm the final total.',
-                        ),
-                        style: theme.textTheme.bodySmall,
-                      ),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: busy ? null : () => _placeOrder(context),
-                  icon: busy
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
-                        )
-                      : const Icon(Icons.check),
-                  label: Text(context.tr('Place order')),
+                // "Placing your order…" over a blurred page.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    ignoring: !checkout.busy,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: checkout.busy
+                          ? const _PlacingOverlay()
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -212,6 +211,149 @@ class CartScreen extends StatelessWidget {
           Expanded(child: Text(context.tr(label), style: style)),
           Text(value, style: style),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.trailing});
+  final String title;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          if (trailing != null)
+            Text(
+              trailing!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartLine extends StatelessWidget {
+  const _CartLine({required this.line});
+  final CartLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final cart = context.read<CartViewModel>();
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            ProductImage(product: line.product, size: 56),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    line.product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  Text(
+                    context.tr('{price} each', {
+                          'price': formatRM(line.unitPriceSen),
+                        }) +
+                        (line.isSaveFood
+                            ? ' · 🍞 ${context.tr('Save Food')}'
+                            : ''),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 6),
+                  QtyStepper(
+                    value: line.qty,
+                    min: 0,
+                    max: line.product.stock,
+                    onChanged: (v) => cart.setQty(line.product.barcode, v),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  formatRM(line.lineTotalSen),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                IconButton(
+                  tooltip: context.tr('Remove'),
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => cart.remove(line.product.barcode),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Blurs the page while the order is sent.
+class _PlacingOverlay extends StatelessWidget {
+  const _PlacingOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+      child: ColoredBox(
+        color: theme.colorScheme.surface.withValues(alpha: 0.45),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(36, 28, 36, 24),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.15),
+                  blurRadius: 30,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CupertinoActivityIndicator(radius: 20),
+                const SizedBox(height: 16),
+                Text(
+                  context.tr('Placing your order…'),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

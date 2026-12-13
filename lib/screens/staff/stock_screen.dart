@@ -14,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/product_picker.dart';
 import '../../widgets/product_widgets.dart';
 import '../common/scanner_page.dart';
+import '../../widgets/floating_nav_bar.dart';
 
 /// Stock In / Out: scan barcode -> quantity -> 📷 read expiry date (AI)
 /// or pick the date manually -> save ([StockViewModel]).
@@ -173,7 +174,7 @@ class _StockScreenState extends State<StockScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Stock in / out'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + context.navBarRoom),
         children: [
           Row(
             children: [

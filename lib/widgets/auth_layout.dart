@@ -5,10 +5,13 @@ import '../core/theme.dart';
 import '../l10n/strings.dart';
 import 'brand.dart';
 
-/// Layout for the screens before login: a curved navy-to-blue header with
-/// the SmartShop logo and the UTS crest, and the form on a white card that
-/// slides up into view.
-class AuthScaffold extends StatelessWidget {
+/// Layout for the screens before login: a navy header with a sweeping
+/// curve (SMARTSHOP and the UTS crest) and the form on the page below.
+///
+/// With [reveal] (the login screen) the page opens all navy, like the end
+/// of the opening animation, then the navy draws back into the curved
+/// header while the form rises into view.
+class AuthScaffold extends StatefulWidget {
   const AuthScaffold({
     super.key,
     required this.title,
@@ -17,6 +20,7 @@ class AuthScaffold extends StatelessWidget {
     this.showBack = false,
     this.headerIcon,
     this.footer,
+    this.reveal = false,
   });
 
   final String title;
@@ -24,111 +28,209 @@ class AuthScaffold extends StatelessWidget {
   final Widget child;
   final bool showBack;
 
-  /// Replaces the SmartShop logo in the header.
+  /// Replaces the SmartShop wordmark in the header.
   final Widget? headerIcon;
 
-  /// Shown under the card, e.g. "New student? Create an account".
+  /// Shown under the form, e.g. "New student? Create an account".
   final Widget? footer;
+
+  final bool reveal;
+
+  @override
+  State<AuthScaffold> createState() => _AuthScaffoldState();
+}
+
+class _AuthScaffoldState extends State<AuthScaffold>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+    value: widget.reveal ? 0 : 1,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.reveal) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _reveal.value = 1;
+      } else {
+        _reveal.forward();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
+
+  static double _part(double t, double begin, double end, Curve curve) =>
+      curve.transform(Interval(begin, end).transform(t));
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final screen = MediaQuery.sizeOf(context).height;
+
+    final form = Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          widget.child,
+          if (widget.footer != null) ...[
+            const SizedBox(height: 12),
+            widget.footer!,
+          ],
+          const SizedBox(height: 16),
+          Text(
+            context.tr('University of Technology Sarawak · UTS Koperasi'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: AnimatedBuilder(
+          animation: _reveal,
+          child: form,
+          builder: (context, form) {
+            final t = _reveal.value;
+            final shrink = _part(t, 0.12, 0.82, Curves.easeInOutCubic);
+            final textIn = _part(t, 0.45, 1, Curves.easeOutCubic);
+            final formIn = _part(t, 0.5, 1, Curves.easeOutCubic);
+            final logoOut = 1 - _part(t, 0, 0.3, Curves.easeIn);
+            return Stack(
+              children: [
+                SingleChildScrollView(
+                  physics: t < 1 ? const NeverScrollableScrollPhysics() : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(
+                        minHeight: (screen + 140) * (1 - shrink),
+                        contentOpacity: textIn,
+                        title: widget.title,
+                        subtitle: widget.subtitle,
+                        showBack: widget.showBack,
+                        icon: widget.headerIcon,
+                      ),
+                      Opacity(
+                        opacity: formIn,
+                        child: Transform.translate(
+                          offset: Offset(0, 40 * (1 - formIn)),
+                          child: form,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // The logo from the opening screen, fading as the page opens.
+                if (logoOut > 0)
+                  IgnorePointer(
+                    child: Center(
+                      child: Opacity(
+                        opacity: logoOut,
+                        child: Transform.scale(
+                          scale: 1 - 0.15 * (1 - logoOut),
+                          child: const SmartShopLogo(size: 96),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.minHeight,
+    required this.contentOpacity,
+    required this.title,
+    required this.subtitle,
+    required this.showBack,
+    required this.icon,
+  });
+
+  final double minHeight;
+  final double contentOpacity;
+  final String title;
+  final String subtitle;
+  final bool showBack;
+  final Widget? icon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final top = MediaQuery.paddingOf(context).top;
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        body: SingleChildScrollView(
+    return ClipPath(
+      clipper: _SweepCurve(),
+      child: Container(
+        constraints: BoxConstraints(minHeight: minHeight),
+        decoration: const BoxDecoration(gradient: AppColors.openingGradient),
+        padding: EdgeInsets.fromLTRB(24, top + 8, 24, 112),
+        child: Opacity(
+          opacity: contentOpacity,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              ClipPath(
-                clipper: _CurvedBottom(),
-                child: Stack(
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      decoration: const BoxDecoration(
-                        gradient: AppColors.brandGradient,
-                      ),
-                      padding: EdgeInsets.fromLTRB(20, top + 8, 20, 84),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              if (showBack)
-                                const BackButton(color: Colors.white)
-                              else
-                                const SizedBox(height: 48),
-                              const Spacer(),
-                              const _UtsBadge(),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          headerIcon ?? const SmartShopLogo(size: 76),
-                          const SizedBox(height: 18),
-                          Text(
-                            title,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            subtitle,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Positioned(right: -50, top: -40, child: _Bubble(170)),
-                    const Positioned(
-                      left: -40,
-                      bottom: 10,
-                      child: _Bubble(110),
-                    ),
-                  ],
-                ),
+              Row(
+                children: [
+                  if (showBack)
+                    const BackButton(color: Colors.white)
+                  else
+                    const SizedBox(height: 48),
+                  const Spacer(),
+                  const _UtsBadge(),
+                ],
               ),
-              Transform.translate(
-                offset: const Offset(0, -56),
-                child: _SlideUp(
-                  child: Column(
+              const SizedBox(height: 20),
+              icon ??
+                  Row(
                     children: [
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 18),
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: context.colors.surface,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.12),
-                              blurRadius: 24,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: child,
-                      ),
-                      if (footer != null) ...[
-                        const SizedBox(height: 12),
-                        footer!,
-                      ],
-                      const SizedBox(height: 20),
-                      Text(
-                        context.tr(
-                          'University of Technology Sarawak · UTS Koperasi',
-                        ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      const SmartShopLogo(size: 40, shadow: false),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          'SMARTSHOP',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 5,
+                          ),
                         ),
                       ),
                     ],
                   ),
+              const SizedBox(height: 22),
+              Text(
+                title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.82),
                 ),
               ),
             ],
@@ -148,7 +250,7 @@ class _UtsBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(30),
       ),
       child: const Row(
@@ -170,57 +272,19 @@ class _UtsBadge extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.size);
-  final double size;
-
+/// The header's bottom edge: low on the left, sweeping up to the right.
+class _SweepCurve extends CustomClipper<Path> {
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: Colors.white.withValues(alpha: 0.07),
-    ),
-  );
-}
-
-/// Fades the card in and slides it up once, when the screen opens.
-class _SlideUp extends StatelessWidget {
-  const _SlideUp({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 650),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 40 * (1 - t)),
-          child: child,
-        ),
-      ),
-      child: child,
-    );
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..lineTo(0, h - 20)
+      ..cubicTo(w * 0.34, h + 22, w * 0.74, h - 16, w, h - 100)
+      ..lineTo(w, 0)
+      ..close();
   }
-}
-
-class _CurvedBottom extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => Path()
-    ..lineTo(0, size.height - 48)
-    ..quadraticBezierTo(
-      size.width / 2,
-      size.height + 4,
-      size.width,
-      size.height - 48,
-    )
-    ..lineTo(size.width, 0)
-    ..close();
 
   @override
-  bool shouldReclip(_CurvedBottom oldClipper) => false;
+  bool shouldReclip(_SweepCurve oldClipper) => false;
 }

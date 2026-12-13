@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../l10n/strings.dart';
+import 'motion.dart';
 
 /// The SmartShop logo: a shopping bag with a "ready for pickup" tick and a
 /// gold spark, on a navy-to-blue rounded square. It is the same drawing as
@@ -167,8 +168,8 @@ class UtsCrest extends StatelessWidget {
   }
 }
 
-/// Main action button on the screens before login: navy-to-blue, with a
-/// spinner while [busy].
+/// Main action button on the screens before login: navy-to-blue. While
+/// [busy] it shrinks into a small pill with hopping dots (and grows back).
 class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,
@@ -186,63 +187,71 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    final radius = BorderRadius.circular(16);
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
-      opacity: onPressed == null && !busy ? 0.5 : 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: AppColors.brandGradient,
-          borderRadius: radius,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primaryBright.withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+    final radius = BorderRadius.circular(28);
+    return LayoutBuilder(
+      builder: (context, box) => Center(
+        heightFactor: 1,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: onPressed == null && !busy ? 0.45 : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+            width: busy ? 96 : box.maxWidth,
+            height: 56,
+            decoration: BoxDecoration(
+              gradient: AppColors.brandGradient,
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryBright.withValues(
+                    alpha: busy ? 0.2 : 0.35,
+                  ),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: radius,
-            onTap: enabled ? onPressed : null,
-            child: SizedBox(
-              height: 56,
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: busy
-                      ? const SizedBox.square(
-                          key: ValueKey('busy'),
-                          dimension: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Row(
-                          key: const ValueKey('label'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (icon != null) ...[
-                              Icon(icon, color: Colors.white),
-                              const SizedBox(width: 8),
-                            ],
-                            Flexible(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: enabled ? onPressed : null,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: busy
+                        ? Semantics(
+                            key: const ValueKey('busy'),
+                            label: context.tr('Please wait'),
+                            child: const DotsLoader(color: Colors.white),
+                          )
+                        : Padding(
+                            key: const ValueKey('label'),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (icon != null) ...[
+                                  Icon(icon, color: Colors.white),
+                                  const SizedBox(width: 8),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                  ),
                 ),
               ),
             ),

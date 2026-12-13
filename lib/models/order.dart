@@ -59,6 +59,7 @@ class Order {
     required this.pickupCode,
     required this.pointsEarned,
     this.paymentMethod,
+    this.payWith,
     this.handledBy,
     this.cancelReason,
     this.createdAt,
@@ -80,6 +81,10 @@ class Order {
   /// See PaymentMethod; null = not paid yet, or paid before the app
   /// recorded how (counted as cash).
   final String? paymentMethod;
+
+  /// How the student said at checkout they will pay (a PaymentMethod);
+  /// null for counter sales and older orders.
+  final String? payWith;
   final String? handledBy;
   final String? cancelReason; // see CancelReason, set by staff only
   final DateTime? createdAt; // null while the server timestamp is pending
@@ -94,8 +99,11 @@ class Order {
   bool get wasNotCollected =>
       isCancelled && cancelReason == CancelReason.notCollected;
 
-  /// Paid by DuitNow QR (everything else goes into the cash drawer).
+  /// Paid by DuitNow QR (straight into the bank).
   bool get paidByQr => paymentMethod == PaymentMethod.qr;
+
+  /// Paid by card (into the bank too). Everything else is in the drawer.
+  bool get paidByCard => paymentMethod == PaymentMethod.card;
 
   /// When the money was taken; for sales and the day's closing.
   DateTime get paidTime => collectedAt ?? sortTime;
@@ -153,6 +161,7 @@ class Order {
       pickupCode: d['pickupCode'] as String?,
       pointsEarned: readInt(d['pointsEarned']),
       paymentMethod: d['paymentMethod'] as String?,
+      payWith: d['payWith'] as String?,
       handledBy: d['handledBy'] as String?,
       cancelReason: d['cancelReason'] as String?,
       createdAt: readDate(d['createdAt']),

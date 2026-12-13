@@ -92,6 +92,7 @@ class OrderService {
     required AppUser user,
     required List<OrderItem> items,
     required bool noPlasticBag,
+    String payWith = PaymentMethod.cash,
   }) async {
     if (items.isEmpty) throw const AppException('Your cart is empty.');
     final ref = _orders.doc();
@@ -103,6 +104,8 @@ class OrderService {
       'totalSen': totalOf(items),
       'status': OrderStatus.pending,
       'noPlasticBag': noPlasticBag,
+      // How they will pay at the counter (staff see it when collecting).
+      'payWith': payWith,
       'pickupCode': generatePickupCode(),
       'pointsEarned': calculateGreenPoints(
         noPlasticBag: noPlasticBag,
