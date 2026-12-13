@@ -49,3 +49,7 @@ app.*.map.json
 
 # Firebase Local Emulator Suite logs
 *-debug.log
+
+# Golden test failure images
+test/failures/
+test/zz_shots/

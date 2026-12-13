@@ -1,6 +1,6 @@
 # Sample product photos
 
-Free photos, background removed for SmartShop (rembg, isnet / u2net).
+Free photos, background removed for SmartShop (rembg: BiRefNet since December 2026, with small holes filled from the photo; a few kept from the earlier isnet / u2net cut).
 Open Food Facts photos: CC BY-SA 3.0, Open Food Facts contributors.
 Wikimedia Commons photos: the licence and author below.
 

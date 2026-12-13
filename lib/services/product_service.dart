@@ -162,10 +162,13 @@ class ProductService {
 
   /// Saves the owner's photos ([sides], front first) and the small [thumb]
   /// for lists; no sides removes them. Owner only (see the rules).
+  /// [sampleRevision]: a demo photo from the app (newer demo photos may
+  /// replace it); the owner's own photos are never replaced.
   Future<void> savePhotos(
     String barcode,
     Map<String, CutoutPhoto> sides, {
     CutoutPhoto? thumb,
+    int? sampleRevision,
   }) {
     final batch = _db.batch();
     final product = _products.doc(barcode);
@@ -198,6 +201,8 @@ class ProductService {
               if (sides.containsKey(side)) side,
           ],
           'photoVersion': DateTime.now().millisecondsSinceEpoch,
+          // -1: the owner's own photo (never replaced by a demo one).
+          'samplePhotoRev': sampleRevision ?? -1,
           'updatedAt': FieldValue.serverTimestamp(),
         });
     }
@@ -285,9 +290,22 @@ class ProductService {
           update['saveFoodPriceSen'] = p.saveFoodPriceSen;
           update['dealOccasion'] = p.dealOccasion;
         }
+        // A demo photo: added if missing, or swapped for a better cut-out
+        // (front-only photos saved before the revision; the owner's own
+        // photos are kept).
+        final sides = ((old['photoSides'] as List?) ?? const []).toList();
+        // Demo photos saved before revisions were kept have no number.
+        final revision = old['samplePhotoRev'] is int
+            ? old['samplePhotoRev'] as int
+            : 0;
+        final oldDemoPhoto =
+            sides.length == 1 &&
+            sides.first == 'front' &&
+            revision >= 0 &&
+            revision < samplePhotoRevision;
         if (sameName &&
-            ((old['photoSides'] as List?) ?? const []).isEmpty &&
-            sampleProductPhotos.containsKey(p.name)) {
+            sampleProductPhotos.containsKey(p.name) &&
+            (sides.isEmpty || oldDemoPhoto)) {
           needPhotos.add(p);
         }
         if (update.isNotEmpty) {
@@ -318,7 +336,12 @@ class ProductService {
     for (final p in needPhotos) {
       final photo = await _samplePhoto(sampleProductPhotos[p.name]!);
       if (photo == null) continue;
-      await savePhotos(p.barcode, {'front': photo.front}, thumb: photo.thumb);
+      await savePhotos(
+        p.barcode,
+        {'front': photo.front},
+        thumb: photo.thumb,
+        sampleRevision: samplePhotoRevision,
+      );
       if (existing.containsKey(p.barcode)) described++;
     }
     return (added: added, described: described, costed: newCosts);

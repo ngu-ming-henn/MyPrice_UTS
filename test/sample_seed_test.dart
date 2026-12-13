@@ -81,4 +81,44 @@ void main() {
       expect(renamed.thumb, isNull);
     },
   );
+
+  test(
+    "older demo photos are swapped for better ones; the owner's stay",
+    () async {
+      final db = FakeFirebaseFirestore();
+      final service = ProductService(db: db);
+      await service.seedSampleProducts('owner-1');
+      final all = await products(db);
+      final crackers = all.firstWhere((p) => p.name == 'Cream Crackers');
+      final milo = all.firstWhere((p) => p.name == 'Milo Can 400g');
+      // An older app's demo photo (no revision number), and the owner's own.
+      await db.collection('products').doc(crackers.barcode).update({
+        'samplePhotoRev': FieldValue.delete(),
+        'photoVersion': 1,
+      });
+      await db.collection('products').doc(milo.barcode).update({
+        'samplePhotoRev': -1,
+        'photoVersion': 1,
+      });
+
+      await service.seedSampleProducts('owner-1');
+      final crackersDoc =
+          (await db.collection('products').doc(crackers.barcode).get()).data()!;
+      final miloDoc = (await db.collection('products').doc(milo.barcode).get())
+          .data()!;
+      expect(crackersDoc['samplePhotoRev'], samplePhotoRevision);
+      expect(crackersDoc['photoVersion'], isNot(1));
+      expect(miloDoc['samplePhotoRev'], -1);
+      expect(miloDoc['photoVersion'], 1);
+    },
+  );
+
+  test('occasion deals come with the demo', () async {
+    final db = FakeFirebaseFirestore();
+    await ProductService(db: db).seedSampleProducts('owner-1');
+    final kinder = (await products(db))
+        .firstWhere((p) => p.name == 'Kinder Bueno');
+    expect(kinder.dealOccasion, 'christmas');
+    expect(kinder.saveFoodPriceSen, lessThan(kinder.priceSen));
+  });
 }

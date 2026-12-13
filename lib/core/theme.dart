@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// UTS colours (navy and gold from uts.edu.my). Green stays for the
@@ -130,6 +131,13 @@ ThemeData buildAppTheme({
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      // The app bars are light (or see-through on a light page): dark
+      // status bar icons; light ones in dark mode.
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      ),
       titleTextStyle: base.textTheme.titleLarge?.copyWith(
         color: dark ? Colors.white : AppColors.primary,
         fontWeight: FontWeight.w700,

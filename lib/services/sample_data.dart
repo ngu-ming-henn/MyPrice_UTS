@@ -1293,6 +1293,11 @@ const _sampleOccasionDeals = {
   'Kuih Seri Muka': Occasion.deepavali,
 };
 
+/// Which cut-out version the demo photos are (2: re-cut with BiRefNet,
+/// fewer missing pieces). Loading the samples again swaps older demo
+/// photos for these.
+const samplePhotoRevision = 2;
+
 /// Sample products with a real photo in `assets/sample_photos/` (the
 /// background removed; see CREDITS.md there): name -> file name.
 const sampleProductPhotos = <String, String>{

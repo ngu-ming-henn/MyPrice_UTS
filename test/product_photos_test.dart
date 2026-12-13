@@ -61,6 +61,7 @@ class FakeProducts implements ProductService {
     String barcode,
     Map<String, CutoutPhoto> sides, {
     CutoutPhoto? thumb,
+    int? sampleRevision,
   }) async {
     savedSides = sides;
     savedThumb = thumb;
