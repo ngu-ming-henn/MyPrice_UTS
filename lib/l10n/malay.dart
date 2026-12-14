@@ -1665,4 +1665,11 @@ const malayStrings = <String, String>{
       'Bayaran dompet sehingga {max} sahaja. Pilih cara bayaran lain.',
   '✨ Answered by Gemini AI': '✨ Dijawab oleh Gemini AI',
   'English or Bahasa Melayu. Ask me anything, or tell me your budget and what you feel like, for example:': 'Bahasa Inggeris atau Bahasa Melayu. Tanya apa sahaja, atau beritahu bajet dan apa yang anda mahu, contohnya:',
+  'Welcome to SmartShop,': 'Selamat datang ke SmartShop,',
+  'Welcome back,': 'Selamat kembali,',
+  'Tap anywhere to continue': 'Ketik di mana-mana untuk teruskan',
+  'Skip': 'Langkau',
+  'Good morning ☀️': 'Selamat pagi ☀️',
+  'Good afternoon 🌤️': 'Selamat petang 🌤️',
+  'Good evening 🌙': 'Selamat malam 🌙',
 };

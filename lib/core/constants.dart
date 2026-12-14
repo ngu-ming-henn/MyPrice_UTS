@@ -72,7 +72,9 @@ class ShopLocation {
       '&viewpoint=$latitude,$longitude&heading=290';
 
   static bool isOpen(DateTime now) =>
-      now.hour >= AppRules.openingHour && now.hour < AppRules.closingHour;
+      AppRules.openWeekdays.contains(now.weekday) &&
+      now.hour >= AppRules.openingHour &&
+      now.hour < AppRules.closingHour;
 }
 
 enum ParkingKind { car, motorcycle }

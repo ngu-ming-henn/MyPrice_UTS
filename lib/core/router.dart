@@ -51,6 +51,7 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/profile_missing_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/splash_screen.dart';
+import '../screens/auth/welcome_screen.dart';
 import '../screens/common/change_password_screen.dart';
 import '../screens/common/edit_profile_screen.dart';
 import '../screens/common/profile_screen.dart';
@@ -129,6 +130,35 @@ class SplashGate extends ChangeNotifier {
   }
 }
 
+/// The welcome plays once each time someone is signed in: after logging in
+/// or signing up, and each time the app opens already signed in (not when
+/// it only comes back from the background).
+class WelcomeGate extends ChangeNotifier {
+  String? _welcomed;
+
+  /// [uid] has seen the welcome since signing in (or opening the app).
+  bool shownTo(String uid) => _welcomed == uid;
+
+  void finish(String uid) {
+    if (_welcomed == uid) return;
+    _welcomed = uid;
+    notifyListeners();
+  }
+
+  /// Signed out: the next sign-in is welcomed again.
+  void reset() => _welcomed = null;
+}
+
+/// Fades in (the welcome over the opening screen's navy).
+CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 400),
+      transitionsBuilder: (_, animation, _, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
+
 /// The opening screen comes in as a navy curtain: after "Log in" the
 /// login header's curve sweeps down over the page (then the home opens).
 CustomTransitionPage<void> _curtainPage(GoRouterState state, Widget child) =>
@@ -186,11 +216,15 @@ Widget _mvvm<T extends ChangeNotifier>(
 ) => ChangeNotifierProvider<T>(create: create, child: view);
 
 /// go_router with role-based redirects: students -> /home, staff -> /staff.
-GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
+GoRouter createRouter(
+  AuthViewModel auth,
+  SplashGate splash,
+  WelcomeGate welcome,
+) {
   String uid() => auth.user?.uid ?? '';
   return GoRouter(
     initialLocation: '/splash',
-    refreshListenable: Listenable.merge([auth, splash]),
+    refreshListenable: Listenable.merge([auth, splash, welcome]),
     redirect: (context, state) {
       final loc = state.matchedLocation;
       if (!splash.done) return loc == '/splash' ? null : '/splash';
@@ -199,13 +233,18 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
         case AuthStatus.loadingProfile:
           return loc == '/splash' ? null : '/splash';
         case AuthStatus.signedOut:
+          welcome.reset();
           return _authPages.contains(loc) ? null : '/login';
         case AuthStatus.profileMissing:
           return loc == '/profile-missing' ? null : '/profile-missing';
         case AuthStatus.signedIn:
           final home = auth.isStaff ? '/staff' : '/home';
+          if (!welcome.shownTo(uid())) {
+            return loc == '/welcome' ? null : '/welcome';
+          }
           if (_authPages.contains(loc) ||
               loc == '/splash' ||
+              loc == '/welcome' ||
               loc == '/profile-missing') {
             return home;
           }
@@ -223,6 +262,11 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
         path: '/splash',
         pageBuilder: (_, state) =>
             _curtainPage(state, SplashScreen(gate: splash)),
+      ),
+      GoRoute(
+        path: '/welcome',
+        pageBuilder: (_, state) =>
+            _fadePage(state, WelcomeScreen(gate: welcome)),
       ),
       GoRoute(
         path: '/login',

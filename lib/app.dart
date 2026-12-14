@@ -76,7 +76,8 @@ class _SmartShopAppState extends State<SmartShopApp> {
     walletService: WalletService(),
   );
   final _splash = SplashGate();
-  late final GoRouter _router = createRouter(_auth, _splash);
+  final _welcome = WelcomeGate();
+  late final GoRouter _router = createRouter(_auth, _splash, _welcome);
   late final NotificationWatcher _watcher = NotificationWatcher(
     products: _productService,
     orders: _orderService,
@@ -113,6 +114,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
     _cards.dispose();
     _router.dispose();
     _splash.dispose();
+    _welcome.dispose();
     super.dispose();
   }
 

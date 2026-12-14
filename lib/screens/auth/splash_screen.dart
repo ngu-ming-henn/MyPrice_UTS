@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../l10n/strings.dart';
+import '../../viewmodels/auth_view_model.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/motion.dart';
+import 'welcome_screen.dart';
 
 /// Opening animation (about 2.6 s): the logo pops in and its tick draws,
 /// SMARTSHOP settles letter by letter, then the UTS line. At the end only
@@ -44,6 +47,8 @@ class _SplashScreenState extends State<SplashScreen>
   late final _footer = _part(0.5, 0.74);
   late final _leave = _part(0.84, 1, Curves.easeIn);
 
+  AuthViewModel? _auth;
+
   @override
   void initState() {
     super.initState();
@@ -54,12 +59,30 @@ class _SplashScreenState extends State<SplashScreen>
       _intro.addStatusListener((status) {
         if (status == AnimationStatus.completed) widget.gate.finish();
       });
+      _intro.addListener(_hurry);
       _intro.forward();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The welcome's products, ready before it starts.
+    WelcomeScreen.precache(context);
+    _auth ??= context.read<AuthViewModel>()..addListener(_hurry);
+  }
+
+  /// Already signed in: the welcome comes next with its own show, so the
+  /// opening ends once the logo and its tick are in (about 1 s).
+  void _hurry() {
+    if (_auth?.status == AuthStatus.signedIn && _intro.value >= 0.4) {
+      widget.gate.finish();
+    }
+  }
+
+  @override
   void dispose() {
+    _auth?.removeListener(_hurry);
     _intro.dispose();
     super.dispose();
   }
