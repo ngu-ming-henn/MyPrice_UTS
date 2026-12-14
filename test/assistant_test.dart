@@ -416,17 +416,18 @@ void main() {
       role: UserRoles.student,
       greenPoints: 120,
     );
-    AssistantViewModel withAi(FakeChatAi ai) => AssistantViewModel(
-      FakeSpeech(),
-      FakeProducts(),
-      FakeOrders(),
-      FakePlanner(),
-      CartViewModel(),
-      'stu1',
-      languageCode: 'en',
-      ai: ai,
-      user: () => siti,
-    );
+    AssistantViewModel withAi(FakeChatAi ai, {FakePlanner? planner}) =>
+        AssistantViewModel(
+          FakeSpeech(),
+          FakeProducts(),
+          FakeOrders(),
+          planner ?? FakePlanner(),
+          CartViewModel(),
+          'stu1',
+          languageCode: 'en',
+          ai: ai,
+          user: () => siti,
+        );
 
     test('what the phone does not understand, told the shop facts', () async {
       final ai = FakeChatAi();
@@ -463,6 +464,35 @@ void main() {
       expect(vm.answer!.combos, isNotEmpty);
       await vm.ask('Where is my order?');
       await vm.ask('Any special deals?');
+      expect(ai.asked, isEmpty);
+      vm.dispose();
+    });
+
+    test('a follow-up is not read as a typo for a product', () async {
+      final ai = FakeChatAi();
+      final planner = FakePlanner();
+      final vm = withAi(ai, planner: planner);
+      // "pula" is close to "gula" (sugar), but this asks about Saturday.
+      await vm.ask('hari sabtu pula?');
+      expect(vm.answer!.aiReply, isNotNull);
+      expect(ai.asked, ['hari sabtu pula?']);
+      expect(planner.recorded, isEmpty); // not a word for staff to teach
+      vm.dispose();
+    });
+
+    test('the examples on the page still plan on the phone', () async {
+      final ai = FakeChatAi();
+      final vm = withAi(ai);
+      for (final said in [
+        'Breakfast under RM5, tak pedas',
+        'Nak air sejuk, kurang manis',
+        'Pen and shampoo under RM15',
+        'Hostel stuff under RM20',
+        'nak milo',
+      ]) {
+        await vm.ask(said);
+        expect(vm.answer!.task, AssistantTask.plan, reason: said);
+      }
       expect(ai.asked, isEmpty);
       vm.dispose();
     });

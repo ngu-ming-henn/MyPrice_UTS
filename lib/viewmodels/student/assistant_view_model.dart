@@ -181,17 +181,20 @@ class AssistantViewModel extends ViewModel {
     final myCounts = await _planner.myPurchaseCounts(_uid);
     final wishes = request.wishes.withTyposFixed(products);
     final unmatched = wishes.unmatched(products);
-    // For staff to teach the AI; the answer does not wait for it.
-    _planner.recordUnmatchedWords(unmatched).ignore();
     // Nothing about shopping (no amount, no meal, no item it knows): not a
-    // request for a plan. Say so kindly instead of planning a meal.
+    // request for a plan. Say so kindly instead of planning a meal. With
+    // Gemini to ask, only the words as typed count: one "fixed" into a
+    // product ("hari sabtu pula?", pula -> gula) is another question.
+    final judged = _ai == null ? wishes : request.wishes;
     if (!request.budgetHeard &&
         !request.mealSaid &&
         wishes.avoid.isEmpty &&
         !wishes.cheap &&
-        unmatched.length >= wishes.prefer.length) {
+        judged.unmatched(products).length >= judged.prefer.length) {
       return const AssistantAnswer(request: AssistantRequest.notUnderstood());
     }
+    // For staff to teach the AI; the answer does not wait for it.
+    _planner.recordUnmatchedWords(unmatched).ignore();
     // "pen and shampoo": a shopping list instead of a meal.
     final things = request.shoppingList(wishes, products);
     // The meal's tags lift items staff tagged, e.g. "sarapan".
