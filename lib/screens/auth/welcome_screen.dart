@@ -17,11 +17,38 @@ import '../../viewmodels/student/home_view_model.dart' show DayPart, dayPartOf;
 import '../../widgets/brand.dart';
 import '../../widgets/cutout_image.dart';
 
+/// Lays the welcome over the app while [WelcomeGate.showing]. The page under
+/// it (Home, or the staff dashboard) is already open and loading, and shows
+/// as the welcome lifts away.
+class WelcomeLayer extends StatelessWidget {
+  const WelcomeLayer({super.key, required this.gate, required this.child});
+  final WelcomeGate gate;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: gate,
+    builder: (context, page) {
+      final on = gate.showing;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          // TalkBack reads the welcome only, not the page under it.
+          ExcludeSemantics(excluding: on, child: page!),
+          if (on) WelcomeScreen(gate: gate),
+        ],
+      );
+    },
+    child: child,
+  );
+}
+
 /// 👋 The welcome (3 s; tap anywhere or Skip to go on): after logging in or
 /// signing up, and each time the app opens already signed in. Koperasi
 /// products drop into the SmartShop bag, the name springs in over a gold
 /// brush stroke, then the shop's hours and the wallet and green points; the
-/// bag's "ready" tick draws and Home opens ([WelcomeGate]).
+/// bag's "ready" tick draws and the navy lifts away like a curtain (the
+/// login header's curve), showing Home under it ([WelcomeGate]).
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key, required this.gate});
   final WelcomeGate gate;
@@ -57,10 +84,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     duration: const Duration(milliseconds: 3000),
   );
 
-  /// A quick fade out on the way to Home.
+  /// The curtain lifting away at the end.
   late final _out = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 650),
   );
 
   /// The soft light behind drifts all the time.
@@ -101,15 +128,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     super.dispose();
   }
 
-  /// On to Home (at the end, or tapped / Skip).
+  /// On to Home (at the end, or tapped / Skip): the curtain lifts.
   Future<void> _leave() async {
     if (_leaving) return;
     _leaving = true;
     _still?.cancel();
-    final uid = context.read<AuthViewModel>().user?.uid ?? '';
     _show.stop();
     if (!MediaQuery.disableAnimationsOf(context)) await _out.forward();
-    if (mounted) widget.gate.finish(uid);
+    if (mounted) widget.gate.finish();
   }
 
   /// [t] (0..1 of the show) as 0..1 between [begin] and [end].
@@ -124,38 +150,44 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     final size = MediaQuery.sizeOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        body: Semantics(
-          label: context.tr('Tap anywhere to continue'),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _leave,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: AppColors.openingGradient,
-              ),
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_show, _out, _drift]),
-                builder: (context, _) {
-                  final out = Curves.easeIn.transform(_out.value);
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ..._backdrop(size),
-                      Opacity(
-                        opacity: 1 - out,
-                        child: Transform.scale(
-                          scale: 1 + 0.06 * out,
-                          child: _scene(context, size, user),
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_show, _out, _drift]),
+        builder: (context, _) {
+          final lift = Curves.easeInOutCubic.transform(_out.value);
+          return ClipPath(
+            clipper: _LiftClipper(lift),
+            // Only clipped while it lifts.
+            clipBehavior: lift == 0 ? Clip.none : Clip.antiAlias,
+            child: Scaffold(
+              body: Semantics(
+                label: context.tr('Tap anywhere to continue'),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _leave,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: AppColors.openingGradient,
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ..._backdrop(size),
+                        // The words and the bag rise with the curtain.
+                        Opacity(
+                          opacity: (1 - 1.6 * lift).clamp(0.0, 1.0),
+                          child: Transform.translate(
+                            offset: Offset(0, -size.height * 0.3 * lift),
+                            child: _scene(context, size, user),
+                          ),
                         ),
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -521,6 +553,27 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           });
     return '$greeting\n$shop';
   }
+}
+
+/// The welcome's bottom edge as it lifts: the login header's curve (see
+/// CurtainClipper), from below the screen ([lift] 0) to above it (1).
+class _LiftClipper extends CustomClipper<Path> {
+  _LiftClipper(this.lift);
+  final double lift;
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = (size.height + 140) * (1 - lift) - 140 * lift;
+    return Path()
+      ..lineTo(0, h - 20)
+      ..cubicTo(w * 0.34, h + 22, w * 0.74, h - 16, w, h - 100)
+      ..lineTo(w, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_LiftClipper oldClipper) => oldClipper.lift != lift;
 }
 
 /// The SmartShop bag (the logo's bag, big): [front] is the body (drawn over

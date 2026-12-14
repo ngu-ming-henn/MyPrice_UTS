@@ -228,6 +228,7 @@ class StatCard extends StatelessWidget {
     required this.icon,
     required this.color,
     this.onTap,
+    this.heroTag,
   });
 
   final String label;
@@ -235,6 +236,9 @@ class StatCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final VoidCallback? onTap;
+
+  /// The label flies into the title of the page [onTap] opens.
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -269,12 +273,15 @@ class StatCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                TitleHero(
+                  tag: heroTag,
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],

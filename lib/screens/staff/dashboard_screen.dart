@@ -89,19 +89,29 @@ class DashboardScreen extends StatelessWidget {
                       color: const Color(0xFF1565C0),
                       onTap: () => context.go('/staff/orders'),
                     ),
+                    // Their labels fly into the Alerts title (like
+                    // "See all" for students).
                     StatCard(
                       label: context.tr('Low stock'),
                       value: '${vm.lowStockCount}',
                       icon: Icons.warning_amber_rounded,
                       color: AppColors.warning,
-                      onTap: () => context.push('/staff/alerts'),
+                      heroTag: 'staff/card/low',
+                      onTap: () => context.push(
+                        '/staff/alerts',
+                        extra: 'staff/card/low',
+                      ),
                     ),
                     StatCard(
                       label: context.tr('Near expiry'),
                       value: '${vm.nearExpiryCount}',
                       icon: Icons.timer_outlined,
                       color: const Color(0xFFB26A00),
-                      onTap: () => context.push('/staff/alerts?tab=expiry'),
+                      heroTag: 'staff/card/expiry',
+                      onTap: () => context.push(
+                        '/staff/alerts?tab=expiry',
+                        extra: 'staff/card/expiry',
+                      ),
                     ),
                   ],
                 ),
@@ -130,7 +140,11 @@ class DashboardScreen extends StatelessWidget {
                           icon: Icons.point_of_sale,
                           color: const Color(0xFF3A57E8),
                           label: context.tr('Counter sale'),
-                          onTap: () => context.push('/staff/counter'),
+                          heroTag: 'staff/quick/counter',
+                          onTap: () => context.push(
+                            '/staff/counter',
+                            extra: 'staff/quick/counter',
+                          ),
                         ),
                         _QuickAction(
                           icon: Icons.move_to_inbox,
@@ -149,14 +163,22 @@ class DashboardScreen extends StatelessWidget {
                             icon: Icons.add_box_outlined,
                             color: const Color(0xFF8E24AA),
                             label: context.tr('Add product'),
-                            onTap: () => context.push('/staff/product-new'),
+                            heroTag: 'staff/quick/new',
+                            onTap: () => context.push(
+                              '/staff/product-new',
+                              extra: 'staff/quick/new',
+                            ),
                           )
                         else
                           _QuickAction(
                             icon: Icons.notifications_active_outlined,
                             color: const Color(0xFF8E24AA),
                             label: context.tr('Alerts'),
-                            onTap: () => context.push('/staff/alerts'),
+                            heroTag: 'staff/quick/alerts',
+                            onTap: () => context.push(
+                              '/staff/alerts',
+                              extra: 'staff/quick/alerts',
+                            ),
                           ),
                       ],
                     ),
@@ -390,11 +412,15 @@ class _QuickAction extends StatelessWidget {
     required this.color,
     required this.label,
     required this.onTap,
+    this.heroTag,
   });
   final IconData icon;
   final Color color;
   final String label;
   final VoidCallback onTap;
+
+  /// The label flies into the title of the page it opens.
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -420,12 +446,15 @@ class _QuickAction extends StatelessWidget {
                   child: Icon(icon, color: tint, size: 28),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                TitleHero(
+                  tag: heroTag,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),

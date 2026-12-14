@@ -19,18 +19,35 @@ class _NoFirebase implements AuthService {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-/// Signed in as [me].
-class _SignedIn extends AuthViewModel {
-  _SignedIn(this.me) : super(_NoFirebase());
-  final AppUser me;
+/// Signs in and out as the test says.
+class _Auth extends AuthViewModel {
+  _Auth() : super(_NoFirebase());
+  AppUser? me;
+  AuthStatus state = AuthStatus.unknown;
   @override
   AppUser? get user => me;
   @override
-  AuthStatus get status => AuthStatus.signedIn;
+  AuthStatus get status => state;
+
+  void become(AppUser who) {
+    me = who;
+    state = AuthStatus.signedIn;
+    notifyListeners();
+  }
+
+  void leave() {
+    me = null;
+    state = AuthStatus.signedOut;
+    notifyListeners();
+  }
 }
 
-AppUser person({String role = UserRoles.student, DateTime? joined}) => AppUser(
-  uid: 'stu1',
+AppUser person({
+  String uid = 'stu1',
+  String role = UserRoles.student,
+  DateTime? joined,
+}) => AppUser(
+  uid: uid,
   name: 'Siti Aminah',
   email: 'siti@student.uts.edu.my',
   studentId: 'BCS2',
@@ -40,7 +57,8 @@ AppUser person({String role = UserRoles.student, DateTime? joined}) => AppUser(
   createdAt: joined ?? DateTime(2026, 1, 5),
 );
 
-/// The welcome for [me] (with [lessMotion], as the phone's setting).
+/// The app as in app.dart: a Home page, the welcome layer over it, for
+/// [me] just signed in (with [lessMotion], the phone's setting).
 Future<WelcomeGate> welcome(
   WidgetTester tester,
   AppUser me, {
@@ -49,20 +67,27 @@ Future<WelcomeGate> welcome(
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
-  final gate = WelcomeGate();
+  final auth = _Auth()..become(me);
+  final splash = SplashGate()..finish();
+  final gate = WelcomeGate(auth, splash);
+  addTearDown(gate.dispose);
   await tester.pumpWidget(
-    ChangeNotifierProvider<AuthViewModel>(
-      key: UniqueKey(), // a fresh screen each time
-      create: (_) => _SignedIn(me),
+    ChangeNotifierProvider<AuthViewModel>.value(
+      key: UniqueKey(), // a fresh app each time
+      value: auth,
       child: MaterialApp(
         theme: buildAppTheme(useGoogleFonts: false),
         supportedLocales: AppStrings.supportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: lessMotion),
-          child: child!,
+          child: WelcomeLayer(gate: gate, child: child!),
         ),
-        home: WelcomeScreen(gate: gate),
+        home: Scaffold(
+          body: Center(
+            child: ElevatedButton(onPressed: () {}, child: const Text('HOME')),
+          ),
+        ),
       ),
     ),
   );
@@ -70,20 +95,26 @@ Future<WelcomeGate> welcome(
 }
 
 void main() {
-  testWidgets('welcomes back by name with the wallet and points, then goes '
-      'on by itself', (tester) async {
+  testWidgets('welcomes back by name over Home, then lifts away', (
+    tester,
+  ) async {
     final gate = await welcome(tester, person());
     await tester.pump(const Duration(milliseconds: 2400));
+    expect(gate.showing, isTrue);
     expect(find.text('Welcome back,'), findsOneWidget);
     expect(find.text('Siti'), findsOneWidget);
     expect(find.textContaining('RM 20.00'), findsOneWidget);
     expect(find.textContaining('120 green points'), findsOneWidget);
-    expect(gate.shownTo('stu1'), isFalse);
+    // Home is already open under it (but not tappable yet).
+    expect(find.text('HOME'), findsOneWidget);
+    expect(find.text('HOME').hitTestable(), findsNothing);
 
-    // About 3 s in all, then a short fade: Home opens.
+    // About 3 s, then the curtain lifts (0.65 s) and Home is there.
     await tester.pump(const Duration(milliseconds: 700));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(gate.shownTo('stu1'), isTrue);
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(gate.showing, isFalse);
+    expect(find.byType(WelcomeScreen), findsNothing);
+    expect(find.text('HOME').hitTestable(), findsOneWidget);
   });
 
   testWidgets('Skip (or a tap anywhere) goes on at once', (tester) async {
@@ -91,8 +122,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Skip'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(gate.shownTo('stu1'), isTrue);
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(gate.showing, isFalse);
+    expect(find.text('HOME').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a new account is welcomed to SmartShop; staff see their role', (
@@ -101,6 +133,7 @@ void main() {
     await welcome(tester, person(joined: DateTime.now()));
     await tester.pump(const Duration(milliseconds: 2400));
     expect(find.text('Welcome to SmartShop,'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
 
     await welcome(tester, person(role: UserRoles.staff));
     await tester.pump(const Duration(milliseconds: 2400));
@@ -114,32 +147,44 @@ void main() {
     await tester.pump();
     expect(find.text('Siti'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 2300));
-    expect(gate.shownTo('stu1'), isTrue);
+    expect(gate.showing, isFalse);
   });
 
-  testWidgets('TalkBack labels, 48 px buttons, readable text', (tester) async {
+  testWidgets('TalkBack labels, 48 px buttons, readable text; TalkBack '
+      'does not read Home under it', (tester) async {
     final semantics = tester.ensureSemantics();
     await welcome(tester, person());
     await tester.pump(const Duration(milliseconds: 2400));
+    expect(find.bySemanticsLabel('HOME'), findsNothing);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 700)); // the show ends
+    await tester.pump(const Duration(milliseconds: 700)); // the lift
+    await tester.pump(); // the frame without the welcome
+    expect(find.bySemanticsLabel('HOME'), findsOneWidget);
     semantics.dispose();
   });
 
-  test('once per sign-in: shown after it ends, again after signing out', () {
-    final gate = WelcomeGate();
-    var told = 0;
-    gate.addListener(() => told++);
-    expect(gate.shownTo('stu1'), isFalse);
-    gate.finish('stu1');
-    gate.finish('stu1');
-    expect(gate.shownTo('stu1'), isTrue);
-    expect(told, 1);
-    expect(gate.shownTo('stu2'), isFalse); // someone else signs in
-    gate.reset();
-    expect(gate.shownTo('stu1'), isFalse);
+  test('once per sign-in, after the opening; again after signing out', () {
+    final auth = _Auth();
+    final splash = SplashGate();
+    final gate = WelcomeGate(auth, splash);
+    auth.become(person());
+    expect(gate.showing, isFalse); // the opening is still playing
+    splash.finish();
+    expect(gate.showing, isTrue);
+    gate.finish();
+    expect(gate.showing, isFalse);
+    auth.become(person()); // a profile update: not again
+    expect(gate.showing, isFalse);
+    auth.leave();
+    auth.become(person());
+    expect(gate.showing, isTrue); // signed in again
+    gate.finish();
+    auth.become(person(uid: 'stu2')); // someone else
+    expect(gate.showing, isTrue);
+    gate.dispose();
   });
 
   test('the koperasi is open on weekdays only', () {

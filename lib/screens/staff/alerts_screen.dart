@@ -12,13 +12,17 @@ import '../../models/product.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/staff/alerts_view_model.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
 
 /// Low stock and near expiry; set the Save Food price from here
 /// ([AlertsViewModel]).
 class AlertsScreen extends StatefulWidget {
-  const AlertsScreen({super.key, this.initialTab = 0});
+  const AlertsScreen({super.key, this.initialTab = 0, this.titleHero});
   final int initialTab;
+
+  /// The dashboard card's label that flies into this page's title.
+  final Object? titleHero;
 
   @override
   State<AlertsScreen> createState() => _AlertsScreenState();
@@ -184,7 +188,13 @@ class _AlertsScreenState extends State<AlertsScreen> {
       initialIndex: widget.initialTab,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(context.tr('Alerts')),
+          title: TitleHero(
+            tag: widget.titleHero,
+            child: Text(
+              context.tr('Alerts'),
+              style: Theme.of(context).appBarTheme.titleTextStyle,
+            ),
+          ),
           bottom: TabBar(
             tabs: [
               Tab(

@@ -7,6 +7,7 @@ import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
 import '../../viewmodels/staff/counter_sale_view_model.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/payment_dialog.dart';
 import '../../widgets/product_picker.dart';
 import '../../widgets/product_widgets.dart';
@@ -15,7 +16,10 @@ import '../../widgets/scanner_view.dart';
 /// Counter sale: scan items -> (optional) scan student member QR ->
 /// checkout -> stock deducted -> digital receipt ([CounterSaleViewModel]).
 class CounterSaleScreen extends StatelessWidget {
-  const CounterSaleScreen({super.key});
+  const CounterSaleScreen({super.key, this.titleHero});
+
+  /// The quick action's label that flies into this page's title.
+  final Object? titleHero;
 
   Future<void> _onCode(BuildContext context, String code) async {
     final vm = context.read<CounterSaleViewModel>();
@@ -88,7 +92,13 @@ class CounterSaleScreen extends StatelessWidget {
     final member = vm.member;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('Counter sale')),
+        title: TitleHero(
+          tag: titleHero,
+          child: Text(
+            context.tr('Counter sale'),
+            style: Theme.of(context).appBarTheme.titleTextStyle,
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: context.tr('Search product'),

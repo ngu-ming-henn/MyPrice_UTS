@@ -51,7 +51,6 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/profile_missing_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/splash_screen.dart';
-import '../screens/auth/welcome_screen.dart';
 import '../screens/common/change_password_screen.dart';
 import '../screens/common/edit_profile_screen.dart';
 import '../screens/common/profile_screen.dart';
@@ -132,32 +131,49 @@ class SplashGate extends ChangeNotifier {
 
 /// The welcome plays once each time someone is signed in: after logging in
 /// or signing up, and each time the app opens already signed in (not when
-/// it only comes back from the background).
+/// it only comes back from the background). It lies over the app (the
+/// router already shows Home under it, so Home is ready when it lifts).
 class WelcomeGate extends ChangeNotifier {
+  WelcomeGate(this._auth, this._splash) {
+    _auth.addListener(_changed);
+    _splash.addListener(_changed);
+  }
+
+  final AuthViewModel _auth;
+  final SplashGate _splash;
   String? _welcomed;
 
-  /// [uid] has seen the welcome since signing in (or opening the app).
-  bool shownTo(String uid) => _welcomed == uid;
+  /// The welcome is on screen: signed in, the opening has played, and it
+  /// has not been seen since signing in.
+  bool get showing {
+    final uid = _auth.user?.uid;
+    return _splash.done &&
+        _auth.status == AuthStatus.signedIn &&
+        uid != null &&
+        _welcomed != uid;
+  }
 
-  void finish(String uid) {
-    if (_welcomed == uid) return;
+  void _changed() {
+    // Signed out: the next sign-in is welcomed again.
+    if (_auth.status == AuthStatus.signedOut) _welcomed = null;
+    notifyListeners();
+  }
+
+  /// Seen (it ended, or Skip).
+  void finish() {
+    final uid = _auth.user?.uid;
+    if (uid == null || _welcomed == uid) return;
     _welcomed = uid;
     notifyListeners();
   }
 
-  /// Signed out: the next sign-in is welcomed again.
-  void reset() => _welcomed = null;
+  @override
+  void dispose() {
+    _auth.removeListener(_changed);
+    _splash.removeListener(_changed);
+    super.dispose();
+  }
 }
-
-/// Fades in (the welcome over the opening screen's navy).
-CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) =>
-    CustomTransitionPage<void>(
-      key: state.pageKey,
-      child: child,
-      transitionDuration: const Duration(milliseconds: 400),
-      transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
-    );
 
 /// The opening screen comes in as a navy curtain: after "Log in" the
 /// login header's curve sweeps down over the page (then the home opens).
@@ -216,15 +232,11 @@ Widget _mvvm<T extends ChangeNotifier>(
 ) => ChangeNotifierProvider<T>(create: create, child: view);
 
 /// go_router with role-based redirects: students -> /home, staff -> /staff.
-GoRouter createRouter(
-  AuthViewModel auth,
-  SplashGate splash,
-  WelcomeGate welcome,
-) {
+GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
   String uid() => auth.user?.uid ?? '';
   return GoRouter(
     initialLocation: '/splash',
-    refreshListenable: Listenable.merge([auth, splash, welcome]),
+    refreshListenable: Listenable.merge([auth, splash]),
     redirect: (context, state) {
       final loc = state.matchedLocation;
       if (!splash.done) return loc == '/splash' ? null : '/splash';
@@ -233,18 +245,13 @@ GoRouter createRouter(
         case AuthStatus.loadingProfile:
           return loc == '/splash' ? null : '/splash';
         case AuthStatus.signedOut:
-          welcome.reset();
           return _authPages.contains(loc) ? null : '/login';
         case AuthStatus.profileMissing:
           return loc == '/profile-missing' ? null : '/profile-missing';
         case AuthStatus.signedIn:
           final home = auth.isStaff ? '/staff' : '/home';
-          if (!welcome.shownTo(uid())) {
-            return loc == '/welcome' ? null : '/welcome';
-          }
           if (_authPages.contains(loc) ||
               loc == '/splash' ||
-              loc == '/welcome' ||
               loc == '/profile-missing') {
             return home;
           }
@@ -264,24 +271,26 @@ GoRouter createRouter(
             _curtainPage(state, SplashScreen(gate: splash)),
       ),
       GoRoute(
-        path: '/welcome',
-        pageBuilder: (_, state) =>
-            _fadePage(state, WelcomeScreen(gate: welcome)),
-      ),
-      GoRoute(
         path: '/login',
         pageBuilder: (_, state) => _plainPage(state, const LoginScreen()),
       ),
-      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(
+        path: '/register',
+        pageBuilder: (_, state) => _smoothPage(state, const RegisterScreen()),
+      ),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, state) => ForgotPasswordScreen(
-          initialEmail: state.uri.queryParameters['email'],
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          ForgotPasswordScreen(
+            initialEmail: state.uri.queryParameters['email'],
+          ),
         ),
       ),
       GoRoute(
         path: '/profile-missing',
-        builder: (_, _) => const ProfileMissingScreen(),
+        pageBuilder: (_, state) =>
+            _smoothPage(state, const ProfileMissingScreen()),
       ),
 
       // ------------------------------------------------------------ student
@@ -317,7 +326,7 @@ GoRouter createRouter(
           final link = state.extra is ProductLink
               ? state.extra! as ProductLink
               : null;
-          return _productPage(
+          return _smoothPage(
             state,
             _mvvm(
               (c) => ProductDetailViewModel(
@@ -337,7 +346,7 @@ GoRouter createRouter(
         // a "See all" section title flies into the list's title.
         pageBuilder: (_, state) {
           final q = state.uri.queryParameters;
-          return _productPage(
+          return _smoothPage(
             state,
             _mvvm(
               (c) => ProductListViewModel(
@@ -347,133 +356,176 @@ GoRouter createRouter(
                 saveFoodOnly: q['saveFood'] == '1',
                 occasion: Occasion.byId(q['occasion']),
               ),
-              ProductListScreen(
-                titleHero: state.extra is String ? state.extra : null,
-              ),
+              ProductListScreen(titleHero: _titleTag(state)),
             ),
           );
         },
       ),
       GoRoute(
         path: '/cart',
-        builder: (_, _) => _mvvm(
-          (c) => CheckoutViewModel(
-            c.read<OrderService>(),
-            c.read<CartViewModel>(),
-            auth,
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => CheckoutViewModel(
+              c.read<OrderService>(),
+              c.read<CartViewModel>(),
+              auth,
+            ),
+            const CartScreen(),
           ),
-          const CartScreen(),
         ),
       ),
       GoRoute(
         path: '/planner',
-        builder: (_, _) => _mvvm(
-          (c) => BudgetPlannerViewModel(
-            c.read<BudgetPlannerService>(),
-            c.read<ProductService>(),
-            c.read<CartViewModel>(),
-            uid(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => BudgetPlannerViewModel(
+              c.read<BudgetPlannerService>(),
+              c.read<ProductService>(),
+              c.read<CartViewModel>(),
+              uid(),
+            ),
+            const BudgetPlannerScreen(),
           ),
-          const BudgetPlannerScreen(),
         ),
       ),
       // 🤖 AI chat: opens ready to type; ?listen=1 (a mic button) starts
       // listening, ?q=... asks.
       GoRoute(
         path: '/assistant',
-        builder: (_, state) => _mvvm(
-          (c) => AssistantViewModel(
-            c.read<SpeechService>(),
-            c.read<ProductService>(),
-            c.read<OrderService>(),
-            c.read<BudgetPlannerService>(),
-            c.read<CartViewModel>(),
-            uid(),
-            languageCode: c.read<SettingsViewModel>().language,
-            ai: c.read<ChatAiService>(),
-            user: () => auth.user,
-          ),
-          AssistantScreen(
-            initialQuestion: state.uri.queryParameters['q'],
-            listenOnOpen: state.uri.queryParameters['listen'] == '1',
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => AssistantViewModel(
+              c.read<SpeechService>(),
+              c.read<ProductService>(),
+              c.read<OrderService>(),
+              c.read<BudgetPlannerService>(),
+              c.read<CartViewModel>(),
+              uid(),
+              languageCode: c.read<SettingsViewModel>().language,
+              ai: c.read<ChatAiService>(),
+              user: () => auth.user,
+            ),
+            AssistantScreen(
+              initialQuestion: state.uri.queryParameters['q'],
+              listenOnOpen: state.uri.queryParameters['listen'] == '1',
+            ),
           ),
         ),
       ),
       GoRoute(
         path: '/order/:id',
-        builder: (_, state) => _mvvm(
-          (c) => OrderViewModel(
-            c.read<OrderService>(),
-            state.pathParameters['id']!,
-            payments: c.read<PaymentGateway>(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => OrderViewModel(
+              c.read<OrderService>(),
+              state.pathParameters['id']!,
+              payments: c.read<PaymentGateway>(),
+            ),
+            const OrderDetailScreen(),
           ),
-          const OrderDetailScreen(),
         ),
       ),
       // The SmartShop wallet and green points.
-      GoRoute(path: '/wallet', builder: (_, _) => const WalletScreen()),
+      GoRoute(
+        path: '/wallet',
+        pageBuilder: (_, state) => _smoothPage(state, const WalletScreen()),
+      ),
       // Cards saved for paying in the app.
-      GoRoute(path: '/cards', builder: (_, _) => const PaymentMethodsScreen()),
-      GoRoute(path: '/cards/add', builder: (_, _) => const AddCardScreen()),
+      GoRoute(
+        path: '/cards',
+        pageBuilder: (_, state) =>
+            _smoothPage(state, const PaymentMethodsScreen()),
+      ),
+      GoRoute(
+        path: '/cards/add',
+        pageBuilder: (_, state) => _smoothPage(state, const AddCardScreen()),
+      ),
       // "Thank you" right after placing a pre-order.
       GoRoute(
         path: '/order-placed/:id',
-        builder: (_, state) => _mvvm(
-          (c) => OrderViewModel(
-            c.read<OrderService>(),
-            state.pathParameters['id']!,
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => OrderViewModel(
+              c.read<OrderService>(),
+              state.pathParameters['id']!,
+            ),
+            const OrderPlacedScreen(),
           ),
-          const OrderPlacedScreen(),
         ),
       ),
       GoRoute(
         path: '/points',
-        builder: (_, _) => _mvvm(
-          (c) => GreenPointsViewModel(c.read<OrderService>(), uid()),
-          const GreenPointsScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => GreenPointsViewModel(c.read<OrderService>(), uid()),
+            const GreenPointsScreen(),
+          ),
         ),
       ),
 
       // ------------------------------------------------------------- shared
       GoRoute(
         path: '/receipt/:id',
-        builder: (_, state) => _mvvm(
-          (c) => OrderViewModel(
-            c.read<OrderService>(),
-            state.pathParameters['id']!,
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => OrderViewModel(
+              c.read<OrderService>(),
+              state.pathParameters['id']!,
+            ),
+            const ReceiptScreen(),
           ),
-          const ReceiptScreen(),
         ),
       ),
-      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: '/settings',
+        pageBuilder: (_, state) => _smoothPage(state, const SettingsScreen()),
+      ),
       // UTS dates, festivals and holidays, with the specials.
       GoRoute(
         path: '/calendar',
-        builder: (_, _) => _mvvm(
-          (c) => CalendarViewModel(c.read<ProductService>()),
-          const CalendarScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => CalendarViewModel(c.read<ProductService>()),
+            const CalendarScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/shop',
-        builder: (_, _) => _mvvm(
-          (_) => ShopMapViewModel(GpsLocationSource()),
-          const ShopMapScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (_) => ShopMapViewModel(GpsLocationSource()),
+            const ShopMapScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/account/edit',
-        builder: (_, _) => const EditProfileScreen(),
+        pageBuilder: (_, state) =>
+            _smoothPage(state, const EditProfileScreen()),
       ),
       GoRoute(
         path: '/account/password',
-        builder: (_, _) => const ChangePasswordScreen(),
+        pageBuilder: (_, state) =>
+            _smoothPage(state, const ChangePasswordScreen()),
       ),
       GoRoute(
         path: '/scanner',
-        builder: (_, state) => ScannerPage(
-          title: state.uri.queryParameters['title'] ?? 'Scan',
-          hint: state.uri.queryParameters['hint'],
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          ScannerPage(
+            title: state.uri.queryParameters['title'] ?? 'Scan',
+            hint: state.uri.queryParameters['hint'],
+          ),
         ),
       ),
 
@@ -544,120 +596,171 @@ GoRouter createRouter(
       ),
       GoRoute(
         path: '/staff/reports',
-        builder: (_, _) => _mvvm(
-          (c) =>
-              ReportsViewModel(c.read<OrderService>(), c.read<StockService>()),
-          const ReportsScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => ReportsViewModel(
+              c.read<OrderService>(),
+              c.read<StockService>(),
+            ),
+            const ReportsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/staff/close',
-        builder: (_, _) => _mvvm(
-          (c) => CloseShopViewModel(
-            c.read<OrderService>(),
-            c.read<StockService>(),
-            c.read<ProductService>(),
-            c.read<MoneyService>(),
-            uid(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => CloseShopViewModel(
+              c.read<OrderService>(),
+              c.read<StockService>(),
+              c.read<ProductService>(),
+              c.read<MoneyService>(),
+              uid(),
+            ),
+            const CloseShopScreen(),
           ),
-          const CloseShopScreen(),
         ),
       ),
       GoRoute(
         path: '/staff/restock',
-        builder: (_, _) => _mvvm(
-          (c) => RestockViewModel(
-            c.read<ProductService>(),
-            c.read<OrderService>(),
-            c.read<MoneyService>(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => RestockViewModel(
+              c.read<ProductService>(),
+              c.read<OrderService>(),
+              c.read<MoneyService>(),
+            ),
+            const RestockScreen(),
           ),
-          const RestockScreen(),
         ),
       ),
       GoRoute(
         path: '/staff/calendar',
-        builder: (_, _) => _mvvm(
-          (c) => CampusCalendarViewModel(c.read<MoneyService>()),
-          const CampusCalendarScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => CampusCalendarViewModel(c.read<MoneyService>()),
+            const CampusCalendarScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/staff/products',
-        builder: (_, _) => _mvvm(
-          (c) => ProductsViewModel(c.read<ProductService>()),
-          const ProductsScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => ProductsViewModel(c.read<ProductService>()),
+            const ProductsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/staff/product-new',
-        builder: (_, state) => _mvvm(
-          (c) => ProductFormViewModel(
-            c.read<ProductService>(),
-            uid(),
-            newBarcode: state.uri.queryParameters['barcode'],
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => ProductFormViewModel(
+              c.read<ProductService>(),
+              uid(),
+              newBarcode: state.uri.queryParameters['barcode'],
+            ),
+            ProductFormScreen(titleHero: _titleTag(state)),
           ),
-          const ProductFormScreen(),
         ),
       ),
       GoRoute(
         path: '/staff/product/:code',
-        builder: (_, state) => _mvvm(
-          (c) => ProductFormViewModel(
-            c.read<ProductService>(),
-            uid(),
-            editBarcode: state.pathParameters['code'],
-          ),
-          const ProductFormScreen(),
-        ),
+        // From the product list, the name flies into the title.
+        pageBuilder: (_, state) {
+          final link = state.extra is ProductLink
+              ? state.extra! as ProductLink
+              : null;
+          return _smoothPage(
+            state,
+            _mvvm(
+              (c) => ProductFormViewModel(
+                c.read<ProductService>(),
+                uid(),
+                editBarcode: state.pathParameters['code'],
+              ),
+              ProductFormScreen(
+                titleHero: link?.heroTag,
+                name: link?.product?.name,
+              ),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/staff/counter',
-        builder: (_, _) => _mvvm(
-          (c) => CounterSaleViewModel(
-            c.read<AuthService>(),
-            c.read<ProductService>(),
-            c.read<OrderService>(),
-            uid(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => CounterSaleViewModel(
+              c.read<AuthService>(),
+              c.read<ProductService>(),
+              c.read<OrderService>(),
+              uid(),
+            ),
+            CounterSaleScreen(titleHero: _titleTag(state)),
           ),
-          const CounterSaleScreen(),
         ),
       ),
       GoRoute(
         path: '/staff/alerts',
-        builder: (_, state) => _mvvm(
-          (c) => AlertsViewModel(
-            c.read<ProductService>(),
-            c.read<StockService>(),
-            uid(),
-          ),
-          AlertsScreen(
-            initialTab: state.uri.queryParameters['tab'] == 'expiry' ? 1 : 0,
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => AlertsViewModel(
+              c.read<ProductService>(),
+              c.read<StockService>(),
+              uid(),
+            ),
+            AlertsScreen(
+              initialTab: state.uri.queryParameters['tab'] == 'expiry' ? 1 : 0,
+              titleHero: _titleTag(state),
+            ),
           ),
         ),
       ),
       GoRoute(
         path: '/staff/label/:code',
-        builder: (_, state) => _mvvm(
-          (c) => QrLabelViewModel(
-            c.read<ProductService>(),
-            state.pathParameters['code']!,
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => QrLabelViewModel(
+              c.read<ProductService>(),
+              state.pathParameters['code']!,
+            ),
+            const QrLabelScreen(),
           ),
-          const QrLabelScreen(),
         ),
       ),
-      GoRoute(path: '/staff/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(
+        path: '/staff/profile',
+        pageBuilder: (_, state) => _smoothPage(state, const ProfileScreen()),
+      ),
       GoRoute(
         path: '/staff/accounts',
-        builder: (_, _) => _mvvm(
-          (c) => StaffAccountsViewModel(c.read<AuthService>(), uid()),
-          const StaffAccountsScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => StaffAccountsViewModel(c.read<AuthService>(), uid()),
+            const StaffAccountsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: '/staff/teach-ai',
-        builder: (_, _) => _mvvm(
-          (c) => TeachAiViewModel(c.read<BudgetPlannerService>()),
-          const TeachAiScreen(),
+        pageBuilder: (_, state) => _smoothPage(
+          state,
+          _mvvm(
+            (c) => TeachAiViewModel(c.read<BudgetPlannerService>()),
+            const TeachAiScreen(),
+          ),
         ),
       ),
     ],
@@ -667,6 +770,12 @@ GoRouter createRouter(
     ),
   );
 }
+
+/// The [TitleHero] tag the tapped item handed over (`extra`): its label
+/// flies into the opened page's title ("See all", dashboard cards, quick
+/// actions).
+String? _titleTag(GoRouterState state) =>
+    state.extra is String ? state.extra! as String : null;
 
 /// Path-safe product code (barcodes from QR labels may contain any text).
 String productPath(String code) => '/product/${Uri.encodeComponent(code)}';
@@ -695,9 +804,11 @@ Future<void> openProduct(
   extra: ProductLink(product: product, heroTag: heroTag),
 );
 
-/// The product page fades in over the list and grows a little, while the
-/// photo flies from the card; back plays it the other way.
-CustomTransitionPage<void> _productPage(GoRouterState state, Widget child) =>
+/// Every page opened on top (product pages, lists, the cart, the staff
+/// pages): it fades in over the page before and grows a little, while a
+/// photo or title flies over from where it was tapped; back plays it the
+/// other way. The same flow everywhere, for students and staff.
+CustomTransitionPage<void> _smoothPage(GoRouterState state, Widget child) =>
     CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,

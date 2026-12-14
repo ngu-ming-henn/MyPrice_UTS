@@ -305,6 +305,7 @@ class ProductTile extends StatelessWidget {
     this.trailing,
     this.showStockCount = true,
     this.heroTag,
+    this.titleHeroTag,
   });
 
   final Product product;
@@ -314,6 +315,9 @@ class ProductTile extends StatelessWidget {
 
   /// The photo flies into the product page under this tag.
   final String? heroTag;
+
+  /// The name flies into the title of the page [onTap] opens (staff).
+  final String? titleHeroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -339,12 +343,15 @@ class ProductTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          product.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                        TitleHero(
+                          tag: titleHeroTag,
+                          child: Text(
+                            product.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),

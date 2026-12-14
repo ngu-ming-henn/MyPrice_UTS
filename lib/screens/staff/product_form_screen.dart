@@ -13,13 +13,21 @@ import '../../models/product_photo.dart';
 import '../../viewmodels/staff/product_form_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/cutout_image.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/product_sides_viewer.dart';
 import '../common/scanner_page.dart';
 
 /// Add a product or edit one ([ProductFormViewModel]). Stock is not edited
 /// here: use Stock In / Out.
 class ProductFormScreen extends StatefulWidget {
-  const ProductFormScreen({super.key});
+  const ProductFormScreen({super.key, this.titleHero, this.name});
+
+  /// What flies into the title: the product's name from the list, or the
+  /// "Add product" quick action's label.
+  final Object? titleHero;
+
+  /// The product's name, known from the list (shown at once).
+  final String? name;
 
   @override
   State<ProductFormScreen> createState() => _ProductFormScreenState();
@@ -231,9 +239,41 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final theme = Theme.of(context);
     final vm = context.watch<ProductFormViewModel>();
     final isNew = vm.isNew;
+    final titleStyle = theme.appBarTheme.titleTextStyle;
+    final name = isNew ? null : widget.name ?? vm.original?.name;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr(isNew ? 'Add product' : 'Edit product')),
+        // Editing: "Edit product" small, the product's name under it.
+        title: name == null
+            ? TitleHero(
+                tag: widget.titleHero,
+                child: Text(
+                  context.tr(isNew ? 'Add product' : 'Edit product'),
+                  style: titleStyle,
+                ),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    context.tr('Edit product'),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: (titleStyle?.color ?? theme.colorScheme.onSurface)
+                          .withValues(alpha: 0.7),
+                    ),
+                  ),
+                  TitleHero(
+                    tag: widget.titleHero,
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: titleStyle,
+                    ),
+                  ),
+                ],
+              ),
       ),
       body: vm.loading
           ? const LoadingView()

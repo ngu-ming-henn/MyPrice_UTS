@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/router.dart' show ProductLink;
 import '../../l10n/strings.dart';
 import '../../models/product.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -170,9 +171,15 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         ),
                       );
                     }
+                    // Its name flies into the edit page's title.
+                    final tag = 'staff/name/${p.barcode}';
                     return ProductTile(
                       product: p,
-                      onTap: () => context.push('/staff/product/$code'),
+                      titleHeroTag: tag,
+                      onTap: () => context.push(
+                        '/staff/product/$code',
+                        extra: ProductLink(product: p, heroTag: tag),
+                      ),
                       trailing: PopupMenuButton<String>(
                         tooltip: context.tr('More'),
                         onSelected: (v) {

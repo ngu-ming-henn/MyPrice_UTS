@@ -11,6 +11,7 @@ import 'core/payment_config.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'l10n/strings.dart';
+import 'screens/auth/welcome_screen.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/cart_view_model.dart';
 import 'services/notification_watcher.dart';
@@ -76,8 +77,8 @@ class _SmartShopAppState extends State<SmartShopApp> {
     walletService: WalletService(),
   );
   final _splash = SplashGate();
-  final _welcome = WelcomeGate();
-  late final GoRouter _router = createRouter(_auth, _splash, _welcome);
+  late final _welcome = WelcomeGate(_auth, _splash);
+  late final GoRouter _router = createRouter(_auth, _splash);
   late final NotificationWatcher _watcher = NotificationWatcher(
     products: _productService,
     orders: _orderService,
@@ -107,6 +108,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
   void dispose() {
     _auth.removeListener(_onAuthChanged);
     _watcher.stop();
+    _welcome.dispose(); // first: it listens to the login and the opening
     _auth.dispose();
     _cart.dispose();
     _settings.dispose();
@@ -114,7 +116,6 @@ class _SmartShopAppState extends State<SmartShopApp> {
     _cards.dispose();
     _router.dispose();
     _splash.dispose();
-    _welcome.dispose();
     super.dispose();
   }
 
@@ -151,6 +152,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
           routerConfig: _router,
           // Status bar icons dark on light pages and light in dark mode.
           // The navy screens (opening, sign-in, profile) set their own.
+          // The welcome lies over the pages after signing in.
           builder: (context, child) {
             final dark = Theme.of(context).brightness == Brightness.dark;
             return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -161,7 +163,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
                     : Brightness.dark,
                 statusBarBrightness: dark ? Brightness.dark : Brightness.light,
               ),
-              child: child!,
+              child: WelcomeLayer(gate: _welcome, child: child!),
             );
           },
         ),
