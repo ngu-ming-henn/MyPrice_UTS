@@ -1663,4 +1663,6 @@ const malayStrings = <String, String>{
       'Tambah nilai dompet dengan kad atau TNG eWallet',
   'Wallet payments are up to {max}. Pick another way to pay.':
       'Bayaran dompet sehingga {max} sahaja. Pilih cara bayaran lain.',
+  '✨ Answered by Gemini AI': '✨ Dijawab oleh Gemini AI',
+  'English or Bahasa Melayu. Ask me anything, or tell me your budget and what you feel like, for example:': 'Bahasa Inggeris atau Bahasa Melayu. Tanya apa sahaja, atau beritahu bajet dan apa yang anda mahu, contohnya:',
 };

@@ -21,6 +21,7 @@ import 'services/budget_planner_service.dart';
 import 'services/cart_store.dart';
 import 'services/money_service.dart';
 import 'services/card_store.dart';
+import 'services/chat_ai_service.dart';
 import 'services/order_service.dart';
 import 'services/payment_gateway.dart';
 import 'services/product_service.dart';
@@ -45,6 +46,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
   final _moneyService = MoneyService();
   final _budgetPlanner = BudgetPlannerService();
   final _speech = SpeechService();
+  final _chatAi = ChatAiService();
   // Saved on the phone (SQLite), so Android closing the app keeps it.
   late final _cart = CartViewModel(
     store: CartStore(),
@@ -125,6 +127,7 @@ class _SmartShopAppState extends State<SmartShopApp> {
         Provider.value(value: _moneyService),
         Provider.value(value: _budgetPlanner),
         Provider.value(value: _speech),
+        Provider.value(value: _chatAi),
         Provider.value(value: _gateway),
         ChangeNotifierProvider.value(value: _wallet),
         ChangeNotifierProvider.value(value: _auth),

@@ -207,10 +207,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            context.tr(
-              'English or Bahasa Melayu. Tell me your budget and what you '
-              'feel like, for example:',
-            ),
+            vm.canAskAnything
+                ? context.tr(
+                    'English or Bahasa Melayu. Ask me anything, or tell me '
+                    'your budget and what you feel like, for example:',
+                  )
+                : context.tr(
+                    'English or Bahasa Melayu. Tell me your budget and what '
+                    'you feel like, for example:',
+                  ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -271,15 +276,20 @@ class _AssistantScreenState extends State<AssistantScreen> {
               answer.deals.isEmpty
                   ? context.tr('No deals right now, check back soon!')
                   : context.tr('Today\'s special deals 👇'),
-            AssistantTask.chat => _chatReply(answer.request.chatTopic!),
+            AssistantTask.chat =>
+              answer.aiReply ?? _chatReply(answer.request.chatTopic!),
           };
+    final byAi = !failed && answer.aiReply != null;
     final body = failed
         ? [ErrorView(error: vm.failure ?? '')]
         : switch (answer.task) {
             AssistantTask.plan => _planAnswer(answer),
             AssistantTask.orders => _ordersAnswer(answer),
             AssistantTask.deals => _dealsAnswer(answer),
-            AssistantTask.chat => _chatAnswer(answer.request.chatTopic!),
+            AssistantTask.chat => _chatAnswer(
+              answer.request.chatTopic!,
+              byAi: byAi,
+            ),
           };
     return [
       FadeSlideIn(child: _ChatBubble(text: vm.heard, mine: true)),
@@ -299,6 +309,16 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ],
         ),
       ),
+      if (byAi)
+        Padding(
+          padding: const EdgeInsets.only(left: 56, top: 4),
+          child: Text(
+            context.tr('✨ Answered by Gemini AI'),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
       const SizedBox(height: 12),
       for (var i = 0; i < body.length; i++)
         FadeSlideIn(delay: stagger(i + 3, stepMs: 90), child: body[i]),
@@ -371,8 +391,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
     };
   }
 
-  /// Under a chat reply: things to tap next.
-  List<Widget> _chatAnswer(ChatTopic topic) {
+  /// Under a chat reply: things to tap next ([byAi]: Gemini answered, so
+  /// no "try one of these" after a question it understood).
+  List<Widget> _chatAnswer(ChatTopic topic, {bool byAi = false}) {
     Widget go(IconData icon, String label, VoidCallback onTap) => Center(
       child: FilledButton.tonalIcon(
         onPressed: onTap,
@@ -396,6 +417,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           context.push('/points');
         }),
       ],
+      ChatTopic.unknown when byAi => const [],
       ChatTopic.hello ||
       ChatTopic.help ||
       ChatTopic.unknown ||

@@ -9,6 +9,7 @@ import '../viewmodels/common/calendar_view_model.dart';
 import '../models/product.dart';
 import '../services/auth_service.dart';
 import '../services/budget_planner_service.dart';
+import '../services/chat_ai_service.dart';
 import '../services/location_service.dart';
 import '../services/money_service.dart';
 import '../services/order_service.dart';
@@ -345,6 +346,8 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
             c.read<CartViewModel>(),
             uid(),
             languageCode: c.read<SettingsViewModel>().language,
+            ai: c.read<ChatAiService>(),
+            user: () => auth.user,
           ),
           AssistantScreen(
             initialQuestion: state.uri.queryParameters['q'],

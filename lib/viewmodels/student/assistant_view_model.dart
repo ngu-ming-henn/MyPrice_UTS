@@ -1,5 +1,11 @@
+import 'package:flutter/foundation.dart' show debugPrint;
+
+import '../../models/ai_brief.dart';
+import '../../models/app_user.dart';
 import '../../models/assistant.dart';
+import '../../models/product.dart';
 import '../../services/budget_planner_service.dart';
+import '../../services/chat_ai_service.dart';
 import '../../services/order_service.dart';
 import '../../services/product_service.dart';
 import '../../services/speech_service.dart';
@@ -12,7 +18,10 @@ enum AssistantStatus { idle, listening, thinking, answered }
 
 /// 🎙️ SmartShop AI: the student speaks (or types) "nak sarapan bawah RM5,
 /// tak pedas" and gets meal combos from the AI Budget Planner, their order
-/// status or the Save Food deals. Runs on the phone, no paid AI service.
+/// status or the special deals (worked out on the phone). Everything else
+/// (everyday talk, questions about the shop or anything) goes to Gemini
+/// ([ChatAiService], free), told the shop's facts; when it cannot answer
+/// (offline, free limit used up) the phone's own reply is shown.
 class AssistantViewModel extends ViewModel {
   AssistantViewModel(
     this._speech,
@@ -22,7 +31,10 @@ class AssistantViewModel extends ViewModel {
     this._cart,
     this._uid, {
     required this.languageCode,
-  });
+    ChatAiService? ai,
+    AppUser? Function()? user,
+  }) : _ai = ai,
+       _user = user;
 
   final SpeechService _speech;
   final ProductService _products;
@@ -30,6 +42,20 @@ class AssistantViewModel extends ViewModel {
   final BudgetPlannerService _planner;
   final CartViewModel _cart;
   final String _uid;
+  final ChatAiService? _ai;
+  final AppUser? Function()? _user;
+
+  /// The chat with Gemini so far (the last few messages), so a follow-up
+  /// like "and the cheaper one?" makes sense.
+  final _aiChat = <ChatLine>[];
+  static const _aiMemory = 8;
+
+  /// The shop's products for Gemini, read at most every few minutes.
+  List<Product>? _shelf;
+  DateTime? _shelfAt;
+
+  /// Gemini is on: the student can ask anything.
+  bool get canAskAnything => _ai != null;
 
   /// 'en' or 'ms': the language the phone listens for.
   final String languageCode;
@@ -96,9 +122,10 @@ class AssistantViewModel extends ViewModel {
     }
   }
 
-  /// Back to the start, to ask something else.
+  /// Back to the start, to ask something else (a new chat).
   void reset() {
     if (listening) return;
+    _aiChat.clear();
     answer = null;
     failure = null;
     heard = '';
@@ -131,12 +158,16 @@ class AssistantViewModel extends ViewModel {
     notify();
     try {
       final request = AssistantRequest.parse(heard);
-      answer = switch (request.task) {
+      final found = switch (request.task) {
         AssistantTask.plan => await _plan(request),
         AssistantTask.orders => await _openOrders(request),
         AssistantTask.deals => await _deals(request),
         AssistantTask.chat => AssistantAnswer(request: request),
       };
+      // Everyday talk, and what the planner did not understand: Gemini.
+      answer = found.task == AssistantTask.chat && _ai != null
+          ? await _askAi(found)
+          : found;
     } catch (e) {
       failure = e;
     }
@@ -183,6 +214,49 @@ class AssistantViewModel extends ViewModel {
         wishes: planWishes,
       ),
     );
+  }
+
+  /// Gemini's answer to [heard], told the shop's facts and the chat so
+  /// far; [local] (the phone's own reply) when it cannot answer.
+  Future<AssistantAnswer> _askAi(AssistantAnswer local) async {
+    final question = heard;
+    try {
+      final reply = await _ai!.reply(
+        brief: shopBrief(
+          now: DateTime.now(),
+          products: await _shopProducts(),
+          languageCode: languageCode,
+          user: _user?.call(),
+        ),
+        history: List.of(_aiChat),
+        question: question,
+      );
+      if (reply == null) return local;
+      _aiChat.addAll([
+        (fromStudent: true, text: question),
+        (fromStudent: false, text: reply),
+      ]);
+      if (_aiChat.length > _aiMemory) {
+        _aiChat.removeRange(0, _aiChat.length - _aiMemory);
+      }
+      return local.withAiReply(reply);
+    } catch (e) {
+      // Offline, the free daily limit used up, or AI Logic not set up (in
+      // the phone's log, for whoever looks after the app).
+      debugPrint('SmartShop AI: Gemini did not answer: $e');
+      return local;
+    }
+  }
+
+  Future<List<Product>> _shopProducts() async {
+    final at = _shelfAt;
+    if (_shelf == null ||
+        at == null ||
+        DateTime.now().difference(at) > const Duration(minutes: 5)) {
+      _shelf = await _products.getActiveProducts();
+      _shelfAt = DateTime.now();
+    }
+    return _shelf!;
   }
 
   Future<AssistantAnswer> _openOrders(AssistantRequest request) async {

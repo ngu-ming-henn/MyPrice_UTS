@@ -305,9 +305,25 @@ class AssistantAnswer {
     this.unmatched = const [],
     this.orders = const [],
     this.deals = const [],
+    this.aiReply,
   });
 
   final AssistantRequest request;
+
+  /// Gemini's reply (the cloud AI), when it answered.
+  final String? aiReply;
+
+  /// This answer with Gemini's [reply].
+  AssistantAnswer withAiReply(String reply) => AssistantAnswer(
+    request: request,
+    wishes: wishes,
+    things: things,
+    combos: combos,
+    unmatched: unmatched,
+    orders: orders,
+    deals: deals,
+    aiReply: reply,
+  );
 
   /// The planner's wishes after fixing typos.
   final Wishes wishes;

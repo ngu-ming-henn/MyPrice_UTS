@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartshop/core/constants.dart';
+import 'package:smartshop/models/ai_brief.dart';
+import 'package:smartshop/models/app_user.dart';
 import 'package:smartshop/models/assistant.dart';
 import 'package:smartshop/models/budget_plan.dart';
 import 'package:smartshop/models/order.dart';
 import 'package:smartshop/models/product.dart';
 import 'package:smartshop/services/budget_planner_service.dart';
+import 'package:smartshop/services/chat_ai_service.dart';
 import 'package:smartshop/services/order_service.dart';
 import 'package:smartshop/services/product_service.dart';
 import 'package:smartshop/services/speech_service.dart';
@@ -79,6 +82,31 @@ class FakePlanner extends BudgetPlannerService {
   @override
   Future<void> recordUnmatchedWords(List<String> words) async =>
       recorded.addAll(words);
+}
+
+/// Gemini, answering as the test wants (or offline).
+class FakeChatAi implements ChatAiService {
+  FakeChatAi({this.fails = false});
+  final bool fails;
+  final asked = <String>[];
+  final briefs = <String>[];
+  final histories = <List<ChatLine>>[];
+
+  @override
+  Future<String?> reply({
+    required String brief,
+    required List<ChatLine> history,
+    required String question,
+  }) async {
+    asked.add(question);
+    briefs.add(brief);
+    histories.add(history);
+    if (fails) throw Exception('offline');
+    return 'Gemini: $question';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 /// A microphone the test speaks into.
@@ -376,6 +404,123 @@ void main() {
       vm.addToCart(vm.answer!.combos.first, replaceCart: false);
       expect(cart.itemCount, vm.answer!.combos.first.items.length);
       vm.dispose();
+    });
+  });
+
+  group('Gemini answers the rest', () {
+    const siti = AppUser(
+      uid: 'stu1',
+      name: 'Siti Aminah',
+      email: 'siti@student.uts.edu.my',
+      studentId: 'BCS2',
+      role: UserRoles.student,
+      greenPoints: 120,
+    );
+    AssistantViewModel withAi(FakeChatAi ai) => AssistantViewModel(
+      FakeSpeech(),
+      FakeProducts(),
+      FakeOrders(),
+      FakePlanner(),
+      CartViewModel(),
+      'stu1',
+      languageCode: 'en',
+      ai: ai,
+      user: () => siti,
+    );
+
+    test('what the phone does not understand, told the shop facts', () async {
+      final ai = FakeChatAi();
+      final vm = withAi(ai);
+      expect(vm.canAskAnything, isTrue);
+      await vm.ask('what is the weather like');
+      expect(vm.answer!.aiReply, 'Gemini: what is the weather like');
+      expect(vm.answer!.request.chatTopic, ChatTopic.unknown);
+      expect(ai.briefs.single, contains('Milo Ais (cup) | Drinks | RM 3.00'));
+      expect(ai.briefs.single, contains('Siti, 120 green points'));
+      vm.dispose();
+    });
+
+    test('a follow-up remembers the chat; a new chat does not', () async {
+      final ai = FakeChatAi();
+      final vm = withAi(ai);
+      await vm.ask('what is the weather like');
+      await vm.ask('how about tomorrow?');
+      expect(ai.histories.last.map((l) => l.text), [
+        'what is the weather like',
+        'Gemini: what is the weather like',
+      ]);
+      expect(ai.histories.last.first.fromStudent, isTrue);
+      vm.reset();
+      await vm.ask('what is the weather like');
+      expect(ai.histories.last, isEmpty);
+      vm.dispose();
+    });
+
+    test('budget meals, orders and deals stay on the phone', () async {
+      final ai = FakeChatAi();
+      final vm = withAi(ai);
+      await vm.ask('breakfast under RM5');
+      expect(vm.answer!.combos, isNotEmpty);
+      await vm.ask('Where is my order?');
+      await vm.ask('Any special deals?');
+      expect(ai.asked, isEmpty);
+      vm.dispose();
+    });
+
+    test("offline: the phone's own reply", () async {
+      final vm = withAi(FakeChatAi(fails: true));
+      await vm.ask('what is the weather like');
+      expect(vm.answer!.aiReply, isNull);
+      expect(vm.answer!.request.chatTopic, ChatTopic.unknown);
+      expect(vm.failure, isNull);
+      vm.dispose();
+    });
+
+    test('the brief: prices, deals, stock, open or closed', () {
+      final products = [
+        ...shop,
+        const Product(
+          barcode: 'x',
+          name: 'Kopi O',
+          category: 'Drinks',
+          priceSen: 200,
+          stock: 0,
+          lowStockThreshold: 5,
+        ),
+      ];
+      final monday = shopBrief(
+        now: DateTime(2026, 12, 14, 10),
+        products: products,
+        languageCode: 'ms',
+      );
+      expect(monday, contains('Right now: open'));
+      expect(monday, contains('Bahasa Melayu'));
+      expect(
+        monday,
+        contains('Bread | Food | RM 2.00 on a deal (normally RM 3.90)'),
+      );
+      expect(monday, contains('Kopi O | Drinks | RM 2.00 | out of stock'));
+      final christmas = shopBrief(
+        now: DateTime(2026, 12, 25, 10),
+        products: products,
+        languageCode: 'en',
+      );
+      expect(christmas, contains('Right now: closed (public holiday'));
+      expect(
+        shopBrief(
+          now: DateTime(2026, 12, 19, 10), // a Saturday
+          products: const [],
+          languageCode: 'en',
+        ),
+        contains('Right now: closed.'),
+      );
+    });
+
+    test('replies show as plain chat text', () {
+      expect(
+        plainReply('## Tips\n**Sleep** well\n* Drink water\n- Eat'),
+        'Tips\nSleep well\n• Drink water\n• Eat',
+      );
     });
   });
 }
