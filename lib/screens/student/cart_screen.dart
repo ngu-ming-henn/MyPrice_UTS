@@ -45,6 +45,9 @@ class CartScreen extends StatelessWidget {
 
   Future<void> _placeOrder(BuildContext context, SavedCard? card) async {
     final vm = context.read<CheckoutViewModel>();
+    // The discount they see now is the one they pay with (paying can take
+    // a while, and the points could change meanwhile).
+    final points = vm.pointsToUse;
     PaymentReceipt? paid;
     if (vm.payWith == PaymentMethod.wallet) {
       // Paid from the wallet together with the order; top up if short.
@@ -74,7 +77,7 @@ class CartScreen extends StatelessWidget {
       if (paid == null || !context.mounted) return;
     }
     try {
-      final result = await vm.placeOrder(paid: paid);
+      final result = await vm.placeOrder(paid: paid, pointsUsed: points);
       if (result == null || !context.mounted) return;
       if (!result.synced) {
         showSnack(

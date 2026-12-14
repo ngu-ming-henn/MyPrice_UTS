@@ -41,11 +41,14 @@ service cloud.firestore {
       // the owner lists everybody (Team).
       allow get: if signedIn() && (request.auth.uid == uid || isStaff());
       allow list: if isOwner();
-      // Students create their own profile, never with free points. Crew and
+      // Students create their own profile, never with free points or wallet
+      // money. Crew and
       // owner profiles need the owner to have added the email in Team (or
       // it is the very first owner).
       allow create: if signedIn() && request.auth.uid == uid
                     && request.resource.data.greenPoints == 0
+                    && request.resource.data.get('walletSen', 0) == 0
+                    && !('walletMoves' in request.resource.data)
                     && (request.resource.data.role == 'student'
                         || (request.resource.data.role == 'crew'
                             && invitedRole() == 'crew')

@@ -38,7 +38,7 @@ PayStyle payStyleOf(String method) => switch (method) {
     short: 'Wallet',
     line: 'Pay from your SmartShop wallet in one tap.',
     steps: [
-      'Top up your wallet by card, TNG eWallet or DuitNow QR',
+      'Top up your wallet by card or TNG eWallet',
       'Pay from the balance in one tap',
       'Paid: just show your pickup QR and collect',
     ],

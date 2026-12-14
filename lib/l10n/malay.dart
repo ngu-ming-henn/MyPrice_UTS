@@ -1659,4 +1659,8 @@ const malayStrings = <String, String>{
   '{name} specials & deals': 'Tawaran istimewa & tawaran {name}',
   '{points} pts': '{points} mata',
   'Exam': 'Peperiksaan',
+  'Top up your wallet by card or TNG eWallet':
+      'Tambah nilai dompet dengan kad atau TNG eWallet',
+  'Wallet payments are up to {max}. Pick another way to pay.':
+      'Bayaran dompet sehingga {max} sahaja. Pilih cara bayaran lain.',
 };

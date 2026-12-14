@@ -55,6 +55,7 @@ class SalesTotals {
   int _card = 0;
   int _wallet = 0;
   int _points = 0;
+  int _pointsOnCosted = 0;
   int _orders = 0;
   int _saveFood = 0;
   int _cost = 0;
@@ -92,8 +93,9 @@ class SalesTotals {
   int get unitsWithoutCost => _unitsWithoutCost;
   Map<String, ProductSales> get byProduct => _byProduct;
 
-  /// Sales of the units that have a cost price, minus their cost.
-  int get profitSen => _costedSales - _cost;
+  /// Sales of the units that have a cost price, minus their cost and the
+  /// green points discount given on them (money the koperasi never got).
+  int get profitSen => _costedSales - _cost - _pointsOnCosted;
 
   int? get marginPct =>
       _costedSales == 0 ? null : (profitSen * 100 / _costedSales).round();
@@ -105,8 +107,11 @@ class SalesTotals {
     for (final o in orders.where((o) => o.isCollected)) {
       _orders++;
       _sales += o.totalSen;
-      _points += o.pointsDiscountSen;
       final paid = o.toPaySen;
+      // The points discount, never more than the order.
+      final points = o.totalSen - paid;
+      _points += points;
+      var costed = 0;
       if (o.paidByQr) _qr += paid;
       if (o.paidByCard) _card += paid;
       if (o.paidFromWallet) _wallet += paid;
@@ -122,8 +127,11 @@ class SalesTotals {
           line.costSen = (line.costSen ?? 0) + unitCost * item.qty;
           _cost += unitCost * item.qty;
           _costedSales += item.lineTotalSen;
+          costed += item.lineTotalSen;
         }
       }
+      // The discount's share on the units with a cost price.
+      if (points > 0) _pointsOnCosted += points * costed ~/ o.totalSen;
     }
   }
 

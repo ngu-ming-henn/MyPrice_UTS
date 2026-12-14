@@ -133,6 +133,14 @@ class OrderService {
       'collectedAt': null,
     };
     if (fromWallet) {
+      // Up to what one refund may put back (see the security rules), so a
+      // cancelled order's money can always go back to the wallet.
+      if (toPay > AppRules.walletTopUpMaxSen) {
+        throw AppException(
+          'Wallet payments are up to {max}. Pick another way to pay.',
+          {'max': formatRM(AppRules.walletTopUpMaxSen)},
+        );
+      }
       // Paid from the wallet now, in one step with the order.
       await _payFromWallet(ref, user.uid, toPay, {
         ...order,
@@ -222,7 +230,9 @@ class OrderService {
 
   /// Staff: deducts stock for every item inside one transaction and marks
   /// the order READY. Prices and points are recalculated from the current
-  /// product data, because the app total from the student is never trusted.
+  /// product data, because the app total from the student is never trusted
+  /// (except an order paid in the app: it keeps the price it was paid at).
+  /// Green points never take off more than the new total.
   Future<void> acceptAndPack(String orderId, {required String staffId}) async {
     final orderRef = _orders.doc(orderId);
     await _db.runTransaction((tx) async {
@@ -238,10 +248,14 @@ class OrderService {
       final products = await _readProducts(tx, order.items);
       _checkStock(products, order.items);
 
-      final repriced = [
-        for (final item in order.items)
-          _priceItem(products[item.productId]!, item.qty),
-      ];
+      final items = order.paidInApp
+          ? order.items
+          : [
+              for (final item in order.items)
+                _priceItem(products[item.productId]!, item.qty),
+            ];
+      final total = totalOf(items);
+      final points = usablePoints(order.pointsUsed, total);
       _deductStock(
         tx,
         products,
@@ -253,11 +267,15 @@ class OrderService {
 
       tx.update(orderRef, {
         'status': OrderStatus.ready,
-        'items': [for (final i in repriced) i.toMap()],
-        'totalSen': totalOf(repriced),
+        'items': [for (final i in items) i.toMap()],
+        'totalSen': total,
+        if (order.pointsUsed > 0) ...{
+          'pointsUsed': points,
+          'pointsDiscountSen': pointsDiscountSen(points),
+        },
         'pointsEarned': calculateGreenPoints(
           noPlasticBag: order.noPlasticBag,
-          saveFoodItemCount: saveFoodCountOf(repriced),
+          saveFoodItemCount: saveFoodCountOf(items),
         ),
         'handledBy': staffId,
         'readyAt': FieldValue.serverTimestamp(),

@@ -60,7 +60,8 @@ extension Refunds on PaymentGateway {
   /// After [order] was cancelled: its money back, if it was paid in the app.
   Future<void> refundOrder(Order order) async {
     final reference = order.paymentRef;
-    if (!order.paidInApp || reference == null) return;
+    // Paid from the wallet: the cancel already put it back there.
+    if (!order.paidInApp || order.paidFromWallet || reference == null) return;
     await refund(orderId: order.id, reference: reference);
   }
 }

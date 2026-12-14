@@ -95,10 +95,11 @@ void main() {
 
     await orders.cancelPending(placed.orderId);
     expect((await me()).walletSen, 2000);
-    expect(
-      (await me()).walletMoves.map((m) => m.kind),
-      [WalletMoveKind.refund, WalletMoveKind.pay, WalletMoveKind.topUp],
-    );
+    expect((await me()).walletMoves.map((m) => m.kind), [
+      WalletMoveKind.refund,
+      WalletMoveKind.pay,
+      WalletMoveKind.topUp,
+    ]);
   });
 
   test('a top-up is RM 1 to RM 500', () async {
@@ -170,5 +171,103 @@ void main() {
     expect(t.walletSen, 1000);
     expect(t.qrSen, 900);
     expect(t.cashSen, 800); // what is in the drawer
+  });
+
+  /// The shop's products at prices [a] and [b] (sen), plenty in stock.
+  Future<void> shelf(int a, int b) async {
+    await db.collection('products').doc('a').set({
+      'name': 'Nasi Lemak',
+      'priceSen': a,
+      'stock': 50,
+    });
+    await db.collection('products').doc('b').set({
+      'name': 'Milo Ais (cup)',
+      'priceSen': b,
+      'stock': 50,
+    });
+  }
+
+  test('packing at lower prices: the points never take off more', () async {
+    final placed = await orders.placePreorder(
+      user: ali,
+      items: items, // RM 10.00
+      noPlasticBag: false,
+      pointsUsed: 300,
+    );
+    await shelf(100, 50); // now RM 2.50
+    await orders.acceptAndPack(placed.orderId, staffId: 'staff-1');
+    final o = await order(placed.orderId);
+    expect(o.totalSen, 250);
+    expect(o.pointsUsed, 200);
+    expect(o.pointsDiscountSen, 200);
+    expect(o.toPaySen, 50);
+  });
+
+  test('an order paid in the app keeps the price it was paid at', () async {
+    await wallet.topUp('stu1', 2000, receipt);
+    final placed = await orders.placePreorder(
+      user: ali,
+      items: items, // RM 10.00
+      noPlasticBag: false,
+      fromWallet: true,
+    );
+    await shelf(500, 500); // now RM 15.00
+    await orders.acceptAndPack(placed.orderId, staffId: 'staff-1');
+    final o = await order(placed.orderId);
+    expect(o.totalSen, 1000);
+    expect(o.toPaySen, o.paidSen);
+  });
+
+  test(
+    'wallet payments are up to RM 500 (a refund can always go back)',
+    () async {
+      await wallet.topUp('stu1', 50000, receipt);
+      await wallet.topUp('stu1', 50000, receipt);
+      await expectLater(
+        orders.placePreorder(
+          user: ali,
+          items: const [
+            OrderItem(
+              productId: 'c',
+              name: 'Calculator',
+              unitPriceSen: 60000,
+              qty: 1,
+              isSaveFood: false,
+            ),
+          ],
+          noPlasticBag: false,
+          fromWallet: true,
+        ),
+        throwsA(isA<AppException>()),
+      );
+      expect((await me()).walletSen, 100000);
+    },
+  );
+
+  test('profit counts the points discount; points never above the order', () {
+    Order sold(String id, {int points = 0, int total = 1000}) => Order(
+      id: id,
+      type: OrderType.preorder,
+      userId: 'stu1',
+      customerName: 'Ali',
+      items: items,
+      totalSen: total,
+      status: OrderStatus.collected,
+      noPlasticBag: false,
+      pickupCode: 'ABC234',
+      pointsEarned: 0,
+      paymentMethod: PaymentMethod.cash,
+      pointsUsed: points,
+      pointsDiscountSen: points,
+    );
+    // Nasi Lemak costs RM 2.50 (2 sold for RM 7.00); the Milo has no cost.
+    const costs = {'a': 250};
+    expect(SalesTotals.of([sold('1')], costs).profitSen, 200);
+    // RM 2.00 off the whole order: RM 1.40 of it on the Nasi Lemak.
+    expect(SalesTotals.of([sold('1', points: 200)], costs).profitSen, 60);
+
+    final over = SalesTotals.of([sold('2', points: 600, total: 400)], costs);
+    expect(over.pointsSen, 400);
+    expect(over.cashSen, 0);
   });
 }

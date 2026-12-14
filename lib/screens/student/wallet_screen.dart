@@ -13,8 +13,8 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/pay_sheets.dart';
 
-/// 👛 Wallet: the SmartShop wallet's balance (top it up by card, TNG
-/// eWallet or DuitNow QR, pay orders with it), the green points (100 =
+/// 👛 Wallet: the SmartShop wallet's balance (top it up by card or TNG
+/// eWallet, pay orders with it), the green points (100 =
 /// RM 1.00 off at checkout) and the history ([WalletViewModel]).
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
@@ -86,15 +86,15 @@ Future<void> showTopUp(BuildContext context) async {
   PaymentReceipt? paid;
   switch (method) {
     case PaymentMethod.card:
-      final cards = wallet.cards;
-      if (cards.isEmpty) {
-        await context.push('/cards/add');
-        return;
-      }
+      // No saved card yet: add one, then pay with it.
+      final card =
+          wallet.cards.firstOrNull ??
+          await context.push<SavedCard>('/cards/add');
+      if (card == null || !context.mounted) return;
       paid = await payWithCard(
         context,
         wallet: wallet,
-        card: cards.first,
+        card: card,
         amountSen: amount,
       );
     default:

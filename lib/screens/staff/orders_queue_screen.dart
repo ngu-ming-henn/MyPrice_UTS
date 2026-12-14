@@ -320,8 +320,19 @@ class _QueueCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                // What to collect: after any green points (the normal
+                // price struck through).
+                if (order.pointsDiscountSen > 0) ...[
+                  Text(
+                    formatRM(order.totalSen),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 Text(
-                  formatRM(order.totalSen),
+                  formatRM(order.toPaySen),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

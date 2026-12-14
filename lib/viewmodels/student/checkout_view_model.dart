@@ -54,7 +54,13 @@ class CheckoutViewModel extends ViewModel {
 
   /// Paying from the wallet, but it does not hold enough.
   bool get walletShort =>
-      payWith == PaymentMethod.wallet && walletSen < toPaySen;
+      payWith == PaymentMethod.wallet &&
+      !walletOverLimit &&
+      walletSen < toPaySen;
+
+  /// Wallet payments are up to RM 500 (what one refund may put back).
+  bool get walletOverLimit =>
+      payWith == PaymentMethod.wallet && toPaySen > AppRules.walletTopUpMaxSen;
 
   final OrderService _orders;
   final CartViewModel _cart;
@@ -84,7 +90,12 @@ class CheckoutViewModel extends ViewModel {
   /// Places the pre-order and empties the cart. Null when there is nothing
   /// to order. `synced` is false when it was saved offline.
   /// [paid]: the payment made in the app just before (null for cash).
-  Future<PlaceOrderResult?> placeOrder({PaymentReceipt? paid}) => run(() async {
+  /// [pointsUsed]: the points shown when they tapped pay (it was charged
+  /// with that discount); else the points now.
+  Future<PlaceOrderResult?> placeOrder({
+    PaymentReceipt? paid,
+    int? pointsUsed,
+  }) => run(() async {
     final user = _auth.user;
     if (user == null || _cart.isEmpty) return null;
     final result = await _orders.placePreorder(
@@ -93,7 +104,7 @@ class CheckoutViewModel extends ViewModel {
       noPlasticBag: _cart.noPlasticBag,
       payWith: payWith,
       paid: paid,
-      pointsUsed: pointsToUse,
+      pointsUsed: pointsUsed ?? pointsToUse,
       fromWallet: payWith == PaymentMethod.wallet,
     );
     usePoints = false;
