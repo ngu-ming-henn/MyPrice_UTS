@@ -535,20 +535,41 @@ class _Shortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Each feature in its own colour, as on Home.
     final items = owner
         ? [
-            (Icons.receipt_long, 'Orders', '/staff/orders'),
-            (Icons.account_balance_wallet_outlined, 'Money', '/staff/money'),
-            (Icons.event_outlined, 'Calendar', '/calendar'),
-            (Icons.location_on_outlined, 'Map', '/shop'),
-            (Icons.info_outline, 'About', '/settings'),
+            (
+              Icons.receipt_long,
+              'Orders',
+              '/staff/orders',
+              FeatureColors.orders,
+            ),
+            (
+              Icons.account_balance_wallet_outlined,
+              'Money',
+              '/staff/money',
+              FeatureColors.money,
+            ),
+            (
+              Icons.event_outlined,
+              'Calendar',
+              '/calendar',
+              FeatureColors.calendar,
+            ),
+            (Icons.location_on_outlined, 'Map', '/shop', FeatureColors.map),
+            (Icons.info_outline, 'About', '/settings', FeatureColors.about),
           ]
         : [
-            (Icons.receipt_long, 'My orders', '/orders'),
-            (Icons.wallet_rounded, 'Wallet', '/wallet'),
-            (Icons.event_outlined, 'Calendar', '/calendar'),
-            (Icons.location_on_outlined, 'Map', '/shop'),
-            (Icons.info_outline, 'About', '/settings'),
+            (Icons.receipt_long, 'My orders', '/orders', FeatureColors.orders),
+            (Icons.wallet_rounded, 'Wallet', '/wallet', FeatureColors.wallet),
+            (
+              Icons.event_outlined,
+              'Calendar',
+              '/calendar',
+              FeatureColors.calendar,
+            ),
+            (Icons.location_on_outlined, 'Map', '/shop', FeatureColors.map),
+            (Icons.info_outline, 'About', '/settings', FeatureColors.about),
           ];
     final theme = Theme.of(context);
     return Card(
@@ -556,7 +577,7 @@ class _Shortcuts extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
           children: [
-            for (final (icon, label, path) in items)
+            for (final (icon, label, path, tint) in items)
               Expanded(
                 child: Pressable(
                   child: InkWell(
@@ -574,11 +595,15 @@ class _Shortcuts extends StatelessWidget {
                             height: 48,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: context.colors.primaryContainer,
+                              color: tint.withValues(
+                                alpha: context.isDark ? 0.28 : 0.15,
+                              ),
                             ),
                             child: Icon(
                               icon,
-                              color: context.colors.onPrimaryContainer,
+                              color: context.isDark
+                                  ? Color.lerp(tint, Colors.white, 0.35)
+                                  : tint,
                             ),
                           ),
                           const SizedBox(height: 6),

@@ -72,7 +72,7 @@ class WalletScreen extends StatelessWidget {
 }
 
 /// Top up the wallet: pick an amount and how to pay; the payment sheet
-/// (card, TNG eWallet or DuitNow QR) takes the money.
+/// (card or TNG eWallet) takes the money.
 Future<void> showTopUp(BuildContext context) async {
   final wallet = context.read<WalletViewModel>();
   final choice = await showModalBottomSheet<(int, String)>(
@@ -97,15 +97,13 @@ Future<void> showTopUp(BuildContext context) async {
         card: cards.first,
         amountSen: amount,
       );
-    case PaymentMethod.ewallet:
+    default:
       paid = await payWithEwallet(
         context,
         wallet: wallet,
         amountSen: amount,
         topUp: true,
       );
-    default:
-      paid = await payByDuitNow(context, wallet: wallet, amountSen: amount);
   }
   if (paid == null || !context.mounted) return;
   try {
@@ -152,7 +150,6 @@ class _TopUpSheetState extends State<_TopUpSheet> {
         Icons.account_balance_wallet_rounded,
         context.tr('TNG eWallet'),
       ),
-      (PaymentMethod.qr, Icons.qr_code_2_rounded, context.tr('DuitNow QR')),
     ];
     return SafeArea(
       child: Padding(

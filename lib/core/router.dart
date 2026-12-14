@@ -288,17 +288,24 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
       ),
       GoRoute(
         path: '/products',
-        builder: (_, state) {
+        // Fades and grows in over Home (and back out), like a product page;
+        // a "See all" section title flies into the list's title.
+        pageBuilder: (_, state) {
           final q = state.uri.queryParameters;
-          return _mvvm(
-            (c) => ProductListViewModel(
-              c.read<ProductService>(),
-              initialCategory: q['category'],
-              query: q['q'],
-              saveFoodOnly: q['saveFood'] == '1',
-              occasion: Occasion.byId(q['occasion']),
+          return _productPage(
+            state,
+            _mvvm(
+              (c) => ProductListViewModel(
+                c.read<ProductService>(),
+                initialCategory: q['category'],
+                query: q['q'],
+                saveFoodOnly: q['saveFood'] == '1',
+                occasion: Occasion.byId(q['occasion']),
+              ),
+              ProductListScreen(
+                titleHero: state.extra is String ? state.extra : null,
+              ),
             ),
-            const ProductListScreen(),
           );
         },
       ),

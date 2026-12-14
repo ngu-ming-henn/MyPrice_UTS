@@ -12,7 +12,10 @@ import '../../widgets/product_widgets.dart';
 
 /// Search / Category: product list with filters ([ProductListViewModel]).
 class ProductListScreen extends StatefulWidget {
-  const ProductListScreen({super.key});
+  const ProductListScreen({super.key, this.titleHero});
+
+  /// The Home section title that flies into this page's title.
+  final Object? titleHero;
 
   @override
   State<ProductListScreen> createState() => _ProductListScreenState();
@@ -34,10 +37,16 @@ class _ProductListScreenState extends State<ProductListScreen> {
     final vm = context.watch<ProductListViewModel>();
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          vm.saveFoodOnly
-              ? context.tr('Special deals')
-              : context.tr(vm.category ?? 'Products'),
+        title: TitleHero(
+          tag: widget.titleHero,
+          child: Text(
+            vm.saveFoodOnly
+                ? context.tr('Special deals')
+                : context.tr(vm.category ?? 'Products'),
+            // Set here (not only by the app bar) so it looks the same while
+            // it flies.
+            style: Theme.of(context).appBarTheme.titleTextStyle,
+          ),
         ),
         actions: const [CartButton()],
       ),

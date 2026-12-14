@@ -4,6 +4,19 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// UTS colours (navy and gold from uts.edu.my). Green stays for the
 /// sustainability features: green points, no plastic bag, receipts saved.
+/// One colour per feature, the same wherever it shows (the Home tabs,
+/// the Profile shortcuts), so each is easy to spot.
+class FeatureColors {
+  FeatureColors._();
+  static const orders = Color(0xFF1E88E5);
+  static const wallet = Color(0xFFC9A227);
+  static const calendar = Color(0xFF3949AB);
+  static const map = Color(0xFF00897B);
+  static const points = Color(0xFF2E7D32);
+  static const money = Color(0xFF2E7D32);
+  static const about = Color(0xFF607D8B);
+}
+
 class AppColors {
   AppColors._();
   static const primary = Color(0xFF262476); // UTS navy: app bar, main buttons

@@ -1656,4 +1656,7 @@ const malayStrings = <String, String>{
       'Tambah nilai dompet SmartShop anda sebanyak {amount}.',
   'Pay {total} from wallet': 'Bayar {total} dari dompet',
   'Paid from your wallet balance now. A cancelled order goes back to your wallet.': 'Dibayar dari baki dompet anda sekarang. Pesanan yang dibatalkan dikembalikan ke dompet anda.',
+  '{name} specials & deals': 'Tawaran istimewa & tawaran {name}',
+  '{points} pts': '{points} mata',
+  'Exam': 'Peperiksaan',
 };

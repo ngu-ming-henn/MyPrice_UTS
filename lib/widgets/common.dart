@@ -135,11 +135,15 @@ class SectionHeader extends StatelessWidget {
     required this.title,
     this.action,
     this.onAction,
+    this.heroTag,
   });
 
   final String title;
   final String? action;
   final VoidCallback? onAction;
+
+  /// The title flies into the page [onAction] opens (see TitleHero).
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -147,10 +151,16 @@ class SectionHeader extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TitleHero(
+              tag: heroTag,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ),
         if (action != null)

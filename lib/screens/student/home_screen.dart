@@ -20,6 +20,7 @@ import '../../widgets/common.dart';
 import '../../widgets/deal_widgets.dart';
 import '../../widgets/feature_carousel.dart';
 import '../../widgets/festive.dart';
+import '../../widgets/live_icons.dart';
 import '../../widgets/floating_nav_bar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
@@ -49,14 +50,18 @@ class StudentHomeScreen extends StatelessWidget {
               final deals = vm.deals;
               final popular = vm.popular;
               final ask = _mealQuestion(context, vm.dayPart);
+              // The festival (or exam weeks) with specials on now: its
+              // deals lead the row.
+              final now = DateTime.now();
+              final specials = [
+                ?festiveNow(context),
+                if (occasionIsOn(Occasion.exams, now)) Occasion.exams,
+              ].where((o) => (vm.occasionDeals[o] ?? 0) > 0).firstOrNull;
 
               final sections = <Widget>[
                 const _Header(),
                 // Search, and three tabs under it, in one box.
-                _TopPanel(
-                  dealCount: deals.length,
-                  occasionDeals: vm.occasionDeals,
-                ),
+                const _TopPanel(),
                 _ReadyOrdersBanner(
                   orders: vm.readyOrders,
                   onHide: vm.hideReady,
@@ -76,16 +81,29 @@ class StudentHomeScreen extends StatelessWidget {
                 ),
                 if (deals.isNotEmpty) ...[
                   SectionHeader(
-                    title: '🏷️ ${context.tr('Special deals')}',
+                    title: specials == null
+                        ? '🏷️ ${context.tr('Special deals')}'
+                        : '${specials.emoji} ${context.tr('{name} specials & deals', {'name': context.tr(specials.isFestival ? specials.label : 'Exam')})}',
                     action: context.tr('See all'),
-                    onAction: () => context.push('/products?saveFood=1'),
+                    heroTag: 'section/deals',
+                    onAction: () => context.push(
+                      '/products?saveFood=1',
+                      extra: 'section/deals',
+                    ),
                   ),
-                  _ProductCarousel(products: deals),
+                  _ProductCarousel(
+                    products: [
+                      ...deals.where((p) => p.dealOccasion == specials?.id),
+                      ...deals.where((p) => p.dealOccasion != specials?.id),
+                    ],
+                  ),
                 ],
                 SectionHeader(
                   title: '✨ ${context.tr('Recommended for you')}',
                   action: context.tr('See all'),
-                  onAction: () => context.push('/products'),
+                  heroTag: 'section/all',
+                  onAction: () =>
+                      context.push('/products', extra: 'section/all'),
                 ),
                 if (products == null)
                   const SizedBox(height: 120, child: LoadingView())
@@ -510,10 +528,7 @@ class _HeaderState extends State<_Header> {
 /// under it: the deals (the festival's or the exam weeks' specials while
 /// they are on), the campus calendar (with what is next) and the map.
 class _TopPanel extends StatelessWidget {
-  const _TopPanel({required this.dealCount, required this.occasionDeals});
-
-  final int dealCount;
-  final Map<Occasion, int> occasionDeals;
+  const _TopPanel();
 
   @override
   Widget build(BuildContext context) {
@@ -522,38 +537,27 @@ class _TopPanel extends StatelessWidget {
     final line = dark ? const Color(0xFF34375A) : const Color(0xFFD5D8E5);
     final now = DateTime.now();
 
-    // The deals tab dresses up for the festival (or the exam weeks) that
-    // has specials on now.
-    final festival = festiveNow(context);
-    final occasion = [
-      ?festival,
-      if (occasionIsOn(Occasion.exams, now)) Occasion.exams,
-    ].where((o) => (occasionDeals[o] ?? 0) > 0).firstOrNull;
-    final deals = occasion == null
-        ? (
-            '🏷️',
-            AppColors.accent,
-            context.tr('Deals'),
-            dealCount > 0
-                ? context.tr('{count} on offer', {'count': dealCount})
-                : context.tr('See all'),
-            '/products?saveFood=1',
-          )
-        : (
-            occasion.emoji,
-            (festiveLooks[occasion]?.colors ?? examColors).first,
-            context.tr(occasion.isFestival ? occasion.label : 'Exam specials'),
-            context.tr('{count} specials', {'count': occasionDeals[occasion]}),
-            '/products?occasion=${occasion.id}',
-          );
+    // The wallet: its balance (and green points).
+    final user = context.watch<AuthViewModel>().user;
+    final points = user?.greenPoints ?? 0;
+    final wallet = (
+      const LiveWalletIcon(colour: FeatureColors.wallet),
+      FeatureColors.wallet,
+      context.tr('Wallet'),
+      points > 0
+          ? '${formatRM(user?.walletSen ?? 0)} · '
+                '${context.tr('{points} pts', {'points': points})}'
+          : formatRM(user?.walletSen ?? 0),
+      '/wallet',
+    );
 
     // The calendar tab says what is next.
     final next = nextHighlight(now);
     final days = next?.span.daysUntil(now) ?? 0;
     final name = context.tr(next?.occasion?.shortLabel ?? 'Exams');
     final calendar = (
-      '📅',
-      const Color(0xFF3949AB),
+      const LiveCalendarIcon(colour: FeatureColors.calendar),
+      FeatureColors.calendar,
       context.tr('Calendar'),
       next == null
           ? context.tr('UTS dates')
@@ -563,8 +567,8 @@ class _TopPanel extends StatelessWidget {
       '/calendar',
     );
     final map = (
-      '📍',
-      context.eco,
+      const LivePinIcon(colour: FeatureColors.map),
+      FeatureColors.map,
       context.tr('Find us'),
       context.tr('Campus map'),
       '/shop',
@@ -589,8 +593,8 @@ class _TopPanel extends StatelessWidget {
             IntrinsicHeight(
               child: Row(
                 children: [
-                  for (final (i, (emoji, tint, title, caption, path)) in [
-                    deals,
+                  for (final (i, (icon, tint, title, caption, path)) in [
+                    wallet,
                     calendar,
                     map,
                   ].indexed) ...[
@@ -624,13 +628,7 @@ class _TopPanel extends StatelessWidget {
                                       alpha: dark ? 0.24 : 0.16,
                                     ),
                                   ),
-                                  child: Text(
-                                    emoji,
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      height: 1.1,
-                                    ),
-                                  ),
+                                  child: icon,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(

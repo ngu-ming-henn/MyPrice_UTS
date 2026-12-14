@@ -301,3 +301,51 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+/// A title that flies to the next page under [tag] (e.g. a Home section's
+/// name into the title of the list it opens) and back: on the way the old
+/// words fade out as the new ones fade in. No [tag]: just the title.
+class TitleHero extends StatelessWidget {
+  const TitleHero({super.key, required this.tag, required this.child});
+
+  final Object? tag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tag = this.tag;
+    if (tag == null) return child;
+    return Hero(
+      tag: tag,
+      transitionOnUserGestures: true,
+      flightShuttleBuilder: (context, animation, direction, from, to) {
+        // 0 -> 1 from the page being left to the page being opened.
+        final t = direction == HeroFlightDirection.push
+            ? animation
+            : ReverseAnimation(animation);
+        Widget words(BuildContext hero) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: (hero.widget as Hero).child,
+        );
+        return Material(
+          type: MaterialType.transparency,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: ReverseAnimation(t),
+                  child: words(from),
+                ),
+              ),
+              Positioned.fill(
+                child: FadeTransition(opacity: t, child: words(to)),
+              ),
+            ],
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}

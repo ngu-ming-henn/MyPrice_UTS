@@ -80,9 +80,10 @@ class HomeViewModel extends ViewModel {
     return counts;
   }
 
-  /// What the Hot Deal advert cycles through.
+  /// What the Top Pick card cycles through: best sellers (the deals have
+  /// their own row, so they are not shown twice).
   List<Product> get featured =>
-      [...deals, ...popular.where((p) => !p.isOnSaveFood)].take(6).toList();
+      popular.where((p) => !p.isOnSaveFood).take(6).toList();
 
   /// Ready orders the student swiped away (until the app is closed).
   static final _hiddenReady = <String>{};
