@@ -177,12 +177,12 @@ class TestCards {
 /// Stripe's smallest charge in ringgit: RM 2.00.
 const minCardSen = 200;
 
-/// The ways a student can pay; all but cash are paid in the app.
+/// The ways a student pays for a pre-order. It is always paid before staff
+/// pack it: in the app, or for cash at the counter first ("To pay").
 const studentPaymentChoices = [
   PaymentMethod.wallet,
   PaymentMethod.card,
   PaymentMethod.ewallet,
-  PaymentMethod.qr,
   PaymentMethod.cash,
 ];
 

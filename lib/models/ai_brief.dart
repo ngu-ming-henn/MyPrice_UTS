@@ -86,9 +86,11 @@ String shopBrief({
     )
     ..writeln('- Where: ${ShopLocation.name}, ${ShopLocation.address}.')
     ..writeln(
-      '- Paying: pre-order in the app and pay by card, TNG eWallet, '
-      'DuitNow QR or the SmartShop wallet; or pay cash, card or DuitNow QR '
-      'at the counter when collecting.',
+      '- Paying: a pre-order is paid before staff pack it: in the app when '
+      'it is placed (SmartShop wallet, card or TNG eWallet), or in cash at '
+      'the counter first (the student shows the pickup QR and pays; then it '
+      'is packed). DuitNow QR is not offered for pre-orders. At the counter '
+      'a walk-in sale takes cash, card or DuitNow QR.',
     )
     ..writeln(
       '- Pickup: staff pack the pre-order; when it is READY the student '

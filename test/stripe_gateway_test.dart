@@ -294,7 +294,15 @@ void main() {
     late OrderService orders;
     late RecordingGateway payments;
 
-    Future<String> place({PaymentReceipt? paid}) async {
+    const milo = OrderItem(
+      productId: 'a',
+      name: 'Milo Ais (cup)',
+      unitPriceSen: 300,
+      qty: 1,
+      isSaveFood: false,
+    );
+
+    Future<String> place({required PaymentReceipt paid}) async {
       final placed = await orders.placePreorder(
         user: const AppUser(
           uid: 'stu1',
@@ -304,19 +312,30 @@ void main() {
           role: UserRoles.student,
           greenPoints: 0,
         ),
-        items: const [
-          OrderItem(
-            productId: 'a',
-            name: 'Milo Ais (cup)',
-            unitPriceSen: 300,
-            qty: 1,
-            isSaveFood: false,
-          ),
-        ],
+        items: const [milo],
         noPlasticBag: true,
         paid: paid,
       );
       return placed.orderId;
+    }
+
+    /// A pay-at-the-counter order from before pre-orders had to be paid in
+    /// the app.
+    Future<String> placeUnpaid() async {
+      final ref = await db.collection('orders').add({
+        'type': OrderType.preorder,
+        'userId': 'stu1',
+        'customerName': 'Ali',
+        'items': [milo.toMap()],
+        'totalSen': 300,
+        'status': OrderStatus.pending,
+        'noPlasticBag': true,
+        'payWith': PaymentMethod.cash,
+        'pickupCode': 'ABC234',
+        'pointsEarned': 5,
+        'createdAt': DateTime.now(),
+      });
+      return ref.id;
     }
 
     final receipt = PaymentReceipt(
@@ -334,7 +353,7 @@ void main() {
 
     test('the student cancels', () async {
       final paidId = await place(paid: receipt);
-      final cashId = await place();
+      final cashId = await placeUnpaid();
       for (final id in [paidId, cashId]) {
         final vm = OrderViewModel(orders, id, payments: payments);
         await pumpEventQueue();

@@ -251,7 +251,10 @@ class ProductDetailScreen extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         Text(
-          context.tr('Pre-order now and pay at the counter when you collect.'),
+          context.tr(
+            'Pre-order now. Pay in the app, or in cash at the counter before '
+            'we pack it.',
+          ),
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

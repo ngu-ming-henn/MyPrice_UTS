@@ -372,8 +372,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
         'directions 📍',
       ),
       ChatTopic.payment => context.tr(
-        'Pay in the app by card, TNG eWallet or DuitNow QR, or pay cash at '
-        'the counter when you collect 💳',
+        'Pre-orders are paid before we pack them: in the app (SmartShop '
+        'wallet, card or TNG eWallet) or in cash at the counter 💳',
       ),
       ChatTopic.points => context.tr(
         'You have {points} green points 🌱 You get +5 for skipping the '

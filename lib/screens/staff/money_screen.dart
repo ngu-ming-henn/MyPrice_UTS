@@ -15,8 +15,8 @@ import '../../widgets/money_charts.dart';
 import '../../widgets/motion.dart';
 
 /// Money tab: profit for today / 7 / 30 days, the products that earn the
-/// most and the least, waste vs Save Food, how campus weeks compare and the
-/// closing history. Numbers from [MoneyViewModel].
+/// most and the least, and the closing history. Numbers from
+/// [MoneyViewModel].
 class MoneyScreen extends StatelessWidget {
   const MoneyScreen({super.key});
 
@@ -102,28 +102,7 @@ class _MoneyBody extends StatelessWidget {
           SectionHeader(title: context.tr('Earns the least')),
           _ProductList(items: report.worst, empty: ''),
         ],
-        SectionHeader(title: context.tr('🗑️ Waste vs deals')),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                MoneyRow(
-                  label: context.tr('Lost: expired or damaged (at cost)'),
-                  value: formatRM(report.wasteSen),
-                  color: report.wasteSen > 0 ? AppColors.error : null,
-                ),
-                MoneyRow(
-                  label: context.tr('Saved: sold as a deal instead'),
-                  value: formatRM(t.saveFoodSen),
-                  color: context.eco,
-                ),
-              ],
-            ),
-          ),
-        ),
-        SectionHeader(title: context.tr('📅 Campus weeks compared')),
-        _WeekComparisonCard(weeks: vm.weeks),
+        // Waste vs deals is in Reports, campus weeks in the Campus calendar.
         SectionHeader(
           title: vm.shortDays == 0
               ? context.tr('Closing history')
@@ -221,109 +200,6 @@ class _ProductList extends StatelessWidget {
   }
 }
 
-/// Profit per day for each kind of campus week, against a normal week.
-class _WeekComparisonCard extends StatelessWidget {
-  const _WeekComparisonCard({required this.weeks});
-  final WeekComparison weeks;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (weeks.byType.length < 2) {
-      return Card(
-        child: ListTile(
-          leading: const Icon(Icons.calendar_month),
-          title: Text(
-            context.tr(
-              'Mark exam weeks and semester breaks in the Campus calendar, '
-              'and close the shop every day, to compare them here.',
-            ),
-          ),
-          onTap: () => context.push('/staff/calendar'),
-        ),
-      );
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final s in weeks.byType)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Icon(_weekIcon(s.type), size: 20, color: context.brand),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr(WeekType.label(s.type)),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            context.tr('{days} days · sales {sales}/day', {
-                              'days': s.days,
-                              'sales': formatRM(s.salesPerDaySen),
-                            }),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          context.tr('{profit}/day', {
-                            'profit': formatRM(s.profitPerDaySen),
-                          }),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (weeks.changePct(s) != null)
-                          Text(
-                            context.tr('{pct}% vs normal', {
-                              'pct': _signed(weeks.changePct(s)!),
-                            }),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: weeks.changePct(s)! < 0
-                                  ? AppColors.error
-                                  : context.eco,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            Text(
-              context.tr('Average profit per open day, from the closed days.'),
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _signed(int n) => n > 0 ? '+$n' : '$n';
-
-IconData _weekIcon(String type) => switch (type) {
-  WeekType.exam => Icons.edit_note,
-  WeekType.semesterBreak => Icons.beach_access,
-  WeekType.event => Icons.celebration,
-  _ => Icons.calendar_view_week,
-};
-
 /// The top of the Money tab, Power BI style: profit as the lead number,
 /// sales / margin / basket tiles, the trend, how students paid and the
 /// products that earn the most.
@@ -397,17 +273,32 @@ class _Dashboard extends StatelessWidget {
         const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, box) {
-            // Two tiles a row on a phone, four on a wide screen.
+            // Two tiles a row on a phone, four on a wide screen; the tiles
+            // in a row are as tall as the tallest (e.g. Margin's meter).
             final perRow = box.maxWidth >= 640 ? 4 : 2;
-            final width = (box.maxWidth - 10 * (perRow - 1)) / perRow;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            return Column(
               children: [
-                for (final (i, tile) in tiles.indexed)
-                  SizedBox(
-                    width: width,
-                    child: FadeSlideIn(delay: stagger(i + 1), child: tile),
+                for (var r = 0; r < tiles.length; r += perRow)
+                  Padding(
+                    padding: EdgeInsets.only(top: r == 0 ? 0 : 10),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = r; i < r + perRow; i++) ...[
+                            if (i > r) const SizedBox(width: 10),
+                            Expanded(
+                              child: i < tiles.length
+                                  ? FadeSlideIn(
+                                      delay: stagger(i + 1),
+                                      child: tiles[i],
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
               ],
             );

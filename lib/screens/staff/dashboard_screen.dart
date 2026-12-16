@@ -66,6 +66,9 @@ class DashboardScreen extends StatelessWidget {
                     mainAxisExtent: 88 + 66 * textScale,
                   ),
                   shrinkWrap: true,
+                  // Without it the grid adds the floating bottom bar's room
+                  // under itself: a big gap above Close shop.
+                  padding: EdgeInsets.zero,
                   physics: const NeverScrollableScrollPhysics(),
                   children: [
                     StatCard(
@@ -146,17 +149,21 @@ class DashboardScreen extends StatelessWidget {
                             extra: 'staff/quick/counter',
                           ),
                         ),
+                        // Add stock (more of a product the shop sells) and
+                        // Pickup open the camera straight away (the bottom
+                        // bar opens the same tabs without it). Add product
+                        // is for a new product.
                         _QuickAction(
                           icon: Icons.move_to_inbox,
                           color: const Color(0xFF2E7D32),
-                          label: context.tr('Stock in'),
-                          onTap: () => context.go('/staff/stock'),
+                          label: context.tr('Add stock'),
+                          onTap: () => context.go('/staff/stock?scan=1'),
                         ),
                         _QuickAction(
                           icon: Icons.qr_code_scanner,
                           color: const Color(0xFFB26A00),
                           label: context.tr('Pickup'),
-                          onTap: () => context.go('/staff/orders'),
+                          onTap: () => context.go('/staff/orders?scan=1'),
                         ),
                         if (vm.isOwner)
                           _QuickAction(
@@ -296,7 +303,9 @@ class _RestockPlanCard extends StatelessWidget {
     final count = plan.lines.length;
     final special = plan.specialType;
     final from = plan.specialFrom;
+    // Apart from the Close shop card above it, like the cards in the grid.
     return Card(
+      margin: const EdgeInsets.only(top: 10),
       child: ListTile(
         leading: Icon(Icons.local_shipping_outlined, color: context.brand),
         title: Text(

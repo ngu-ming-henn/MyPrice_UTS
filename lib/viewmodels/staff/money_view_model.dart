@@ -12,8 +12,7 @@ import '../../services/stock_service.dart';
 import '../view_model.dart';
 
 /// Money tab: sales, cost and profit for today / 7 / 30 days (live), the
-/// products that earn the most and the least, waste vs Save Food, the
-/// closing history and how each kind of campus week compares.
+/// products that earn the most and the least, and the closing history.
 class MoneyViewModel extends ViewModel {
   MoneyViewModel(
     this._orders,
@@ -35,7 +34,6 @@ class MoneyViewModel extends ViewModel {
         _rebuild();
       },
     );
-    follow(money.watchCalendar(), (map) => _weekTypes = map);
     _subscribe();
   }
 
@@ -48,7 +46,6 @@ class MoneyViewModel extends ViewModel {
   List<StockMovement>? _moves;
   Map<String, int>? _costs;
   List<DayClosing>? _closings;
-  Map<String, String> _weekTypes = const {};
 
   /// 1 = today, 7 or 30 days.
   int days = 1;
@@ -75,10 +72,6 @@ class MoneyViewModel extends ViewModel {
 
   /// Days in the period when cash was missing from the drawer.
   int get shortDays => closings.where((c) => c.cashShort).length;
-
-  /// Profit per day by kind of campus week (last [AppRules.historyDays]).
-  WeekComparison get weeks =>
-      WeekComparison.of(_closings ?? const [], _weekTypes);
 
   void _subscribe() {
     _orderSub?.cancel();

@@ -611,7 +611,7 @@ void main() {
     testWidgets('Reports, More, Staff accounts, Teach the AI', (t) async {
       await open(
         t,
-        (_) => ReportsViewModel(orders, stock),
+        (_) => ReportsViewModel(orders, stock, products),
         const ReportsScreen(),
       );
       await open(

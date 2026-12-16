@@ -19,8 +19,11 @@ import '../../widgets/floating_nav_bar.dart';
 /// Stock In / Out: scan barcode -> quantity -> 📷 read expiry date (AI)
 /// or pick the date manually -> save ([StockViewModel]).
 class StockScreen extends StatefulWidget {
-  const StockScreen({super.key, this.initialCode});
+  const StockScreen({super.key, this.initialCode, this.scanOnOpen = false});
   final String? initialCode;
+
+  /// Opens the barcode camera as soon as the page is shown.
+  final bool scanOnOpen;
 
   @override
   State<StockScreen> createState() => _StockScreenState();
@@ -38,6 +41,8 @@ class _StockScreenState extends State<StockScreen> {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _load(widget.initialCode!, MovementSource.manual),
       );
+    } else if (widget.scanOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
     }
   }
 

@@ -648,6 +648,12 @@ class OrderStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (order.status) {
+    // A cash pre-order is packed only after it is paid at the counter.
+    'pending' when order.needsCounterPayment => Pill(
+      label: context.tr('Pay at the counter'),
+      color: AppColors.warning,
+      icon: Icons.payments_outlined,
+    ),
     'pending' => Pill(
       label: context.tr('Pending'),
       color: Color(0xFF1565C0),

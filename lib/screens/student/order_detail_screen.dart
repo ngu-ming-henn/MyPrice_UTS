@@ -185,7 +185,9 @@ class OrderDetailScreen extends StatelessWidget {
           ),
         ),
       ),
-      if (order.isPending) ...[
+      // Paid at the counter: the staff there cancel it and give the money
+      // back.
+      if (order.isPending && !order.paidAtCounter) ...[
         const SizedBox(height: 16),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
@@ -209,12 +211,19 @@ class _TrackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final step = order.isPending
+    // A cash order waits at "Placed" until it is paid at the counter.
+    final step = order.needsCounterPayment
+        ? 0
+        : order.isPending
         ? 1
         : order.isReady
         ? 2
         : 3;
     final (title, subtitle) = switch (step) {
+      0 => (
+        'Pay at the counter',
+        'Show your pickup QR at the counter and pay. We pack it after that.',
+      ),
       1 => ('Preparing at the koperasi', 'Staff will pack your items soon.'),
       2 => (
         'Ready for pick-up',
@@ -446,10 +455,12 @@ class _Timeline extends StatelessWidget {
       ),
       (
         'Preparing at the koperasi',
-        order.isPending
+        order.needsCounterPayment
+            ? context.tr('Waiting for your payment at the counter')
+            : order.isPending
             ? context.tr('Staff are packing your items')
             : context.tr('Packed'),
-        true,
+        !order.needsCounterPayment,
       ),
       (
         'Ready for pick-up',
@@ -536,7 +547,8 @@ class _Timeline extends StatelessWidget {
 }
 
 /// How it is paid: "Paid with Visa •••• 4242" (in the app; refunded if
-/// the order was cancelled), or "Pay by Cash at the counter".
+/// the order was cancelled), "Paid with Cash" (at the counter before
+/// packing), or "Pay by Cash at the counter first".
 class _PayLine extends StatelessWidget {
   const _PayLine({required this.order});
   final Order order;
@@ -546,10 +558,21 @@ class _PayLine extends StatelessWidget {
     final pay = order.payWith ?? PaymentMethod.cash;
     final style = payStyleOf(pay);
     final label = order.paymentLabel ?? '';
-    final text = !order.paidInApp
-        ? context.tr('Pay by {method} at the counter', {
-            'method': context.tr(PaymentMethod.choiceLabel(pay)),
-          })
+    final text = order.paidAtCounter
+        ? (order.isCancelled
+              ? context.tr('Paid at the counter: get your money back there')
+              : context.tr('Paid with {method}', {
+                  'method': context.tr(
+                    PaymentMethod.label(order.paymentMethod),
+                  ),
+                }))
+        : !order.paidInApp
+        ? context.tr(
+            order.needsCounterPayment
+                ? 'Pay by {method} at the counter first'
+                : 'Pay by {method} at the counter',
+            {'method': context.tr(PaymentMethod.choiceLabel(pay))},
+          )
         : order.isCancelled
         ? (order.paidFromWallet
               ? context.tr('Refunded to your wallet')
@@ -574,13 +597,13 @@ class _PayLine extends StatelessWidget {
           height: 28,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: order.paidInApp ? context.eco : null,
-            gradient: order.paidInApp
+            color: order.isPaid ? context.eco : null,
+            gradient: order.isPaid
                 ? null
                 : LinearGradient(colors: style.colors),
           ),
           child: Icon(
-            order.paidInApp ? Icons.check_rounded : style.icon,
+            order.isPaid ? Icons.check_rounded : style.icon,
             size: 16,
             color: Colors.white,
           ),
@@ -589,9 +612,8 @@ class _PayLine extends StatelessWidget {
         Expanded(
           child: Text(
             [text, ?points].join('\n'),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: order.paidInApp ? FontWeight.w700 : null,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: order.isPaid ? FontWeight.w700 : null),
           ),
         ),
       ],

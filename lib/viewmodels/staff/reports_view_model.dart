@@ -2,17 +2,24 @@ import 'dart:async';
 
 import '../../core/constants.dart';
 import '../../core/utils/format.dart';
+import '../../models/money.dart';
 import '../../models/order.dart';
 import '../../models/stock_movement.dart';
 import '../../services/order_service.dart';
+import '../../services/product_service.dart';
 import '../../services/stock_service.dart';
 import '../view_model.dart';
 
 /// Reports: sales and stock movements of the last 7 or 30 days (live),
-/// turned into a [Report]. Switching the period keeps the old report on
-/// screen (dimmed) until the new numbers arrive.
+/// turned into a [Report]; the cost prices value the waste. Switching the
+/// period keeps the old report on screen (dimmed) until the new numbers
+/// arrive.
 class ReportsViewModel extends ViewModel {
-  ReportsViewModel(this._orders, this._stock) {
+  ReportsViewModel(this._orders, this._stock, ProductService products) {
+    follow(products.watchCostPrices(), (map) {
+      _costs = map;
+      _rebuild();
+    });
     _subscribe();
   }
 
@@ -22,6 +29,7 @@ class ReportsViewModel extends ViewModel {
   StreamSubscription<List<StockMovement>>? _moveSub;
   List<Order>? _orderList;
   List<StockMovement>? _moves;
+  Map<String, int>? _costs;
 
   int days = 7;
   late DateTime since;
@@ -60,10 +68,11 @@ class ReportsViewModel extends ViewModel {
   }
 
   void _rebuild() {
-    if (_orderList == null || _moves == null) return;
+    if (_orderList == null || _moves == null || _costs == null) return;
     report = Report.build(
       orders: _orderList!,
       movements: _moves!,
+      costs: _costs!,
       since: since,
       days: days,
     );
@@ -100,6 +109,8 @@ class Report {
     required this.preorderNoBagCount,
     required this.outOfStockEvents,
     required this.queueMinutesSaved,
+    this.wasteSen = 0,
+    this.saveFoodSen = 0,
   });
 
   final List<({DateTime day, int sen, int orders})> dailySales;
@@ -115,6 +126,11 @@ class Report {
   final int outOfStockEvents;
   final int queueMinutesSaved;
 
+  /// Waste vs deals: the cost of the stock written off as expired or
+  /// damaged, and the sales of items sold as a deal instead.
+  final int wasteSen;
+  final int saveFoodSen;
+
   /// MOV: at least 20% of transactions through pre-order.
   int get preorderSharePct =>
       orderCount == 0 ? 0 : (preorderCount * 100 / orderCount).round();
@@ -129,6 +145,7 @@ class Report {
     required List<StockMovement> movements,
     required DateTime since,
     required int days,
+    Map<String, int> costs = const {},
   }) {
     // Only collected orders are sales (money taken at the counter).
     final sold = orders.where((o) => o.isCollected).toList();
@@ -183,6 +200,11 @@ class Report {
           .where((m) => m.quantity < 0 && m.stockAfter == 0)
           .length,
       queueMinutesSaved: preorders * AppRules.minutesSavedPerPreorder,
+      wasteSen: wasteCostSen(movements, costs),
+      saveFoodSen: sold
+          .expand((o) => o.items)
+          .where((i) => i.isSaveFood)
+          .fold(0, (sum, i) => sum + i.lineTotalSen),
     );
   }
 }

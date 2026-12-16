@@ -169,22 +169,27 @@ Product product(
   isActive: active,
 );
 
-Order order(String id, String status, {int totalSen = 500}) => Order(
-  id: id,
-  type: OrderType.preorder,
-  userId: 'student-1',
-  customerName: 'Test1',
-  items: const [],
-  totalSen: totalSen,
-  status: status,
-  noPlasticBag: true,
-  pickupCode: 'ABC234',
-  pointsEarned: 5,
-  createdAt: DateTime(2026, 11, 13, 9),
-  collectedAt: status == OrderStatus.collected
-      ? DateTime(2026, 11, 13, 10)
-      : null,
-);
+/// [paid]: false for a cash pre-order not paid at the counter yet.
+Order order(String id, String status, {int totalSen = 500, bool paid = true}) =>
+    Order(
+      id: id,
+      type: OrderType.preorder,
+      userId: 'student-1',
+      customerName: 'Test1',
+      items: const [],
+      totalSen: totalSen,
+      status: status,
+      noPlasticBag: true,
+      pickupCode: 'ABC234',
+      pointsEarned: 5,
+      paidInApp: paid,
+      paymentMethod: paid ? PaymentMethod.wallet : null,
+      payWith: paid ? PaymentMethod.wallet : PaymentMethod.cash,
+      createdAt: DateTime(2026, 11, 13, 9),
+      collectedAt: status == OrderStatus.collected
+          ? DateTime(2026, 11, 13, 10)
+          : null,
+    );
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
@@ -253,6 +258,21 @@ void main() {
     products.all.add(const []);
     await settle();
     expect(vm.shopIsEmpty, isTrue);
+    vm.dispose();
+  });
+
+  test('orders queue: cash orders are paid first, then packed', () async {
+    final orders = FakeOrders();
+    final vm = OrdersQueueViewModel(orders, 'staff-1');
+    orders.queue.add([
+      order('a', OrderStatus.pending),
+      order('b', OrderStatus.pending, paid: false),
+      order('c', OrderStatus.ready),
+    ]);
+    await settle();
+    expect(vm.toPay.map((o) => o.id), ['b']);
+    expect(vm.pending.map((o) => o.id), ['a']);
+    expect(vm.ready.map((o) => o.id), ['c']);
     vm.dispose();
   });
 

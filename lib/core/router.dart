@@ -555,18 +555,25 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
                 c.read<StockService>(),
                 uid(),
               ),
-              StockScreen(initialCode: state.uri.queryParameters['code']),
+              StockScreen(
+                initialCode: state.uri.queryParameters['code'],
+                // Dashboard "Stock in": straight to the camera.
+                scanOnOpen: state.uri.queryParameters['scan'] == '1',
+              ),
             ),
           ),
           GoRoute(
             path: '/staff/orders',
-            builder: (_, _) => _mvvm(
+            builder: (_, state) => _mvvm(
               (c) => OrdersQueueViewModel(
                 c.read<OrderService>(),
                 uid(),
                 payments: c.read<PaymentGateway>(),
               ),
-              const OrdersQueueScreen(),
+              // Dashboard "Pickup": straight to the pickup QR camera.
+              OrdersQueueScreen(
+                scanOnOpen: state.uri.queryParameters['scan'] == '1',
+              ),
             ),
           ),
           GoRoute(
@@ -602,6 +609,7 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
             (c) => ReportsViewModel(
               c.read<OrderService>(),
               c.read<StockService>(),
+              c.read<ProductService>(),
             ),
             const ReportsScreen(),
           ),

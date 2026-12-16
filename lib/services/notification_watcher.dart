@@ -54,14 +54,39 @@ class NotificationWatcher {
   // ---------------------------------------------------------------- student
 
   void _watchMyOrders(String uid) {
-    Map<String, String>? previous;
+    Map<String, ({String status, DateTime? reminded})>? previous;
     _subs.add(
       orders.watchMyOrders(uid).listen((orders) {
-        final now = {for (final o in orders) o.id: o.status};
+        final now = {
+          for (final o in orders)
+            o.id: (status: o.status, reminded: o.remindedAt),
+        };
         if (previous != null) {
           for (final o in orders) {
             final before = previous![o.id];
-            if (before == null || before == o.status) continue;
+            if (before == null) continue;
+            // Staff tapped "Remind" on the READY order.
+            if (o.isReady &&
+                before.status == o.status &&
+                o.remindedAt != null &&
+                o.remindedAt != before.reminded) {
+              _notify(
+                '${o.id}-remind',
+                tr('Your order is waiting for you 🛍️'),
+                tr(
+                  'Please collect order {no} at the koperasi counter before '
+                  '{time}.',
+                  {
+                    'no': receiptNo(o.id),
+                    'time': formatTime(
+                      DateTime(2000, 1, 1, AppRules.closingHour),
+                    ),
+                  },
+                ),
+              );
+              continue;
+            }
+            if (before.status == o.status) continue;
             if (o.isReady) {
               _notify(
                 o.id,

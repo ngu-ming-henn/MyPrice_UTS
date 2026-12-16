@@ -1,9 +1,5 @@
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/theme.dart';
 import '../core/utils/errors.dart';
@@ -16,8 +12,8 @@ import 'brand.dart';
 import 'payment_widgets.dart';
 
 // The screens a payment company shows while paying: confirm the card (and
-// type the bank's code), approve in the e-wallet with a PIN, or scan a
-// DuitNow QR. Each returns the receipt, or null when the student goes back.
+// type the bank's code), or approve in the e-wallet with a PIN. Each
+// returns the receipt, or null when the student goes back.
 
 Future<PaymentReceipt?> _sheet(BuildContext context, Widget child) =>
     showModalBottomSheet<PaymentReceipt>(
@@ -47,13 +43,6 @@ Future<PaymentReceipt?> payWithEwallet(
   context,
   _EwalletPay(wallet: wallet, amountSen: amountSen, topUp: topUp),
 );
-
-/// Show a DuitNow QR for [amountSen] and wait for the bank app.
-Future<PaymentReceipt?> payByDuitNow(
-  BuildContext context, {
-  required WalletViewModel wallet,
-  required int amountSen,
-}) => _sheet(context, _QrPay(wallet: wallet, amountSen: amountSen));
 
 /// Title, amount and the "Test mode" chip at the top of each sheet.
 class _Top extends StatelessWidget {
@@ -661,141 +650,6 @@ class _EwalletPayState extends State<_EwalletPay> {
                           }),
                           busy: _busy,
                           onPressed: _send,
-                        ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------- DuitNow QR
-
-class _QrPay extends StatefulWidget {
-  const _QrPay({required this.wallet, required this.amountSen});
-  final WalletViewModel wallet;
-  final int amountSen;
-
-  @override
-  State<_QrPay> createState() => _QrPayState();
-}
-
-class _QrPayState extends State<_QrPay> {
-  static const _validFor = Duration(minutes: 5);
-  late final String _qr = widget.wallet.duitNowQr(widget.amountSen);
-  late final DateTime _until = DateTime.now().add(_validFor);
-  Timer? _tick;
-  bool _busy = false;
-  PaymentReceipt? _paid;
-
-  @override
-  void initState() {
-    super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      if (DateTime.now().isAfter(_until)) Navigator.pop(context);
-      setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _bankAppPaid() async {
-    setState(() => _busy = true);
-    final receipt = await widget.wallet.qrPaid(widget.amountSen);
-    if (!mounted) return;
-    _tick?.cancel();
-    setState(() {
-      _busy = false;
-      _paid = receipt;
-    });
-    _closeLater(this, receipt);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final left = _until.difference(DateTime.now());
-    final seconds = math.max(0, left.inSeconds);
-    final style = payStyleOf('qr');
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Top(title: context.tr('Scan to pay'), amountSen: widget.amountSen),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: _paid != null
-                  ? _Paid(key: const ValueKey('paid'), label: _paid!.label)
-                  : Column(
-                      key: const ValueKey('qr'),
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: style.colors[1],
-                              width: 3,
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                'DuitNow QR',
-                                style: TextStyle(
-                                  color: style.colors.first,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              QrImageView(
-                                data: _qr,
-                                size: 200,
-                                backgroundColor: Colors.white,
-                                semanticsLabel: context.tr(
-                                  'DuitNow QR for {amount}',
-                                  {'amount': formatRM(widget.amountSen)},
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          context.tr(
-                            'Scan with your bank or e-wallet app and approve.',
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        Text(
-                          context.tr('Valid for {time}', {
-                            'time':
-                                '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-                          }),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 16),
-                        // Test mode: nothing can really be scanned and paid.
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
-                          ),
-                          onPressed: _busy ? null : _bankAppPaid,
-                          icon: const Icon(Icons.phonelink_ring_rounded),
-                          label: Text(
-                            context.tr('Test mode: pay from a bank app'),
-                          ),
                         ),
                       ],
                     ),

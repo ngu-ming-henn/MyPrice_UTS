@@ -296,6 +296,68 @@ const malayStrings = <String, String>{
   'Orders queue': 'Barisan pesanan',
   'To pack ({count})': 'Untuk dibungkus ({count})',
   'Ready ({count})': 'Sedia ({count})',
+  // Cash pre-orders: paid at the counter before packing; Remind.
+  'To pay ({count})': 'Untuk dibayar ({count})',
+  'No cash orders waiting for payment': 'Tiada pesanan tunai menunggu bayaran',
+  'Take payment': 'Terima bayaran',
+  'Take {total}': 'Terima {total}',
+  'Take the payment now, then tap how they paid. The order is packed after that.':
+      'Terima bayaran sekarang, kemudian ketik cara mereka membayar. Pesanan '
+      'dibungkus selepas itu.',
+  'The price has changed': 'Harga telah berubah',
+  'The total is now {total}. Take that amount, then tap "Take payment" again.':
+      'Jumlah kini {total}. Terima jumlah itu, kemudian ketik "Terima '
+      'bayaran" sekali lagi.',
+  'Paid. {name} is now in To pack.':
+      'Sudah dibayar. {name} kini dalam Untuk dibungkus.',
+  'Pay first': 'Bayar dahulu',
+  'Paid at the counter ✓': 'Dibayar di kaunter ✓',
+  'Give {amount} back to the student.': 'Pulangkan {amount} kepada pelajar.',
+  '{count} of them were paid at the counter: keep that money aside to give back.':
+      '{count} daripadanya dibayar di kaunter: simpan wang itu untuk '
+      'dipulangkan.',
+  'Remind': 'Ingatkan',
+  'Reminded {time}': 'Diingatkan {time}',
+  'Reminder sent to {name}.': 'Peringatan dihantar kepada {name}.',
+  'This order is paid already.': 'Pesanan ini sudah dibayar.',
+  'Not paid yet. Take the payment at the counter first.':
+      'Belum dibayar. Terima bayaran di kaunter dahulu.',
+  'You paid at the counter. Ask the staff there to cancel it and give your money back.':
+      'Anda telah membayar di kaunter. Minta staf di sana membatalkannya dan '
+      'memulangkan wang anda.',
+  'Your order is waiting for you 🛍️': 'Pesanan anda sedang menunggu 🛍️',
+  'Please collect order {no} at the koperasi counter before {time}.':
+      'Sila ambil pesanan {no} di kaunter koperasi sebelum {time}.',
+  'Pay at the counter': 'Bayar di kaunter',
+  'Pay at the counter first: staff pack your order after you pay.':
+      'Bayar di kaunter dahulu: staf membungkus pesanan anda selepas anda '
+      'membayar.',
+  'Pay in cash at the counter first. We pack it after you pay.':
+      'Bayar tunai di kaunter dahulu. Kami membungkusnya selepas anda '
+      'membayar.',
+  'Show your pickup QR at the counter and pay the total in cash':
+      'Tunjukkan QR ambilan anda di kaunter dan bayar jumlahnya secara tunai',
+  'Staff pack your order; we tell you when it is ready':
+      'Staf membungkus pesanan anda; kami beritahu apabila siap',
+  'Show your pickup QR again to collect':
+      'Tunjukkan QR ambilan anda sekali lagi untuk mengambil',
+  'Pay at the counter first. We pack it after you pay and tell you when it is ready.':
+      'Bayar di kaunter dahulu. Kami membungkusnya selepas anda membayar dan '
+      'memberitahu anda apabila siap.',
+  'pay at the counter first': 'bayar di kaunter dahulu',
+  'Show your pickup QR at the counter and pay. We pack it after that.':
+      'Tunjukkan QR ambilan anda di kaunter dan bayar. Kami membungkusnya '
+      'selepas itu.',
+  'Waiting for your payment at the counter': 'Menunggu bayaran anda di kaunter',
+  'Paid at the counter: get your money back there':
+      'Dibayar di kaunter: ambil semula wang anda di sana',
+  'Pay by {method} at the counter first':
+      'Bayar dengan {method} di kaunter dahulu',
+  'Edit': 'Sunting',
+  'Tap a product to edit its name, price, stock level, expiry date or photos.':
+      'Ketik produk untuk menyunting nama, harga, paras stok, tarikh luput '
+      'atau fotonya.',
+  'Add stock': 'Tambah stok',
   'No orders to pack': 'Tiada pesanan untuk dibungkus',
   'No orders waiting for pickup': 'Tiada pesanan menunggu untuk diambil',
   'Cancel uncollected': 'Batalkan yang belum diambil',
@@ -563,8 +625,9 @@ const malayStrings = <String, String>{
   'In your cart: {count}': 'Dalam troli anda: {count}',
   'All in cart': 'Semua dalam troli',
   'Add to cart': 'Tambah ke troli',
-  'Pre-order now and pay at the counter when you collect.':
-      'Pra-tempah sekarang dan bayar di kaunter semasa mengambil.',
+  'Pre-order now. Pay in the app, or in cash at the counter before we pack it.':
+      'Pra-tempah sekarang. Bayar dalam aplikasi, atau tunai di kaunter '
+      'sebelum kami membungkusnya.',
   'Clear': 'Padam',
   'In stock': 'Ada stok',
   'No products found': 'Tiada produk dijumpai',
@@ -817,8 +880,16 @@ const malayStrings = <String, String>{
   'Breakfast': 'Sarapan',
   'Lunch': 'Makan tengah hari',
   'Snack': 'Snek',
-  'Add, edit, disable': 'Tambah, sunting, nyahaktif',
-  'Scan items and checkout': 'Imbas barang dan bayar',
+  'Add, edit, disable, print QR labels':
+      'Tambah, sunting, nyahaktif, cetak label QR',
+  'Daily tasks': 'Tugasan harian',
+  'Close shop, restock plan, campus calendar':
+      'Tutup kedai, pelan tambah stok, kalendar kampus',
+  'Add, edit, QR labels and alerts': 'Tambah, sunting, label QR dan amaran',
+  'Owners and part-time crew': 'Pemilik dan krew separuh masa',
+  'Language, dark mode, map, about': 'Bahasa, mod gelap, peta, maklumat',
+  'Demo data': 'Data demo',
+  'Sample products and sales history': 'Produk dan sejarah jualan contoh',
   'QR labels': 'Label QR',
   'For items without a barcode': 'Untuk barang tanpa kod bar',
   'For testing and the demo': 'Untuk ujian dan demo',
@@ -847,10 +918,10 @@ const malayStrings = <String, String>{
   'For the Money tab and the restock plan demo':
       'Untuk demo tab Wang dan pelan tambah stok',
   'Campus calendar': 'Kalendar kampus',
-  'Sales change a lot during exams and semester breaks. Mark the weeks once a semester: the restock plan orders for the week coming up, and Money compares them.':
+  'Sales change a lot during exams and semester breaks. Mark the weeks once a semester: the restock plan orders for the week coming up, and you can compare them here.':
       'Jualan banyak berubah semasa peperiksaan dan cuti semester. Tandakan '
       'minggu-minggu ini sekali setiap semester: pelan tambah stok memesan '
-      'untuk minggu yang akan datang, dan Wang membandingkannya.',
+      'untuk minggu yang akan datang, dan anda boleh membandingkannya di sini.',
   'Coming weeks': 'Minggu akan datang',
   'Past weeks': 'Minggu lalu',
   'Mark them so past sales can be compared':
@@ -932,9 +1003,9 @@ const malayStrings = <String, String>{
       'Ketik "Tutup kedai" di Papan pemuka setiap petang.',
   '{units} sold · {sales} · margin {pct}%':
       '{units} dijual · {sales} · margin {pct}%',
-  'Mark exam weeks and semester breaks in the Campus calendar, and close the shop every day, to compare them here.':
-      'Tandakan minggu peperiksaan dan cuti semester dalam Kalendar kampus, '
-      'dan tutup kedai setiap hari, untuk membandingkannya di sini.',
+  'Mark exam weeks and semester breaks below, and close the shop every day, to compare them here.':
+      'Tandakan minggu peperiksaan dan cuti semester di bawah, dan tutup '
+      'kedai setiap hari, untuk membandingkannya di sini.',
   '{days} days · sales {sales}/day': '{days} hari · jualan {sales}/hari',
   '{profit}/day': '{profit}/hari',
   '{pct}% vs normal': '{pct}% berbanding biasa',
@@ -1156,8 +1227,10 @@ const malayStrings = <String, String>{
   'UTS Koperasi counter': 'Kaunter Koperasi UTS',
   'Map': 'Peta',
   'How will you pay?': 'Bagaimana anda akan bayar?',
-  'Staff confirm the final total at the counter.':
-      'Staf mengesahkan jumlah akhir di kaunter.',
+  'You pay now. Staff pack paid orders; show your pickup QR to collect.':
+      'Anda bayar sekarang. Staf membungkus pesanan yang sudah dibayar; '
+      'tunjukkan QR ambilan anda untuk mengambil.',
+  'Pay for the order first.': 'Bayar pesanan dahulu.',
   'Placing your order…': 'Menghantar pesanan anda…',
   'Just now': 'Baru sahaja',
   'Staff are packing your items': 'Staf sedang membungkus barang anda',
@@ -1347,8 +1420,6 @@ const malayStrings = <String, String>{
   'YOUR NAME': 'NAMA ANDA',
   'Saved safely: only the last 4 digits are kept':
       'Disimpan dengan selamat: hanya 4 digit terakhir disimpan',
-  'You pay at the counter when you collect.':
-      'Anda bayar di kaunter semasa mengambil.',
   'Test mode: no real money moves. Cards are kept only as a token and the last 4 digits, never the full number or CVV.': 'Mod ujian: tiada wang sebenar berpindah. Kad disimpan hanya sebagai token dan 4 digit terakhir, bukan nombor penuh atau CVV.',
   'Cards are kept only as a token and the last 4 digits, never the full number or CVV.': 'Kad disimpan hanya sebagai token dan 4 digit terakhir, bukan nombor penuh atau CVV.',
   'Only a token and the last 4 digits are kept on this phone. The full card number and CVV are never saved.': 'Hanya token dan 4 digit terakhir disimpan dalam telefon ini. Nombor penuh kad dan CVV tidak pernah disimpan.',
@@ -1450,7 +1521,7 @@ const malayStrings = <String, String>{
       'Barang diselamatkan daripada dibuang (dijual sebagai tawaran)',
   'Any special deals?': 'Ada tawaran istimewa?',
   'No special deals right now.': 'Tiada tawaran istimewa buat masa ini.',
-  'Picks in-stock items you have bought before, popular items and special deals. Pay at the counter when you collect.': 'Memilih barang dalam stok yang pernah anda beli, barang popular dan tawaran istimewa. Bayar di kaunter semasa mengambil.',
+  'Picks in-stock items you have bought before, popular items and special deals. Pay in the app, or in cash at the counter before we pack it.': 'Memilih barang dalam stok yang pernah anda beli, barang popular dan tawaran istimewa. Bayar dalam aplikasi, atau tunai di kaunter sebelum kami membungkusnya.',
   '🏷️ Deal savings': '🏷️ Penjimatan tawaran',
   'Buy a deal item': 'Beli barang tawaran',
   'Special deals': 'Tawaran istimewa',
@@ -1602,7 +1673,7 @@ const malayStrings = <String, String>{
       'Dalam {days} hari. Lihat kalendar kampus.',
   'I am the SmartShop AI, the UTS Koperasi helper robot 🤖 I find meals within your budget, check your orders and show the deals.': 'Saya AI SmartShop, robot pembantu Koperasi UTS 🤖 Saya cari makanan ikut bajet anda, semak pesanan dan tunjuk tawaran.',
   'The UTS Koperasi is on the Sibu campus. Tap below for the map and directions 📍': 'Koperasi UTS terletak di kampus Sibu. Tekan di bawah untuk peta dan arah 📍',
-  'Pay in the app by card, TNG eWallet or DuitNow QR, or pay cash at the counter when you collect 💳': 'Bayar dalam aplikasi dengan kad, TNG eWallet atau DuitNow QR, atau bayar tunai di kaunter semasa mengambil 💳',
+  'Pre-orders are paid before we pack them: in the app (SmartShop wallet, card or TNG eWallet) or in cash at the counter 💳': 'Pra-tempahan dibayar sebelum kami membungkusnya: dalam aplikasi (Dompet SmartShop, kad atau TNG eWallet) atau tunai di kaunter 💳',
   'You have {points} green points 🌱 You get +5 for skipping the plastic bag and +10 for each deal item.': 'Anda ada {points} mata hijau 🌱 Dapat +5 tanpa beg plastik dan +10 untuk setiap barang tawaran.',
   'When your order is READY, show its pickup QR at the counter. I will tell you when it is ready 🛍️': 'Apabila pesanan anda SEDIA, tunjukkan QR pengambilan di kaunter. Saya akan beritahu bila ia sedia 🛍️',
   'Dress up for Christmas, Chinese New Year, Hari Raya, Gawai, Merdeka and Deepavali': 'Berhias untuk Krismas, Tahun Baru Cina, Hari Raya, Gawai, Merdeka dan Deepavali',

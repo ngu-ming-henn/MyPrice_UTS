@@ -48,9 +48,11 @@ class StaffShell extends StatelessWidget {
         index: _index(tabs),
         onTap: (i) => context.go(tabs[i]),
         items: [
+          // "Home", not "Dashboard": a short label fits the round bubble
+          // (the page itself is still called Dashboard).
           NavItem(
             Icons.dashboard_outlined,
-            context.tr('Dashboard'),
+            context.tr('Home'),
             selectedIcon: Icons.dashboard,
           ),
           NavItem(

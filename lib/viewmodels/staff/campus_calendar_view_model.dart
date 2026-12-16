@@ -1,15 +1,24 @@
 import '../../core/constants.dart';
 import '../../models/campus_calendar.dart';
 import '../../core/utils/format.dart';
+import '../../models/money.dart';
 import '../../services/money_service.dart';
 import '../view_model.dart';
 
 /// Campus calendar: the owner marks each week as normal, exam, semester
-/// break or event (live). The restock plan and the week comparison use it.
+/// break or event (live), and sees how the kinds of week compared in the
+/// closed days. The restock plan uses the marks too.
 class CampusCalendarViewModel extends ViewModel {
   CampusCalendarViewModel(this._money, {DateTime? now})
     : thisWeek = weekStart(now ?? DateTime.now()) {
     follow(_money.watchCalendar(), (map) => _types = map);
+    final today = dateOnly(now ?? DateTime.now());
+    follow(
+      _money.watchClosingsSince(
+        DateTime(today.year, today.month, today.day - AppRules.historyDays),
+      ),
+      (list) => _closings = list,
+    );
   }
 
   final MoneyService _money;
@@ -17,8 +26,12 @@ class CampusCalendarViewModel extends ViewModel {
   /// Monday of the current week.
   final DateTime thisWeek;
   Map<String, String>? _types;
+  List<DayClosing> _closings = const [];
 
   bool get loading => _types == null && error == null;
+
+  /// Profit per day by kind of campus week (last [AppRules.historyDays]).
+  WeekComparison get weeks => WeekComparison.of(_closings, _types ?? const {});
 
   DateTime _week(int offset) =>
       DateTime(thisWeek.year, thisWeek.month, thisWeek.day + 7 * offset);

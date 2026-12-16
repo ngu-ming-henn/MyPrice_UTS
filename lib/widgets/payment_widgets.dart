@@ -82,11 +82,11 @@ PayStyle payStyleOf(String method) => switch (method) {
     icon: Icons.payments_rounded,
     colors: [Color(0xFF075E45), Color(0xFF14946A), Color(0xFF4CC38A)],
     short: 'Cash',
-    line: 'Pay in cash when you collect. Exact change helps the queue.',
+    line: 'Pay in cash at the counter first. We pack it after you pay.',
     steps: [
-      'Show your pickup QR at the counter',
-      'Pay the total in cash',
-      'Staff confirm it and your receipt appears in the app',
+      'Show your pickup QR at the counter and pay the total in cash',
+      'Staff pack your order; we tell you when it is ready',
+      'Show your pickup QR again to collect',
     ],
   ),
 };
@@ -658,8 +658,8 @@ class AddCardTile extends StatelessWidget {
 
 /// "How will you pay?": a swatch for each way to pay, and above them the
 /// chosen way: the student's saved cards to swipe through (and "Add a
-/// card"), or a card for TNG eWallet, DuitNow QR or cash (tap it to see how
-/// to pay).
+/// card"), or a card for the wallet, TNG eWallet or DuitNow QR (tap it to
+/// see how to pay).
 class PaymentChoice extends StatefulWidget {
   const PaymentChoice({
     super.key,
@@ -739,7 +739,6 @@ class _PaymentChoiceState extends State<PaymentChoice> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cash = widget.value == PaymentMethod.cash;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -778,28 +777,35 @@ class _PaymentChoiceState extends State<PaymentChoice> {
                 ),
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            for (final method in studentPaymentChoices) ...[
-              if (method != studentPaymentChoices.first)
-                const SizedBox(width: 8),
-              Expanded(
-                child: _Swatch(
-                  method: method,
-                  selected: method == widget.value,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    widget.onChanged(method);
-                  },
+        // All swatches as tall as the tallest (a two-line name).
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final method in studentPaymentChoices) ...[
+                if (method != studentPaymentChoices.first)
+                  const SizedBox(width: 8),
+                Expanded(
+                  child: _Swatch(
+                    method: method,
+                    selected: method == widget.value,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      widget.onChanged(method);
+                    },
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          cash
-              ? context.tr('You pay at the counter when you collect.')
+          widget.value == PaymentMethod.cash
+              ? context.tr(
+                  'Pay at the counter first: staff pack your order after you '
+                  'pay.',
+                )
               : widget.value == PaymentMethod.wallet
               ? context.tr(
                   'Paid from your wallet balance now. A cancelled order goes '

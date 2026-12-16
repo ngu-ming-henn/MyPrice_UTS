@@ -56,9 +56,14 @@ class OrderPlacedScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          context.tr(
-                            'We will tell you when it is packed and ready.',
-                          ),
+                          order.needsCounterPayment
+                              ? context.tr(
+                                  'Pay at the counter first. We pack it after '
+                                  'you pay and tell you when it is ready.',
+                                )
+                              : context.tr(
+                                  'We will tell you when it is packed and ready.',
+                                ),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium,
                         ),
@@ -78,15 +83,21 @@ class OrderPlacedScreen extends StatelessWidget {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                // Less side padding so both labels fit on one line on a
+                // phone; with a big font they wrap, centred.
                 child: Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(52),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         onPressed: () => context.go('/home'),
-                        child: Text(context.tr('Continue shopping')),
+                        child: Text(
+                          context.tr('Continue shopping'),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -94,10 +105,14 @@ class OrderPlacedScreen extends StatelessWidget {
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(52),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         onPressed: () =>
                             context.pushReplacement('/order/${order.id}'),
-                        child: Text(context.tr('Track my order')),
+                        child: Text(
+                          context.tr('Track my order'),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                   ],
@@ -131,15 +146,21 @@ class _Summary extends StatelessWidget {
               value: context.tr('UTS Koperasi counter'),
             ),
             _InfoRow(
-              icon: order.paidInApp ? Icons.check_circle_rounded : style.icon,
-              color: order.paidInApp ? context.eco : style.colors[1],
+              icon: order.isPaid ? Icons.check_circle_rounded : style.icon,
+              color: order.isPaid ? context.eco : style.colors[1],
               label: context.tr('Payment'),
               value: order.paidInApp
                   ? context.tr('Paid with {method}', {
                       'method': order.paymentLabel ?? '',
                     })
+                  : order.paidAtCounter
+                  ? context.tr('Paid with {method}', {
+                      'method': context.tr(
+                        PaymentMethod.label(order.paymentMethod),
+                      ),
+                    })
                   : '${context.tr(PaymentMethod.choiceLabel(pay))} · '
-                        '${context.tr('at the counter')}',
+                        '${context.tr('pay at the counter first')}',
             ),
             if (order.pointsEarned > 0)
               _InfoRow(

@@ -153,12 +153,23 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         : null,
                   );
                 }
+                // The owner gets a hint line first: tap a product to edit.
+                final hint = isOwner ? 1 : 0;
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                  itemCount: items.length,
+                  itemCount: items.length + hint,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, i) {
-                    final p = items[i];
+                    if (i < hint) {
+                      return Text(
+                        context.tr(
+                          'Tap a product to edit its name, price, stock level, '
+                          'expiry date or photos.',
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      );
+                    }
+                    final p = items[i - hint];
                     final code = Uri.encodeComponent(p.barcode);
                     if (!isOwner) {
                       return ProductTile(
@@ -173,23 +184,31 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     }
                     // Its name flies into the edit page's title.
                     final tag = 'staff/name/${p.barcode}';
+                    void edit() => context.push(
+                      '/staff/product/$code',
+                      extra: ProductLink(product: p, heroTag: tag),
+                    );
                     return ProductTile(
                       product: p,
                       titleHeroTag: tag,
-                      onTap: () => context.push(
-                        '/staff/product/$code',
-                        extra: ProductLink(product: p, heroTag: tag),
-                      ),
+                      onTap: edit,
                       trailing: PopupMenuButton<String>(
                         tooltip: context.tr('More'),
                         onSelected: (v) {
-                          if (v == 'label') {
+                          if (v == 'edit') {
+                            edit();
+                          } else if (v == 'label') {
                             context.push('/staff/label/$code');
                           } else if (v == 'toggle') {
                             _toggleActive(p);
                           }
                         },
                         itemBuilder: (_) => [
+                          // Name, price, stock level, expiry and photos.
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text(context.tr('Edit')),
+                          ),
                           PopupMenuItem(
                             value: 'label',
                             child: Text(context.tr('QR label')),

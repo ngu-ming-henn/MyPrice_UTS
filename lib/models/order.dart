@@ -61,6 +61,7 @@ class Order {
     this.paymentMethod,
     this.payWith,
     this.paidInApp = false,
+    this.paidAtCounter = false,
     this.paymentRef,
     this.paymentLabel,
     this.pointsUsed = 0,
@@ -71,6 +72,7 @@ class Order {
     this.createdAt,
     this.readyAt,
     this.collectedAt,
+    this.remindedAt,
   });
 
   final String id;
@@ -95,6 +97,18 @@ class Order {
   /// Paid in the app at checkout ([paymentMethod] is then set already):
   /// staff only hand the items over.
   final bool paidInApp;
+
+  /// A cash pre-order paid at the counter before it was packed
+  /// ([paymentMethod] is how): staff only hand the items over. Money
+  /// taken at the counter is given back by hand if it is cancelled.
+  final bool paidAtCounter;
+
+  /// Paid already, in the app or at the counter.
+  bool get isPaid => paidInApp || paidAtCounter;
+
+  /// A cash pre-order waiting to be paid at the counter: it is packed only
+  /// after that ("To pay").
+  bool get needsCounterPayment => isPreorder && isPending && !isPaid;
 
   /// The payment company's reference, e.g. "pay_test_…".
   final String? paymentRef;
@@ -121,6 +135,10 @@ class Order {
   final DateTime? createdAt; // null while the server timestamp is pending
   final DateTime? readyAt;
   final DateTime? collectedAt;
+
+  /// When staff last tapped "Remind" on the READY order: the student's
+  /// app shows a "come and collect" notification.
+  final DateTime? remindedAt;
 
   bool get isPreorder => type == OrderType.preorder;
   bool get isPending => status == OrderStatus.pending;
@@ -196,6 +214,7 @@ class Order {
       paymentMethod: d['paymentMethod'] as String?,
       payWith: d['payWith'] as String?,
       paidInApp: d['paidInApp'] as bool? ?? false,
+      paidAtCounter: d['paidAtCounter'] as bool? ?? false,
       paymentRef: d['paymentRef'] as String?,
       paymentLabel: d['paymentLabel'] as String?,
       pointsUsed: readInt(d['pointsUsed']),
@@ -206,6 +225,7 @@ class Order {
       createdAt: readDate(d['createdAt']),
       readyAt: readDate(d['readyAt']),
       collectedAt: readDate(d['collectedAt']),
+      remindedAt: readDate(d['remindedAt']),
     );
   }
 }

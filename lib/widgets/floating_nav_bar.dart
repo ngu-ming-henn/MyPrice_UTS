@@ -226,16 +226,21 @@ class _NavButton extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 250),
-              style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            // Inside the bubble (5 narrower on each side than the tab, and
+            // round at the ends): a long label shrinks a little instead of
+            // running out of it, where white text on the white bar vanishes.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 250),
+                  style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                    color: color,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                  child: Text(item.label, maxLines: 1),
+                ),
               ),
             ),
           ],

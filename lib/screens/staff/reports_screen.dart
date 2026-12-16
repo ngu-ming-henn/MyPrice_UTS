@@ -10,10 +10,11 @@ import '../../l10n/strings.dart';
 import '../../viewmodels/staff/reports_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/daily_bar_chart.dart';
+import '../../widgets/closing_widgets.dart';
 import '../../widgets/motion.dart';
 
-/// Sales chart, top products and the sustainability metrics (section 10).
-/// Numbers from [ReportsViewModel].
+/// Sales chart, top products, the sustainability metrics (section 10) and
+/// waste vs deals. Numbers from [ReportsViewModel].
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
 
@@ -250,6 +251,27 @@ class _ReportBody extends StatelessWidget {
                     {'min': AppRules.minutesSavedPerPreorder},
                   ),
                   style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+        // Moved here from the Money tab: the money side of waste.
+        SectionHeader(title: context.tr('🗑️ Waste vs deals')),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                MoneyRow(
+                  label: context.tr('Lost: expired or damaged (at cost)'),
+                  value: formatRM(r.wasteSen),
+                  color: r.wasteSen > 0 ? AppColors.error : null,
+                ),
+                MoneyRow(
+                  label: context.tr('Saved: sold as a deal instead'),
+                  value: formatRM(r.saveFoodSen),
+                  color: context.eco,
                 ),
               ],
             ),

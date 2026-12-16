@@ -7,10 +7,11 @@ import '../../core/utils/format.dart';
 import '../../l10n/strings.dart';
 import '../../viewmodels/staff/campus_calendar_view_model.dart';
 import '../../widgets/common.dart';
+import '../../widgets/week_comparison_card.dart';
 
 /// Campus calendar: mark each week as normal, exam, semester break or
-/// event. The restock plan orders for the kind of week coming up, and the
-/// Money tab compares them ([CampusCalendarViewModel]).
+/// event, and see how the kinds of week compared. The restock plan orders
+/// for the kind of week coming up ([CampusCalendarViewModel]).
 class CampusCalendarScreen extends StatelessWidget {
   const CampusCalendarScreen({super.key});
 
@@ -46,7 +47,7 @@ class CampusCalendarScreen extends StatelessWidget {
                   context.tr(
                     'Sales change a lot during exams and semester breaks. '
                     'Mark the weeks once a semester: the restock plan orders '
-                    'for the week coming up, and Money compares them.',
+                    'for the week coming up, and you can compare them here.',
                   ),
                   style: theme.textTheme.bodyMedium,
                 ),
@@ -68,6 +69,8 @@ class CampusCalendarScreen extends StatelessWidget {
                   icon: const Icon(Icons.event_available_outlined),
                   label: Text(context.tr('Fill in from the UTS calendar')),
                 ),
+                SectionHeader(title: context.tr('📅 Campus weeks compared')),
+                WeekComparisonCard(weeks: vm.weeks),
                 SectionHeader(title: context.tr('Coming weeks')),
                 Card(
                   child: Column(

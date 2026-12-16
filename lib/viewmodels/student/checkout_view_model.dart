@@ -7,7 +7,8 @@ import '../auth_view_model.dart';
 import '../cart_view_model.dart';
 import '../view_model.dart';
 
-/// Cart & checkout: turns the cart into a pre-order (pay at the counter).
+/// Cart & checkout: turns the cart into a pre-order, paid in the app or in
+/// cash at the counter before it is packed.
 class CheckoutViewModel extends ViewModel {
   CheckoutViewModel(this._orders, this._cart, this._auth) {
     final uid = _auth.user?.uid;
@@ -66,9 +67,9 @@ class CheckoutViewModel extends ViewModel {
   final CartViewModel _cart;
   final AuthViewModel _auth;
 
-  /// How the student pays (a PaymentMethod): cash at the counter, or a
-  /// card, TNG eWallet or DuitNow QR in the app.
-  String payWith = PaymentMethod.cash;
+  /// How the student pays (a PaymentMethod): the SmartShop wallet, a card
+  /// or TNG eWallet in the app, or cash at the counter before packing.
+  String payWith = studentPaymentChoices.first;
 
   /// The saved card picked for a card payment.
   String? cardToken;
@@ -89,7 +90,8 @@ class CheckoutViewModel extends ViewModel {
 
   /// Places the pre-order and empties the cart. Null when there is nothing
   /// to order. `synced` is false when it was saved offline.
-  /// [paid]: the payment made in the app just before (null for cash).
+  /// [paid]: the payment made in the app just before (null for the wallet,
+  /// paid together with the order, and for cash at the counter).
   /// [pointsUsed]: the points shown when they tapped pay (it was charged
   /// with that discount); else the points now.
   Future<PlaceOrderResult?> placeOrder({

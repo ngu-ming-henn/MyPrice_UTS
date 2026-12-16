@@ -115,7 +115,10 @@ void main() {
     // carry the same tag, so the photo flies between them.
     expect(find.byType(LoadingView), findsNothing);
     expect(
-      find.text('Pre-order now and pay at the counter when you collect.'),
+      find.text(
+        'Pre-order now. Pay in the app, or in cash at the counter before we '
+        'pack it.',
+      ),
       findsOneWidget,
     );
     expect(

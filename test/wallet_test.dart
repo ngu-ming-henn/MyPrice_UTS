@@ -47,6 +47,20 @@ void main() {
   Future<Order> order(String id) async =>
       Order.fromDoc(await db.collection('orders').doc(id).get());
 
+  /// The shop's products at prices [a] and [b] (sen), plenty in stock.
+  Future<void> shelf(int a, int b) async {
+    await db.collection('products').doc('a').set({
+      'name': 'Nasi Lemak',
+      'priceSen': a,
+      'stock': 50,
+    });
+    await db.collection('products').doc('b').set({
+      'name': 'Milo Ais (cup)',
+      'priceSen': b,
+      'stock': 50,
+    });
+  }
+
   setUp(() async {
     db = FakeFirebaseFirestore();
     orders = OrderService(db: db);
@@ -113,11 +127,78 @@ void main() {
     );
   });
 
+  test('a pre-order paid in the app needs its receipt', () async {
+    await expectLater(
+      orders.placePreorder(
+        user: ali,
+        items: items,
+        noPlasticBag: true,
+        payWith: PaymentMethod.card,
+      ),
+      throwsA(isA<AppException>()),
+    );
+    expect((await db.collection('orders').get()).docs, isEmpty);
+  });
+
+  test('a cash pre-order is paid at the counter before it is packed', () async {
+    await shelf(350, 300); // the prices it was ordered at
+    final placed = await orders.placePreorder(
+      user: ali,
+      items: items, // RM 10.00
+      noPlasticBag: true,
+    );
+    var o = await order(placed.orderId);
+    expect(o.needsCounterPayment, isTrue);
+    expect(o.payWith, PaymentMethod.cash);
+    // Not packed before it is paid.
+    await expectLater(
+      orders.acceptAndPack(o.id, staffId: 'staff-1'),
+      throwsA(isA<AppException>()),
+    );
+
+    final changed = await orders.markPaidAtCounter(
+      o.id,
+      staffId: 'staff-1',
+      paymentMethod: PaymentMethod.cash,
+      expectedToPaySen: 1000,
+    );
+    expect(changed, isNull);
+    o = await order(o.id);
+    expect(o.paidAtCounter, isTrue);
+    expect(o.isPaid, isTrue);
+    expect(o.needsCounterPayment, isFalse);
+    expect(o.paymentMethod, PaymentMethod.cash);
+    expect(o.paidSen, 1000);
+    // Paid at the counter: the student cannot cancel it in the app.
+    await expectLater(orders.cancelPending(o.id), throwsA(isA<AppException>()));
+
+    await orders.acceptAndPack(o.id, staffId: 'staff-1');
+    o = await order(o.id);
+    expect(o.isReady, isTrue);
+    expect(o.totalSen, 1000);
+  });
+
+  test('remind: the READY order gets the time staff tapped it', () async {
+    final ref = await db.collection('orders').add({
+      'type': OrderType.preorder,
+      'userId': 'stu1',
+      'items': [for (final i in items) i.toMap()],
+      'totalSen': 1000,
+      'status': OrderStatus.ready,
+      'paidInApp': true,
+      'paymentMethod': PaymentMethod.wallet,
+    });
+    expect((await order(ref.id)).remindedAt, isNull);
+    await orders.remind(ref.id);
+    expect((await order(ref.id)).remindedAt, isNotNull);
+  });
+
   test('green points: a discount now, taken when collected', () async {
     final placed = await orders.placePreorder(
       user: ali,
       items: items,
       noPlasticBag: true,
+      paid: receipt,
       pointsUsed: 200,
     );
     final o = await order(placed.orderId);
@@ -132,7 +213,7 @@ void main() {
     await orders.markCollected(
       o.id,
       staffId: 'staff-1',
-      paymentMethod: PaymentMethod.cash,
+      paymentMethod: receipt.method,
     );
     // 300 - 200 spent + 5 for no plastic bag.
     expect((await me()).greenPoints, 105);
@@ -173,21 +254,8 @@ void main() {
     expect(t.cashSen, 800); // what is in the drawer
   });
 
-  /// The shop's products at prices [a] and [b] (sen), plenty in stock.
-  Future<void> shelf(int a, int b) async {
-    await db.collection('products').doc('a').set({
-      'name': 'Nasi Lemak',
-      'priceSen': a,
-      'stock': 50,
-    });
-    await db.collection('products').doc('b').set({
-      'name': 'Milo Ais (cup)',
-      'priceSen': b,
-      'stock': 50,
-    });
-  }
-
-  test('packing at lower prices: the points never take off more', () async {
+  test('paying at the counter at lower prices: points never take off more '
+      '(and staff are told the new amount first)', () async {
     final placed = await orders.placePreorder(
       user: ali,
       items: items, // RM 10.00
@@ -195,12 +263,33 @@ void main() {
       pointsUsed: 300,
     );
     await shelf(100, 50); // now RM 2.50
-    await orders.acceptAndPack(placed.orderId, staffId: 'staff-1');
-    final o = await order(placed.orderId);
+    // Staff were shown RM 7.00: nothing is paid, the new prices are saved.
+    final changed = await orders.markPaidAtCounter(
+      placed.orderId,
+      staffId: 'staff-1',
+      paymentMethod: PaymentMethod.cash,
+      expectedToPaySen: 700,
+    );
+    expect(changed, 50);
+    var o = await order(placed.orderId);
+    expect(o.isPaid, isFalse);
     expect(o.totalSen, 250);
     expect(o.pointsUsed, 200);
     expect(o.pointsDiscountSen, 200);
     expect(o.toPaySen, 50);
+    // They take RM 0.50 and tap again.
+    expect(
+      await orders.markPaidAtCounter(
+        o.id,
+        staffId: 'staff-1',
+        paymentMethod: PaymentMethod.cash,
+        expectedToPaySen: o.toPaySen,
+      ),
+      isNull,
+    );
+    o = await order(o.id);
+    expect(o.paidAtCounter, isTrue);
+    expect(o.paidSen, 50);
   });
 
   test('an order paid in the app keeps the price it was paid at', () async {

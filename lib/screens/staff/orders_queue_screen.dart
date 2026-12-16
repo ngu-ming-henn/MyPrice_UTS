@@ -16,11 +16,16 @@ import '../../widgets/product_widgets.dart';
 import '../common/scanner_page.dart';
 import '../../widgets/floating_nav_bar.dart';
 
-/// Orders queue: Accept & pack -> Ready -> scan pickup QR -> Collected;
-/// "Cancel uncollected" after closing time. Data and actions:
+/// Orders queue: cash pre-orders are paid at the counter first ("To pay"),
+/// paid ones are packed ("To pack" -> "Ready"), then the pickup QR is
+/// scanned and the items handed over; "Remind" tells the student again and
+/// "Cancel uncollected" runs after closing time. Data and actions:
 /// [OrdersQueueViewModel].
 class OrdersQueueScreen extends StatefulWidget {
-  const OrdersQueueScreen({super.key});
+  const OrdersQueueScreen({super.key, this.scanOnOpen = false});
+
+  /// Opens the pickup QR camera as soon as the page is shown.
+  final bool scanOnOpen;
 
   @override
   State<OrdersQueueScreen> createState() => _OrdersQueueScreenState();
@@ -28,6 +33,14 @@ class OrdersQueueScreen extends StatefulWidget {
 
 class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
   OrdersQueueViewModel get _vm => context.read<OrdersQueueViewModel>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scanOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scanPickup());
+    }
+  }
 
   /// Runs a ViewModel action and shows [done] or the error.
   Future<bool> _run(Future<void> Function() action, {String? done}) async {
@@ -41,22 +54,83 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
     }
   }
 
+  String _name(Order o) => o.customerName ?? context.tr('The student');
+
+  /// A cash pre-order: the student pays at the counter, then it is packed.
+  Future<void> _takePayment(Order o) async {
+    final method = await askPayment(
+      context,
+      title: context.tr('Take {total}', {'total': formatRM(o.toPaySen)}),
+      message:
+          '${o.customerName ?? context.tr('Customer')} · '
+          '${context.tr('{count} item(s)', {'count': o.itemCount})}\n'
+          '${context.tr('Pickup code {code}', {'code': o.pickupCode ?? '-'})}\n\n'
+          '${context.tr('Take the payment now, then tap how they paid. The order is packed after that.')}',
+      suggested: PaymentMethod.cash,
+    );
+    if (method == null || !mounted) return;
+    try {
+      final changed = await _vm.takePayment(o, method);
+      if (!mounted) return;
+      if (changed != null) {
+        // Prices changed since the order: nothing was marked paid.
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(context.tr('The price has changed')),
+            content: Text(
+              context.tr(
+                'The total is now {total}. Take that amount, then tap "Take '
+                'payment" again.',
+                {'total': formatRM(changed)},
+              ),
+            ),
+            actions: [
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(48, 44)),
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(context.tr('OK')),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+      showSnack(
+        context,
+        context.tr('Paid. {name} is now in To pack.', {'name': _name(o)}),
+      );
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   Future<void> _accept(Order o) => _run(
     () => _vm.accept(o),
-    done: context.tr('Packed. {name} has been notified.', {
-      'name': o.customerName ?? context.tr('The student'),
-    }),
+    done: context.tr('Packed. {name} has been notified.', {'name': _name(o)}),
+  );
+
+  Future<void> _remind(Order o) => _run(
+    () => _vm.remind(o),
+    done: context.tr('Reminder sent to {name}.', {'name': _name(o)}),
   );
 
   Future<void> _cancel(Order o) async {
     final ok = await confirm(
       context,
       title: context.tr(o.isPending ? 'Reject order?' : 'Cancel order?'),
-      message: context.tr(
-        o.isReady
-            ? 'The packed items go back into stock.'
-            : 'The student will see this order as cancelled.',
-      ),
+      message: [
+        context.tr(
+          o.isReady
+              ? 'The packed items go back into stock.'
+              : 'The student will see this order as cancelled.',
+        ),
+        // Money taken at the counter goes back by hand.
+        if (o.paidAtCounter)
+          context.tr('Give {amount} back to the student.', {
+            'amount': formatRM(o.paidSen ?? o.toPaySen),
+          }),
+      ].join('\n\n'),
       confirmLabel: context.tr(o.isPending ? 'Reject' : 'Cancel order'),
       cancelLabel: context.tr('Keep'),
       destructive: true,
@@ -66,14 +140,19 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
   }
 
   Future<void> _collect(Order o) async {
-    if (o.paidInApp) {
-      // Paid in the app at checkout: nothing to take at the counter.
+    if (o.isPaid) {
+      // Paid already (in the app, or at the counter before packing):
+      // nothing to take now.
+      final method = o.paidInApp
+          ? o.paymentLabel ?? context.tr(PaymentMethod.label(o.paymentMethod))
+          : context.tr(PaymentMethod.label(o.paymentMethod));
       final ok = await confirm(
         context,
-        title: context.tr('Paid in the app ✓'),
+        title: context.tr(
+          o.paidInApp ? 'Paid in the app ✓' : 'Paid at the counter ✓',
+        ),
         message:
-            '${o.customerName ?? context.tr('Customer')} · '
-            '${o.paymentLabel ?? context.tr(PaymentMethod.label(o.paymentMethod))} · '
+            '${o.customerName ?? context.tr('Customer')} · $method · '
             '${formatRM(o.toPaySen)}\n\n'
             '${context.tr('Hand over the items.')}',
         confirmLabel: context.tr('Hand over'),
@@ -85,6 +164,7 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
       }
       return;
     }
+    // Only orders placed before pre-orders were paid first.
     final method = await askPayment(
       context,
       title: context.tr('Collect {total}', {'total': formatRM(o.toPaySen)}),
@@ -101,7 +181,8 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
     }
   }
 
-  /// Staff scan the pickup QR on the student's phone.
+  /// Staff scan the QR on the student's phone: a READY order is handed
+  /// over, a cash order not paid yet is paid first.
   Future<void> _scanPickup() async {
     final code = await scanCode(
       context,
@@ -131,14 +212,26 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
                     '${o.customerName ?? context.tr('Student')} · '
                     '${formatRM(o.toPaySen)}',
               )
+            : o.needsCounterPayment
+            ? (
+                ok: true,
+                title: context.tr('Pay first'),
+                subtitle:
+                    '${o.customerName ?? context.tr('Student')} · '
+                    '${formatRM(o.toPaySen)}',
+              )
             : (
                 ok: false,
                 title: context.tr('Not ready yet'),
                 subtitle: _vm.notReadyMessage(o),
               ),
       );
-      if (!mounted) return;
-      if (order != null && order.isReady) await _collect(order);
+      if (!mounted || order == null) return;
+      if (order.isReady) {
+        await _collect(order);
+      } else if (order.needsCounterPayment) {
+        await _takePayment(order);
+      }
     } catch (e) {
       if (mounted) showError(context, e);
     }
@@ -157,15 +250,24 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
       );
       return;
     }
+    final paidAtCounter = _vm.uncollectedPaidAtCounter;
     final ok = await confirm(
       context,
       title: context.tr('Cancel {count} uncollected order(s)?', {
         'count': count,
       }),
-      message: context.tr(
-        'They were not collected before closing time. The items go back '
-        'into stock and the students see "Cancelled: not collected".',
-      ),
+      message: [
+        context.tr(
+          'They were not collected before closing time. The items go back '
+          'into stock and the students see "Cancelled: not collected".',
+        ),
+        if (paidAtCounter > 0)
+          context.tr(
+            '{count} of them were paid at the counter: keep that money '
+            'aside to give back.',
+            {'count': paidAtCounter},
+          ),
+      ].join('\n\n'),
       confirmLabel: context.tr('Cancel orders'),
       cancelLabel: context.tr('Keep'),
       destructive: true,
@@ -190,10 +292,17 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<OrdersQueueViewModel>();
+    final toPay = vm.toPay;
     final pending = vm.pending;
     final ready = vm.ready;
     return DefaultTabController(
-      length: 2,
+      length: 3,
+      // Straight to the first list with something to do.
+      initialIndex: toPay.isEmpty && pending.isEmpty && ready.isNotEmpty
+          ? 2
+          : toPay.isEmpty && pending.isNotEmpty
+          ? 1
+          : 0,
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.tr('Orders queue')),
@@ -206,6 +315,9 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
           ],
           bottom: TabBar(
             tabs: [
+              Tab(
+                text: context.tr('To pay ({count})', {'count': toPay.length}),
+              ),
               Tab(
                 text: context.tr('To pack ({count})', {
                   'count': pending.length,
@@ -230,6 +342,10 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
             ? const LoadingView()
             : TabBarView(
                 children: [
+                  _list(
+                    toPay,
+                    context.tr('No cash orders waiting for payment'),
+                  ),
                   _list(pending, context.tr('No orders to pack')),
                   _list(
                     ready,
@@ -276,7 +392,9 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
         return _QueueCard(
           order: order,
           busy: context.watch<OrdersQueueViewModel>().isBusy(order.id),
+          onPay: () => _takePayment(order),
           onAccept: () => _accept(order),
+          onRemind: () => _remind(order),
           onCollect: () => _collect(order),
           onCancel: () => _cancel(order),
         );
@@ -289,14 +407,18 @@ class _QueueCard extends StatelessWidget {
   const _QueueCard({
     required this.order,
     required this.busy,
+    required this.onPay,
     required this.onAccept,
+    required this.onRemind,
     required this.onCollect,
     required this.onCancel,
   });
 
   final Order order;
   final bool busy;
+  final VoidCallback onPay;
   final VoidCallback onAccept;
+  final VoidCallback onRemind;
   final VoidCallback onCollect;
   final VoidCallback onCancel;
 
@@ -304,6 +426,14 @@ class _QueueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final waited = DateTime.now().difference(order.sortTime).inMinutes;
+    // Orange-yellow "Remind", like Collect but in the warning colour.
+    final remindColor = context.isDark
+        ? const Color(0xFFFFB74D)
+        : AppColors.warning;
+    final spinner = const SizedBox.square(
+      dimension: 18,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -368,16 +498,21 @@ class _QueueCard extends StatelessWidget {
                     }),
                     color: Colors.blueGrey,
                   ),
-                if (order.paidInApp)
+                if (order.isPaid)
                   Pill(
                     label: context.tr('Paid · {method}', {
-                      'method': order.paymentLabel ?? '',
+                      'method': order.paidInApp
+                          ? order.paymentLabel ?? ''
+                          : context.tr(
+                              PaymentMethod.label(order.paymentMethod),
+                            ),
                     }),
                     icon: Icons.check_circle_rounded,
                     color: AppColors.eco,
                     textColor: Colors.white,
                   )
-                // How the student said they will pay.
+                // How the student pays: cash at the counter (the status
+                // says "Pay at the counter"), or older orders.
                 else if (order.payWith != null)
                   Pill(
                     label: context.tr(
@@ -387,11 +522,23 @@ class _QueueCard extends StatelessWidget {
                     color: payStyleOf(order.payWith!).colors.first,
                     textColor: Colors.white,
                   ),
+                if (order.isReady && order.remindedAt != null)
+                  Pill(
+                    label: context.tr('Reminded {time}', {
+                      'time': formatTime(order.remindedAt!),
+                    }),
+                    icon: Icons.notifications_active_outlined,
+                    color: remindColor,
+                  ),
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            // Wraps onto a second line on a narrow phone or a big font.
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: AppColors.error),
@@ -400,27 +547,40 @@ class _QueueCard extends StatelessWidget {
                     context.tr(order.isPending ? 'Reject' : 'Cancel'),
                   ),
                 ),
-                const SizedBox(width: 8),
-                if (order.isPending)
+                if (order.needsCounterPayment)
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 44),
+                    ),
+                    onPressed: busy ? null : onPay,
+                    icon: busy ? spinner : const Icon(Icons.payments_outlined),
+                    label: Text(context.tr('Take payment')),
+                  )
+                else if (order.isPending)
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(48, 44),
                     ),
                     onPressed: busy ? null : onAccept,
-                    icon: busy
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.inventory),
+                    icon: busy ? spinner : const Icon(Icons.inventory),
                     label: Text(context.tr('Accept & pack')),
                   )
-                else
+                else ...[
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: remindColor,
+                      side: BorderSide(color: remindColor),
+                    ),
+                    onPressed: busy ? null : onRemind,
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: Text(context.tr('Remind')),
+                  ),
                   OutlinedButton.icon(
                     onPressed: busy ? null : onCollect,
                     icon: const Icon(Icons.check),
                     label: Text(context.tr('Collect')),
                   ),
+                ],
               ],
             ),
           ],

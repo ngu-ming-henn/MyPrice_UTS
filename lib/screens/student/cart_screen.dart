@@ -23,8 +23,9 @@ import '../../widgets/payment_widgets.dart';
 import '../../widgets/product_widgets.dart';
 
 /// Cart & Checkout: items, "No plastic bag", where to pick up, how you
-/// will pay at the counter, then "Place pre-order". The cart is
-/// [CartViewModel]; placing the order is [CheckoutViewModel].
+/// pay (in the app now, or cash at the counter before it is packed), then
+/// place the pre-order. The cart is [CartViewModel]; placing the order is
+/// [CheckoutViewModel].
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
@@ -56,26 +57,20 @@ class CartScreen extends StatelessWidget {
       // Pay first (the payment company's screens), then place the order.
       final wallet = context.read<WalletViewModel>();
       final amount = vm.toPaySen;
-      switch (vm.payWith) {
-        case PaymentMethod.card:
-          if (card == null) return _addCard(context);
-          paid = await payWithCard(
-            context,
-            wallet: wallet,
-            card: card,
-            amountSen: amount,
-          );
-        case PaymentMethod.ewallet:
-          paid = await payWithEwallet(
-            context,
-            wallet: wallet,
-            amountSen: amount,
-          );
-        default:
-          paid = await payByDuitNow(context, wallet: wallet, amountSen: amount);
+      if (vm.payWith == PaymentMethod.card) {
+        if (card == null) return _addCard(context);
+        paid = await payWithCard(
+          context,
+          wallet: wallet,
+          card: card,
+          amountSen: amount,
+        );
+      } else {
+        paid = await payWithEwallet(context, wallet: wallet, amountSen: amount);
       }
       if (paid == null || !context.mounted) return;
     }
+    // Cash: placed now, paid at the counter before it is packed.
     try {
       final result = await vm.placeOrder(paid: paid, pointsUsed: points);
       if (result == null || !context.mounted) return;
@@ -289,9 +284,15 @@ class CartScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.tr(
-                        'Staff confirm the final total at the counter.',
-                      ),
+                      checkout.paysInApp
+                          ? context.tr(
+                              'You pay now. Staff pack paid orders; show your '
+                              'pickup QR to collect.',
+                            )
+                          : context.tr(
+                              'Pay at the counter first: staff pack your '
+                              'order after you pay.',
+                            ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
                     ),

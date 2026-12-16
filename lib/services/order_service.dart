@@ -91,9 +91,10 @@ class OrderService {
 
   /// Student places a pre-order. Stock is NOT deducted yet; that happens
   /// when staff tap "Accept & pack". [pointsUsed] green points come off
-  /// the price (100 = RM 1.00; taken when it is collected). Paid in the
-  /// app already ([paid]), from the wallet now ([fromWallet], online), or
-  /// at the counter.
+  /// the price (100 = RM 1.00; taken when it is collected). It is paid
+  /// before it is packed: in the app already ([paid]), from the wallet now
+  /// ([fromWallet], online), or in cash at the counter first ([payWith]
+  /// cash: it waits in "To pay", see [markPaidAtCounter]).
   Future<PlaceOrderResult> placePreorder({
     required AppUser user,
     required List<OrderItem> items,
@@ -104,6 +105,9 @@ class OrderService {
     bool fromWallet = false,
   }) async {
     if (items.isEmpty) throw const AppException('Your cart is empty.');
+    if (paid == null && !fromWallet && payWith != PaymentMethod.cash) {
+      throw const AppException('Pay for the order first.');
+    }
     final ref = _orders.doc();
     final total = totalOf(items);
     final discount = pointsDiscountSen(pointsUsed).clamp(0, total);
@@ -116,7 +120,7 @@ class OrderService {
       'totalSen': total,
       'status': OrderStatus.pending,
       'noPlasticBag': noPlasticBag,
-      // How they pay (staff see it when collecting).
+      // How they pay (staff see it in the queue).
       'payWith': fromWallet ? PaymentMethod.wallet : paid?.method ?? payWith,
       if (pointsUsed > 0) ...{
         'pointsUsed': pointsUsed,
@@ -228,11 +232,72 @@ class OrderService {
     });
   }
 
+  /// Staff took the money for a cash pre-order at the counter
+  /// ([paymentMethod]): it moves from "To pay" to "To pack". Prices and
+  /// points are recalculated from the current product data first, because
+  /// the app total from the student is never trusted; green points never
+  /// take off more than the new total. If that changes what the student
+  /// pays from [expectedToPaySen] (what staff were shown), the new prices
+  /// are saved but the order stays unpaid, and the new amount is returned
+  /// so staff can take that instead. Null: paid.
+  Future<int?> markPaidAtCounter(
+    String orderId, {
+    required String staffId,
+    required String paymentMethod,
+    required int expectedToPaySen,
+  }) async {
+    final orderRef = _orders.doc(orderId);
+    return _db.runTransaction<int?>((tx) async {
+      final snap = await tx.get(orderRef);
+      if (!snap.exists) throw const AppException('Order not found.');
+      final order = Order.fromDoc(snap);
+      if (!order.needsCounterPayment) {
+        throw AppException(
+          order.isPaid
+              ? 'This order is paid already.'
+              : 'This order is already {status}.',
+          {'status': AppStrings.tr(order.status)},
+        );
+      }
+      final products = await _readProducts(tx, order.items);
+      final items = [
+        for (final item in order.items)
+          _priceItem(products[item.productId]!, item.qty),
+      ];
+      final total = totalOf(items);
+      final points = usablePoints(order.pointsUsed, total);
+      final toPay = total - pointsDiscountSen(points);
+      final priced = {
+        'items': [for (final i in items) i.toMap()],
+        'totalSen': total,
+        if (order.pointsUsed > 0) ...{
+          'pointsUsed': points,
+          'pointsDiscountSen': pointsDiscountSen(points),
+        },
+        'pointsEarned': calculateGreenPoints(
+          noPlasticBag: order.noPlasticBag,
+          saveFoodItemCount: saveFoodCountOf(items),
+        ),
+      };
+      if (toPay != expectedToPaySen) {
+        tx.update(orderRef, priced);
+        return toPay;
+      }
+      tx.update(orderRef, {
+        ...priced,
+        'paidAtCounter': true,
+        'paymentMethod': paymentMethod,
+        'paidSen': toPay,
+        'paidAt': FieldValue.serverTimestamp(),
+        'handledBy': staffId,
+      });
+      return null;
+    });
+  }
+
   /// Staff: deducts stock for every item inside one transaction and marks
-  /// the order READY. Prices and points are recalculated from the current
-  /// product data, because the app total from the student is never trusted
-  /// (except an order paid in the app: it keeps the price it was paid at).
-  /// Green points never take off more than the new total.
+  /// the order READY. Only a paid order is packed (in the app, or at the
+  /// counter first); it keeps the price it was paid at.
   Future<void> acceptAndPack(String orderId, {required String staffId}) async {
     final orderRef = _orders.doc(orderId);
     await _db.runTransaction((tx) async {
@@ -244,16 +309,16 @@ class OrderService {
           'status': AppStrings.tr(order.status),
         });
       }
+      if (!order.isPaid) {
+        throw const AppException(
+          'Not paid yet. Take the payment at the counter first.',
+        );
+      }
 
       final products = await _readProducts(tx, order.items);
       _checkStock(products, order.items);
 
-      final items = order.paidInApp
-          ? order.items
-          : [
-              for (final item in order.items)
-                _priceItem(products[item.productId]!, item.qty),
-            ];
+      final items = order.items;
       final total = totalOf(items);
       final points = usablePoints(order.pointsUsed, total);
       _deductStock(
@@ -338,14 +403,28 @@ class OrderService {
         'status': AppStrings.tr(order.status),
       });
     }
+    // Money taken at the counter goes back by hand.
+    if (order.paidAtCounter) {
+      throw const AppException(
+        'You paid at the counter. Ask the staff there to cancel it and give '
+        'your money back.',
+      );
+    }
     // Paid from the wallet: the money goes back to it.
     final refund = await _refundToWallet(tx, order);
     tx.update(ref, {'status': OrderStatus.cancelled});
     refund();
   });
 
+  /// Staff tap "Remind" on a READY order: the student's app shows a
+  /// "come and collect" notification (see NotificationWatcher).
+  Future<void> remind(String orderId) =>
+      _orders.doc(orderId).update({'remindedAt': FieldValue.serverTimestamp()});
+
   /// TC19: shown when staff scan a pickup QR that is not READY.
-  static String notReadyMessage(Order order) => order.isPending
+  static String notReadyMessage(Order order) => order.needsCounterPayment
+      ? AppStrings.tr('Not paid yet. Take the payment at the counter first.')
+      : order.isPending
       ? AppStrings.tr('Order not ready for pickup. Tap "Accept & pack" first.')
       : AppStrings.tr('Order not ready for pickup (already {status}).', {
           'status': AppStrings.tr(order.status),
