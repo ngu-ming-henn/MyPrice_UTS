@@ -51,25 +51,32 @@ class AppRules {
   static const historyDays = 120;
 }
 
-/// Where the koperasi is: the "UCTS COOP SHOP" under the stairs at the
-/// Academic Resources Centre (position from Google Street View). Google Maps
-/// has no pin for it yet, so the app shows its own.
+/// Where the koperasi is: the glass-front shop on the corner beside the
+/// "12 Recreational & Student Centre" sign (position from a phone's GPS at
+/// the shop, December 2026, about 14 m). Google Maps has no pin for it, so
+/// the app shows its own.
 class ShopLocation {
   ShopLocation._();
-  static const latitude = 2.341336;
-  static const longitude = 111.846039;
-  static const name = 'UTS Koperasi (UCTS Coop Shop)';
+  static const latitude = 2.341107;
+  static const longitude = 111.846367;
+  static const name = 'UTS Koperasi';
   static const address =
-      'Academic Resources Centre, University of Technology Sarawak, Sibu';
+      'Beside the Recreational & Student Centre (12), University of '
+      'Technology Sarawak, Sibu';
+
+  /// Photos of the shop on the map page: the glass shopfront, and the
+  /// "12 Recreational & Student Centre" sign next to it.
+  static const shopfrontPhoto = 'assets/images/koperasi_shopfront.jpg';
+  static const signPhoto = 'assets/images/koperasi_sign12.jpg';
 
   /// Google Maps directions to the pin (works even without a listing).
   static const directionsUrl =
       'https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude';
 
-  /// Street View facing the shop entrance.
+  /// Street View near the shop.
   static const streetViewUrl =
       'https://www.google.com/maps/@?api=1&map_action=pano'
-      '&viewpoint=$latitude,$longitude&heading=290';
+      '&viewpoint=$latitude,$longitude';
 
   static bool isOpen(DateTime now) =>
       AppRules.openWeekdays.contains(now.weekday) &&

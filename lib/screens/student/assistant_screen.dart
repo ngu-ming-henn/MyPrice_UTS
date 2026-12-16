@@ -368,8 +368,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 hours,
               ),
       ChatTopic.location => context.tr(
-        'The UTS Koperasi is on the Sibu campus. Tap below for the map and '
-        'directions 📍',
+        'The UTS Koperasi is the glass-front shop beside the Recreational & '
+        'Student Centre (12) on the Sibu campus. Tap below for the map, '
+        'photos and directions 📍',
       ),
       ChatTopic.payment => context.tr(
         'Pre-orders are paid before we pack them: in the app (SmartShop '

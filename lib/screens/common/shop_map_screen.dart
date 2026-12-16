@@ -15,9 +15,10 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 
 /// Where to collect: an OpenStreetMap map (free, no API key) with our own
-/// pin on the koperasi, your GPS position, how far you are, the nearest car
-/// or motorcycle park, and buttons that open Google Maps for directions or
-/// Street View. The logic is in [ShopMapViewModel] (MVVM).
+/// pin on the koperasi, your GPS position, how far you are, photos of the
+/// shop and its landmark, the nearest car or motorcycle park, and buttons
+/// that open Google Maps for directions or Street View. The logic is in
+/// [ShopMapViewModel] (MVVM).
 class ShopMapScreen extends StatefulWidget {
   const ShopMapScreen({super.key});
 
@@ -260,10 +261,30 @@ class _ShopMapScreenState extends State<ShopMapScreen>
               const SizedBox(height: 6),
               Text(
                 context.tr(
-                  'Ground floor, under the stairs. Show your pickup '
-                  'QR at the counter.',
+                  'Glass-front shop on the corner, beside the "12 '
+                  'Recreational & Student Centre" sign. Show your pickup QR '
+                  'at the counter.',
                 ),
                 style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 10),
+              // What it looks like when you get there.
+              Row(
+                children: [
+                  Expanded(
+                    child: _ShopPhoto(
+                      asset: ShopLocation.shopfrontPhoto,
+                      label: context.tr('The shopfront'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ShopPhoto(
+                      asset: ShopLocation.signPhoto,
+                      label: context.tr('Sign 12 beside it'),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               _ParkingFinder(
@@ -296,6 +317,69 @@ class _ShopMapScreenState extends State<ShopMapScreen>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A photo of the shop with its caption under it; tap to see it full
+/// screen (pinch to zoom).
+class _ShopPhoto extends StatelessWidget {
+  const _ShopPhoto({required this.asset, required this.label});
+  final String asset;
+  final String label;
+
+  void _show(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.all(12),
+      child: Stack(
+        children: [
+          InteractiveViewer(
+            maxScale: 4,
+            child: Image.asset(asset, fit: BoxFit.contain),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: IconButton.filledTonal(
+              tooltip: context.tr('Close'),
+              onPressed: () => Navigator.pop(ctx),
+              icon: const Icon(Icons.close),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _show(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                asset,
+                height: 110,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                cacheWidth: 600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(label, style: Theme.of(context).textTheme.labelMedium),
+          ],
         ),
       ),
     );

@@ -171,8 +171,12 @@ const malayStrings = <String, String>{
   'Open now': 'Dibuka sekarang',
   'Closed': 'Ditutup',
   'Daily {open} – {close}': 'Setiap hari {open} – {close}',
-  'Ground floor, under the stairs. Show your pickup QR at the counter.':
-      'Tingkat bawah, di bawah tangga. Tunjukkan QR ambilan anda di kaunter.',
+  'Glass-front shop on the corner, beside the "12 Recreational & Student Centre" sign. Show your pickup QR at the counter.':
+      'Kedai berdinding kaca di sudut, di sebelah papan tanda "12 '
+      'Recreational & Student Centre". Tunjukkan QR ambilan anda di kaunter.',
+  'The shopfront': 'Hadapan kedai',
+  'Sign 12 beside it': 'Papan tanda 12 di sebelahnya',
+  'Close': 'Tutup',
   'Directions': 'Arah',
   'Street View': 'Street View',
   'Finding your location…': 'Mencari lokasi anda…',
@@ -1680,7 +1684,7 @@ const malayStrings = <String, String>{
   'In {days} day(s). See the campus calendar.':
       'Dalam {days} hari. Lihat kalendar kampus.',
   'I am the SmartShop AI, the UTS Koperasi helper robot 🤖 I find meals within your budget, check your orders and show the deals.': 'Saya AI SmartShop, robot pembantu Koperasi UTS 🤖 Saya cari makanan ikut bajet anda, semak pesanan dan tunjuk tawaran.',
-  'The UTS Koperasi is on the Sibu campus. Tap below for the map and directions 📍': 'Koperasi UTS terletak di kampus Sibu. Tekan di bawah untuk peta dan arah 📍',
+  'The UTS Koperasi is the glass-front shop beside the Recreational & Student Centre (12) on the Sibu campus. Tap below for the map, photos and directions 📍': 'Koperasi UTS ialah kedai berdinding kaca di sebelah Recreational & Student Centre (12) di kampus Sibu. Tekan di bawah untuk peta, foto dan arah 📍',
   'Pre-orders are paid before we pack them: in the app (SmartShop wallet, card or TNG eWallet) or in cash at the counter 💳': 'Pra-tempahan dibayar sebelum kami membungkusnya: dalam aplikasi (Dompet SmartShop, kad atau TNG eWallet) atau tunai di kaunter 💳',
   'You have {points} green points 🌱 You get +5 for skipping the plastic bag and +10 for each deal item.': 'Anda ada {points} mata hijau 🌱 Dapat +5 tanpa beg plastik dan +10 untuk setiap barang tawaran.',
   'When your order is READY, show its pickup QR at the counter. I will tell you when it is ready 🛍️': 'Apabila pesanan anda SEDIA, tunjukkan QR pengambilan di kaunter. Saya akan beritahu bila ia sedia 🛍️',
