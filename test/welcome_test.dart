@@ -109,7 +109,12 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
     expect(find.text('HOME').hitTestable(), findsNothing);
 
-    // About 3 s, then the curtain lifts (0.65 s) and Home is there.
+    // The animation is done after 3 s; the welcome stays until 5 s.
+    await tester.pump(const Duration(seconds: 2));
+    expect(gate.showing, isTrue);
+    expect(find.text('Siti'), findsOneWidget);
+
+    // Then the curtain lifts (0.65 s) and Home is there.
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 700));
     expect(gate.showing, isFalse);
@@ -133,20 +138,22 @@ void main() {
     await welcome(tester, person(joined: DateTime.now()));
     await tester.pump(const Duration(milliseconds: 2400));
     expect(find.text('Welcome to SmartShop,'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 4));
 
     await welcome(tester, person(role: UserRoles.staff));
     await tester.pump(const Duration(milliseconds: 2400));
     expect(find.textContaining('Owner'), findsOneWidget);
     expect(find.textContaining('RM 20.00'), findsNothing);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('less motion: all shown at once, still goes on', (tester) async {
     final gate = await welcome(tester, person(), lessMotion: true);
     await tester.pump();
     expect(find.text('Siti'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2300));
+    await tester.pump(const Duration(milliseconds: 4900));
+    expect(gate.showing, isTrue); // 5 s to read it
+    await tester.pump(const Duration(milliseconds: 200));
     expect(gate.showing, isFalse);
   });
 
@@ -159,7 +166,7 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
-    await tester.pump(const Duration(milliseconds: 700)); // the show ends
+    await tester.pump(const Duration(milliseconds: 2700)); // the show ends
     await tester.pump(const Duration(milliseconds: 700)); // the lift
     await tester.pump(); // the frame without the welcome
     expect(find.bySemanticsLabel('HOME'), findsOneWidget);

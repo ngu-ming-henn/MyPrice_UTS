@@ -43,7 +43,7 @@ class WelcomeLayer extends StatelessWidget {
   );
 }
 
-/// 👋 The welcome (3 s; tap anywhere or Skip to go on): after logging in or
+/// 👋 The welcome (5 s; tap anywhere or Skip to go on): after logging in or
 /// signing up, and each time the app opens already signed in. Koperasi
 /// products drop into the SmartShop bag, the name springs in over a gold
 /// brush stroke, then the shop's hours and the wallet and green points; the
@@ -78,11 +78,19 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen>
     with TickerProviderStateMixin {
-  /// The whole show; Home opens when it ends.
+  /// The animation plays in the first 3 s; the finished welcome then stays
+  /// until 5 s, so there is time to read it.
+  static const _playMs = 3000;
+  static const _showMs = 5000;
+
+  /// The whole show (the Skip ring); Home opens when it ends.
   late final _show = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3000),
+    duration: const Duration(milliseconds: _showMs),
   );
+
+  /// How far the animation is (0..1): done after [_playMs].
+  double get _played => (_show.value * _showMs / _playMs).clamp(0.0, 1.0);
 
   /// The curtain lifting away at the end.
   late final _out = AnimationController(
@@ -109,7 +117,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     if (MediaQuery.disableAnimationsOf(context)) {
       // Less motion: everything at once, with a moment to read it.
       _show.value = 1;
-      _still = Timer(const Duration(milliseconds: 2200), _leave);
+      _still = Timer(const Duration(milliseconds: _showMs), _leave);
     } else {
       _show.addStatusListener((s) {
         if (s == AnimationStatus.completed) _leave();
@@ -222,7 +230,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   Widget _scene(BuildContext context, Size size, AppUser? user) {
     final theme = Theme.of(context);
-    final t = _show.value;
+    final t = _played;
     final pad = MediaQuery.paddingOf(context);
 
     // The bag, a little above the middle (the words fill the space below).
@@ -474,7 +482,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         SizedBox.square(
                           dimension: 16,
                           child: CircularProgressIndicator(
-                            value: t,
+                            // The whole 5 s, not just the animation.
+                            value: _show.value,
                             strokeWidth: 2.2,
                             color: white,
                             backgroundColor: white.withValues(alpha: 0.25),
