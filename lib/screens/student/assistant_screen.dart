@@ -588,7 +588,8 @@ class _ChatBubble extends StatelessWidget {
   }
 }
 
-/// Type a question (first), or tap the mic beside it.
+/// The mic on the left, the question, and Send on the right where the
+/// thumb is (side by side they were easy to mix up).
 class _InputBar extends StatelessWidget {
   const _InputBar({
     required this.controller,
@@ -609,9 +610,22 @@ class _InputBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
         child: Row(
           children: [
+            // The mic: a soft button, red while listening.
+            IconButton.filledTonal(
+              tooltip: context.tr(listening ? 'Stop listening' : 'Speak'),
+              iconSize: 24,
+              style: IconButton.styleFrom(
+                backgroundColor: listening ? AppColors.error : null,
+                foregroundColor: listening ? Colors.white : context.brand,
+                minimumSize: const Size(52, 52),
+              ),
+              icon: Icon(listening ? Icons.stop_rounded : Icons.mic_rounded),
+              onPressed: onMic,
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: controller,
@@ -623,26 +637,17 @@ class _InputBar extends StatelessWidget {
                   border: const OutlineInputBorder(
                     borderRadius: BorderRadius.all(Radius.circular(28)),
                   ),
-                  suffixIcon: IconButton(
-                    tooltip: context.tr('Send'),
-                    icon: const Icon(Icons.send_rounded),
-                    onPressed: onSend,
-                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 4),
-            // The mic is second: a soft button, red while listening.
-            IconButton.filledTonal(
-              tooltip: context.tr(listening ? 'Stop listening' : 'Speak'),
-              iconSize: 24,
-              style: IconButton.styleFrom(
-                backgroundColor: listening ? AppColors.error : null,
-                foregroundColor: listening ? Colors.white : context.brand,
-                minimumSize: const Size(52, 52),
-              ),
-              icon: Icon(listening ? Icons.stop_rounded : Icons.mic_rounded),
-              onPressed: onMic,
+            const SizedBox(width: 8),
+            // Send: the main button, on the right.
+            IconButton.filled(
+              tooltip: context.tr('Send'),
+              iconSize: 22,
+              style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
+              icon: const Icon(Icons.send_rounded),
+              onPressed: onSend,
             ),
           ],
         ),
