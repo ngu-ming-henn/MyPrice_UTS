@@ -5,7 +5,7 @@ import '../view_model.dart';
 enum ProductFilter { all, lowStock, noBarcode, disabled }
 
 /// Staff product list: every product (also hidden ones), search, filters,
-/// and hiding / showing a product to students.
+/// hiding / showing a product to students, and deleting it.
 class ProductsViewModel extends ViewModel {
   ProductsViewModel(this._products) {
     follow(_products.watchAllProducts(), (list) => _all = list);
@@ -49,4 +49,7 @@ class ProductsViewModel extends ViewModel {
   /// Hides a product from students, or shows it again.
   Future<void> toggleActive(Product p) =>
       _products.setActive(p.barcode, !p.isActive);
+
+  /// Deletes a product for good (with its cost price and photos).
+  Future<void> delete(Product p) => _products.deleteProduct(p.barcode);
 }

@@ -296,8 +296,10 @@ class _OrdersQueueScreenState extends State<OrdersQueueScreen> {
     final pending = vm.pending;
     final ready = vm.ready;
     return DefaultTabController(
+      // Made again once the orders have loaded, so it can open on the
+      // first list with something to do.
+      key: ValueKey(vm.loading),
       length: 3,
-      // Straight to the first list with something to do.
       initialIndex: toPay.isEmpty && pending.isEmpty && ready.isNotEmpty
           ? 2
           : toPay.isEmpty && pending.isNotEmpty
@@ -422,14 +424,22 @@ class _QueueCard extends StatelessWidget {
   final VoidCallback onCollect;
   final VoidCallback onCancel;
 
+  static const _buttonSize = Size(48, 44);
+  static const _buttonPadding = EdgeInsets.symmetric(horizontal: 8);
+
+  /// A button label on one line, a little smaller if it does not fit.
+  static Widget _fit(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final waited = DateTime.now().difference(order.sortTime).inMinutes;
-    // Orange-yellow "Remind", like Collect but in the warning colour.
+    // Orange "Remind", like Collect in another colour (dark enough for
+    // readable text on the white card: contrast above 4.5).
     final remindColor = context.isDark
         ? const Color(0xFFFFB74D)
-        : AppColors.warning;
+        : const Color(0xFFC2410C);
     final spinner = const SizedBox.square(
       dimension: 18,
       child: CircularProgressIndicator(strokeWidth: 2),
@@ -533,52 +543,67 @@ class _QueueCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            // Wraps onto a second line on a narrow phone or a big font.
-            Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
+            // One row: Cancel, then the main button(s) sharing the rest, the
+            // same height (and Remind / Collect the same width). A label
+            // that does not fit shrinks a little instead of wrapping.
+            Row(
               children: [
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    minimumSize: const Size(48, 44),
+                  ),
                   onPressed: busy ? null : onCancel,
                   child: Text(
                     context.tr(order.isPending ? 'Reject' : 'Cancel'),
                   ),
                 ),
+                const SizedBox(width: 8),
                 if (order.needsCounterPayment)
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 44),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(minimumSize: _buttonSize),
+                      onPressed: busy ? null : onPay,
+                      icon: busy
+                          ? spinner
+                          : const Icon(Icons.payments_outlined),
+                      label: _fit(context.tr('Take payment')),
                     ),
-                    onPressed: busy ? null : onPay,
-                    icon: busy ? spinner : const Icon(Icons.payments_outlined),
-                    label: Text(context.tr('Take payment')),
                   )
                 else if (order.isPending)
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 44),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(minimumSize: _buttonSize),
+                      onPressed: busy ? null : onAccept,
+                      icon: busy ? spinner : const Icon(Icons.inventory),
+                      label: _fit(context.tr('Accept & pack')),
                     ),
-                    onPressed: busy ? null : onAccept,
-                    icon: busy ? spinner : const Icon(Icons.inventory),
-                    label: Text(context.tr('Accept & pack')),
                   )
                 else ...[
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: remindColor,
-                      side: BorderSide(color: remindColor),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: remindColor,
+                        side: BorderSide(color: remindColor),
+                        minimumSize: _buttonSize,
+                        padding: _buttonPadding,
+                      ),
+                      onPressed: busy ? null : onRemind,
+                      icon: const Icon(Icons.notifications_active_outlined),
+                      label: _fit(context.tr('Remind')),
                     ),
-                    onPressed: busy ? null : onRemind,
-                    icon: const Icon(Icons.notifications_active_outlined),
-                    label: Text(context.tr('Remind')),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : onCollect,
-                    icon: const Icon(Icons.check),
-                    label: Text(context.tr('Collect')),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: _buttonSize,
+                        padding: _buttonPadding,
+                      ),
+                      onPressed: busy ? null : onCollect,
+                      icon: const Icon(Icons.check),
+                      label: _fit(context.tr('Collect')),
+                    ),
                   ),
                 ],
               ],

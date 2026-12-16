@@ -222,6 +222,10 @@ class ProductFormViewModel extends ViewModel {
     return product;
   });
 
+  /// Deletes the product being edited for good (with its cost price and
+  /// photos).
+  Future<void> delete() => run(() => _products.deleteProduct(editBarcode!));
+
   @override
   void dispose() {
     _expiry.dispose();

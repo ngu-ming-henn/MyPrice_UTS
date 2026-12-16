@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/router.dart' show ProductLink;
+import '../../core/theme.dart';
 import '../../l10n/strings.dart';
 import '../../models/product.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -80,6 +81,30 @@ class _ProductsScreenState extends State<ProductsScreen> {
             'name': p.name,
           }),
         );
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  Future<void> _delete(Product p) async {
+    final ok = await confirm(
+      context,
+      title: context.tr('Delete {name}?', {'name': p.name}),
+      message: context.tr(
+        'It is removed for good, with its photos and cost price. Past orders '
+        'and receipts keep their copy. To hide it for a while, use Disable '
+        'instead.',
+      ),
+      confirmLabel: context.tr('Delete'),
+      cancelLabel: context.tr('Keep'),
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await context.read<ProductsViewModel>().delete(p);
+      if (mounted) {
+        showSnack(context, context.tr('{name} deleted', {'name': p.name}));
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -201,6 +226,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                             context.push('/staff/label/$code');
                           } else if (v == 'toggle') {
                             _toggleActive(p);
+                          } else if (v == 'delete') {
+                            _delete(p);
                           }
                         },
                         itemBuilder: (_) => [
@@ -217,6 +244,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
                             value: 'toggle',
                             child: Text(
                               context.tr(p.isActive ? 'Disable' : 'Enable'),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(
+                              context.tr('Delete'),
+                              style: const TextStyle(color: AppColors.error),
                             ),
                           ),
                         ],

@@ -213,6 +213,31 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     }
   }
 
+  Future<void> _delete() async {
+    final name = _name.text.trim();
+    final ok = await confirm(
+      context,
+      title: context.tr('Delete {name}?', {'name': name}),
+      message: context.tr(
+        'It is removed for good, with its photos and cost price. Past orders '
+        'and receipts keep their copy. To hide it for a while, use Disable '
+        'instead.',
+      ),
+      confirmLabel: context.tr('Delete'),
+      cancelLabel: context.tr('Keep'),
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await _vm.delete();
+      if (!mounted) return;
+      showSnack(context, context.tr('{name} deleted', {'name': name}));
+      context.pop();
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   /// "Profit RM 0.60 per item (32%)" under the prices.
   String _profitHint(BuildContext context) {
     final price = parseRMToSen(_price.text);
@@ -596,6 +621,18 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       context.tr(isNew ? 'Add product' : 'Save changes'),
                     ),
                   ),
+                  if (!isNew) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      onPressed: vm.busy ? null : _delete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(context.tr('Delete product')),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -354,6 +354,14 @@ const malayStrings = <String, String>{
   'Pay by {method} at the counter first':
       'Bayar dengan {method} di kaunter dahulu',
   'Edit': 'Sunting',
+  'Delete': 'Padam',
+  'Delete product': 'Padam produk',
+  'Delete {name}?': 'Padam {name}?',
+  '{name} deleted': '{name} dipadam',
+  'It is removed for good, with its photos and cost price. Past orders and receipts keep their copy. To hide it for a while, use Disable instead.':
+      'Ia dibuang terus, bersama foto dan harga kosnya. Pesanan dan resit '
+      'lama menyimpan salinannya. Untuk menyembunyikannya buat sementara, '
+      'gunakan Nyahaktif.',
   'Tap a product to edit its name, price, stock level, expiry date or photos.':
       'Ketik produk untuk menyunting nama, harga, paras stok, tarikh luput '
       'atau fotonya.',

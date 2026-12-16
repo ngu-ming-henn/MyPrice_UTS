@@ -213,6 +213,17 @@ class ProductService {
       .doc(barcode)
       .update({'isActive': active, 'updatedAt': FieldValue.serverTimestamp()});
 
+  /// Deletes a product for good, with its cost price and photos (owner
+  /// only, see the rules). Orders, receipts and the stock log keep their
+  /// own copy of its name; an open order with it can no longer be packed
+  /// ("no longer sold"). Disable hides a product without losing it.
+  Future<void> deleteProduct(String barcode) =>
+      (_db.batch()
+            ..delete(_products.doc(barcode))
+            ..delete(_costs.doc(barcode))
+            ..delete(_photos.doc(barcode)))
+          .commit();
+
   /// Sets (or clears with null) the Save Food price.
   Future<void> setSaveFoodPrice(String barcode, int? priceSen) =>
       _products.doc(barcode).update({

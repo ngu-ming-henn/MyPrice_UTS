@@ -38,6 +38,28 @@ void main() {
     expect(deals, containsAll(['Curry Puff', 'White Bread Loaf']));
   });
 
+  test('delete removes a product with its cost price and photos', () async {
+    final db = FakeFirebaseFirestore();
+    final service = ProductService(db: db);
+    await service.seedSampleProducts('owner-1');
+    final p = (await products(db)).firstWhere((p) => p.thumb != null);
+    expect(
+      (await db.collection('product_costs').doc(p.barcode).get()).exists,
+      isTrue,
+    );
+
+    await service.deleteProduct(p.barcode);
+    for (final collection in ['products', 'product_costs', 'product_photos']) {
+      final doc = await db.collection(collection).doc(p.barcode).get();
+      expect(doc.exists, isFalse, reason: collection);
+    }
+    // The other products stay.
+    expect(
+      (await products(db)).length,
+      buildSampleProducts(DateTime.now()).length - 1,
+    );
+  });
+
   test(
     'loaded long ago: dates refreshed, photos added, owner edits kept',
     () async {
