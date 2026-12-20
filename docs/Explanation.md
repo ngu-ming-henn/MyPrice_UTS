@@ -37,7 +37,14 @@ Two tests check these rules every time the tests run: `test/architecture_test.da
 ## 2. Folder map
 
 ```
-MADPROJECT/
+MADPROJECTSMARTSHOP/
+├── mobile_app/               the phone app (students, crew and the owner)
+├── web_app/                  the Web Admin (Flutter web): users and analytics
+├── docs/                     this guide, screenshots, proposal
+├── firestore.rules           database security rules (both apps)
+└── firebase.json             Firebase CLI settings (rules, hosting)
+
+mobile_app/
 ├── lib/                      the app's code
 │   ├── main.dart             start-up
 │   ├── app.dart              builds the app, provides services and app-wide ViewModels
@@ -59,9 +66,7 @@ MADPROJECT/
 ├── test/                     101 automatic tests
 ├── android/                  Android packaging (name, icon, permissions)
 ├── assets/images/            UTS logo
-├── docs/                     this guide, screenshots, proposal
-├── firestore.rules           database security rules
-├── firebase.json             Firebase CLI settings
+├── server/                   payment server (Cloudflare Worker)
 ├── pubspec.yaml              app name, version, packages
 └── README.md                 project front page on GitHub
 ```

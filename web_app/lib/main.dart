@@ -38,7 +38,7 @@ class _NotConfigured extends StatelessWidget {
           padding: EdgeInsets.all(24),
           child: Text(
             'SmartShop Admin: paste the web app\'s Firebase config into '
-            'admin/lib/firebase_options.dart.',
+            'web_app/lib/firebase_options.dart.',
             textAlign: TextAlign.center,
           ),
         ),

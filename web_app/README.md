@@ -2,7 +2,7 @@
 
 The web admin panel of UTS SmartShop, built with **Flutter web**. It uses the
 same Firebase project, models, services and ViewModels as the phone app (the
-`smartshop` package one folder up), so both always show the same data.
+`smartshop` package in `../mobile_app`), so both always show the same data.
 
 | Page | What the admin can do |
 |---|---|
@@ -26,19 +26,22 @@ make themselves an admin in the app; it is given in the Firebase console:
 ## Run and publish
 
 ```sh
-cd admin
+cd web_app
 flutter pub get
 flutter run -d edge          # or chrome
 flutter test
 
-# publish (from the project folder, one level up)
-cd admin && flutter build web && cd ..
+# publish: build here, deploy from the project folder (where firebase.json is)
+flutter build web
+cd ..
 firebase login
 firebase deploy --only hosting,firestore:rules
 ```
 
-The web app's Firebase settings are in `lib/firebase_options.dart`
-(Firebase console → Project settings → Your apps → the web app → Config).
+It is published at **https://uts-smartshop.web.app** (Firebase Hosting site
+`uts-smartshop`). The web app's Firebase settings are in
+`lib/firebase_options.dart` (Firebase console → Project settings → Your apps
+→ SmartShop Admin → Config).
 
 ## Structure (MVVM, as in the app)
 

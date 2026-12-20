@@ -24,11 +24,11 @@
         "default": {
           "projectId": "testdb-3da20",
           "appId": "1:114059968790:android:ae903f878c21c8945bd037",
-          "fileOutput": "android/app/google-services.json"
+          "fileOutput": "mobile_app/android/app/google-services.json"
         }
       },
       "dart": {
-        "lib/firebase_options.dart": {
+        "mobile_app/lib/firebase_options.dart": {
           "projectId": "testdb-3da20",
           "configurations": {
             "android": "1:114059968790:android:ae903f878c21c8945bd037"
@@ -39,7 +39,7 @@
   },
   "hosting": {
     "site": "uts-smartshop",
-    "public": "admin/build/web",
+    "public": "web_app/build/web",
     "ignore": [
       "firebase.json",
       "**/.*",

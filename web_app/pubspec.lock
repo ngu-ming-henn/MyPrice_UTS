@@ -1093,7 +1093,7 @@ packages:
   smartshop:
     dependency: "direct main"
     description:
-      path: ".."
+      path: "../mobile_app"
       relative: true
     source: path
     version: "1.0.0+1"
