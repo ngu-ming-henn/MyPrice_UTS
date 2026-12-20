@@ -8,12 +8,14 @@ class AdminFirebaseOptions {
   AdminFirebaseOptions._();
 
   static const web = FirebaseOptions(
-    apiKey: 'PASTE_WEB_API_KEY',
-    appId: 'PASTE_WEB_APP_ID',
+    apiKey: 'AIzaSyA3Snw6JcISMHTD-SyvdVQ4K263g5SxYEk',
+    appId: '1:114059968790:web:df9de903a9aac6015bd037',
     messagingSenderId: '114059968790',
     projectId: 'testdb-3da20',
     authDomain: 'testdb-3da20.firebaseapp.com',
+    databaseURL: 'https://testdb-3da20-default-rtdb.firebaseio.com',
     storageBucket: 'testdb-3da20.firebasestorage.app',
+    measurementId: 'G-T98G477NKD',
   );
 
   /// False until the web app's config is pasted above.
