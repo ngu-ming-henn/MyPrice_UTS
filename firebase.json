@@ -38,6 +38,7 @@
     }
   },
   "hosting": {
+    "site": "uts-smartshop",
     "public": "admin/build/web",
     "ignore": [
       "firebase.json",
