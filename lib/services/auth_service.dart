@@ -199,6 +199,17 @@ class AuthService {
       .snapshots()
       .map((s) => s.docs.map(AppUser.fromDoc).toList());
 
+  /// Notes that [uid] opened the app now (the Web Admin's active users).
+  Future<void> touchLastSeen(String uid) =>
+      _userRef(uid).update({'lastSeenAt': FieldValue.serverTimestamp()});
+
+  /// Everyone with an account, for the web admin's Users page. Owner only
+  /// (the rules let only owners list `users`).
+  Stream<List<AppUser>> watchAllUsers() => _db
+      .collection('users')
+      .snapshots()
+      .map((s) => s.docs.map(AppUser.fromDoc).toList());
+
   /// Emails added to the team, with the role they get when they register.
   Stream<List<TeamInvite>> watchInvites() => _invites.snapshots().map(
     (s) => [

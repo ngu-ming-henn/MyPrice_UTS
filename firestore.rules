@@ -6,7 +6,10 @@ rules_version = '2';
 //   'student' customers;
 //   'crew'    part-time students working shifts: counter, orders, stock,
 //             but no prices, cost prices, profit or team;
-//   'staff'   the koperasi owner: everything.
+//   'staff'   the koperasi owner: everything in the shop;
+//   'admin'   the Web Admin (system administrator): sees every account and
+//             the sales analytics, changes roles, but no shop data writes.
+//             Given only in the Firebase console (users/{uid}.role).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -18,6 +21,8 @@ service cloud.firestore {
     function isCrew() { return signedIn() && myRole() == 'crew'; }
     // Works at the koperasi (owner or crew).
     function isStaff() { return signedIn() && myRole() in ['staff', 'crew']; }
+    // The Web Admin.
+    function isAdmin() { return signedIn() && myRole() == 'admin'; }
 
     // The role the owner gave this email in More -> Team before it had an
     // account ('' when not added). Invites from before crew existed have no
@@ -38,9 +43,9 @@ service cloud.firestore {
 
     match /users/{uid} {
       // Your own profile; staff look one up (member QR at the counter); only
-      // the owner lists everybody (Team).
-      allow get: if signedIn() && (request.auth.uid == uid || isStaff());
-      allow list: if isOwner();
+      // the owner (Team) and the Web Admin list everybody.
+      allow get: if signedIn() && (request.auth.uid == uid || isStaff() || isAdmin());
+      allow list: if isOwner() || isAdmin();
       // Students create their own profile, never with free points or wallet
       // money. Crew and
       // owner profiles need the owner to have added the email in Team (or
@@ -55,16 +60,23 @@ service cloud.firestore {
                         || (request.resource.data.role == 'staff'
                             && (invitedRole() == 'staff' || firstAdmin())));
       // The owner may change anyone's role except their own (so there is
-      // always an owner). Crew may change someone else's green points and
-      // wallet (when they hand over or cancel an order). Everyone may edit
-      // their own profile but not their role or points; their wallet may
-      // go down (paying) or up by at most RM 500 at a time (a top-up or a
-      // refund) and never below zero. Test mode: a live shop would let its
-      // payment server credit top-ups.
+      // always an owner) and an admin's. The Web Admin may change only the
+      // role of someone else who is not an admin. Crew may change someone
+      // else's green points and wallet (when they hand over or cancel an
+      // order). Everyone may edit their own profile (and "last active") but
+      // not their role or points; their wallet may go down (paying) or up
+      // by at most RM 500 at a time (a top-up or a refund) and never below
+      // zero. Test mode: a live shop would let its payment server credit
+      // top-ups.
       allow update: if (isOwner()
+                        && resource.data.role != 'admin'
                         && request.resource.data.role in ['student', 'crew', 'staff']
                         && (request.auth.uid != uid
                             || request.resource.data.role == resource.data.role))
+                    || (isAdmin() && request.auth.uid != uid
+                        && resource.data.role != 'admin'
+                        && request.resource.data.role in ['student', 'crew', 'staff']
+                        && changed().hasOnly(['role']))
                     || (isCrew() && request.auth.uid != uid
                         && changed().hasOnly(['greenPoints', 'walletSen', 'walletMoves'])
                         && request.resource.data.greenPoints >= 0
@@ -83,7 +95,8 @@ service cloud.firestore {
                   || (signedIn() && request.auth.token.email == email);
       allow create, update: if isOwner()
                     && request.resource.data.role in ['crew', 'staff'];
-      allow delete: if isOwner();
+      // A role change also clears the email's old invite.
+      allow delete: if isOwner() || isAdmin();
     }
 
     // config/setup: written once, together with the first owner's profile.
@@ -125,7 +138,9 @@ service cloud.firestore {
     // crew never see the koperasi's margins; the daily closings (cash count,
     // profit) and the Campus calendar (exam / break / event weeks).
     match /product_costs/{barcode} {
-      allow read, write: if isOwner();
+      // The Web Admin reads them for the profit in Analytics.
+      allow read: if isOwner() || isAdmin();
+      allow write: if isOwner();
     }
     match /closings/{day} {
       allow read, write: if isOwner();
@@ -148,8 +163,10 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
+      // The student's own, staff, and the Web Admin (Analytics, read only).
       allow read: if signedIn()
-                  && (resource.data.userId == request.auth.uid || isStaff());
+                  && (resource.data.userId == request.auth.uid || isStaff()
+                      || isAdmin());
       allow create: if isStaff() || (signedIn()
                     && request.resource.data.userId == request.auth.uid
                     && request.resource.data.type == 'preorder'

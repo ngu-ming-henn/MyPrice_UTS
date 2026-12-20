@@ -136,6 +136,10 @@ class UserRoles {
 
   /// The koperasi owner (stored as 'staff', the name before crew existed).
   static const staff = 'staff';
+
+  /// The Web Admin (system administrator): every account and the sales
+  /// analytics, on the web only. Given in the Firebase console.
+  static const admin = 'admin';
 }
 
 class OrderStatus {

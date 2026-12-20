@@ -66,6 +66,7 @@ class AuthViewModel extends ChangeNotifier {
                 return;
               }
               _user = AppUser.fromDoc(snap);
+              _noteActive(_user!);
               _setStatus(AuthStatus.signedIn);
             } else if (_status == AuthStatus.profileMissing) {
               // Still missing (e.g. a refused join was rolled back): stay on
@@ -86,6 +87,28 @@ class AuthViewModel extends ChangeNotifier {
             _setStatus(AuthStatus.profileMissing);
           },
         );
+  }
+
+  /// "Last active" for the Web Admin: once per sign-in or app start, and
+  /// at most once an hour, so the profile is not rewritten on every change.
+  String? _notedFor;
+  void _noteActive(AppUser user) {
+    if (_notedFor == user.uid) return;
+    _notedFor = user.uid;
+    final last = user.lastSeenAt;
+    if (last != null &&
+        DateTime.now().difference(last) < const Duration(hours: 1)) {
+      return;
+    }
+    Future<void> note() async {
+      try {
+        await _service.touchLastSeen(user.uid);
+      } catch (e) {
+        debugPrint('Could not note last active: $e');
+      }
+    }
+
+    unawaited(note());
   }
 
   void _setStatus(AuthStatus status) {

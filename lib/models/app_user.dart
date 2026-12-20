@@ -24,13 +24,14 @@ class AppUser {
     this.createdAt,
     this.walletSen = 0,
     this.walletMoves = const [],
+    this.lastSeenAt,
   });
 
   final String uid;
   final String name;
   final String email;
   final String studentId;
-  final String role; // 'student', 'crew' or 'staff' (owner)
+  final String role; // 'student', 'crew', 'staff' (owner) or 'admin'
   final int greenPoints;
   final String phone; // optional, e.g. "012-345 6789"
   final Uint8List? photo; // small JPEG, saved in the profile document
@@ -40,6 +41,9 @@ class AppUser {
   final int walletSen;
   final List<WalletMove> walletMoves;
 
+  /// When they last opened the app (the Web Admin's "active users").
+  final DateTime? lastSeenAt;
+
   /// The koperasi owner: everything, also money and the team.
   bool get isOwner => role == UserRoles.staff;
 
@@ -48,6 +52,9 @@ class AppUser {
 
   /// Works at the koperasi (owner or crew).
   bool get isStaff => isOwner || isCrew;
+
+  /// The Web Admin; in the app they shop like a student.
+  bool get isAdmin => role == UserRoles.admin;
 
   /// Shown as a QR code on the profile; staff scan it at the counter.
   String get memberQrData => '$memberQrPrefix$uid';
@@ -69,6 +76,7 @@ class AppUser {
         for (final m in (d['walletMoves'] as List?) ?? const [])
           if (m is Map) WalletMove.fromMap(Map<String, dynamic>.from(m)),
       ],
+      lastSeenAt: readDate(d['lastSeenAt']),
     );
   }
 
