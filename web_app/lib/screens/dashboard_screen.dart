@@ -22,8 +22,7 @@ class DashboardScreen extends StatelessWidget {
     if (vm.error != null) return ErrorView(error: vm.error!);
     if (vm.loading) return const LoadingView();
     final signUps = vm.signUps;
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return PageBody(
       children: [
         PageHeader(
           title: 'Dashboard',
@@ -87,6 +86,7 @@ class DashboardScreen extends StatelessWidget {
             Panel(
               title: 'New accounts per day',
               subtitle: 'Last ${AdminDashboardViewModel.days} days',
+              grow: true,
               child: ColumnChart(
                 values: [for (final d in signUps) d.count],
                 labelOf: (i) => dateFormat('d/M').format(signUps[i].day),
@@ -100,6 +100,7 @@ class DashboardScreen extends StatelessWidget {
             Panel(
               title: 'Users by role',
               subtitle: 'Every account in SmartShop',
+              center: true,
               child: DonutChart(
                 centerLabel: 'Users',
                 format: (v) => '$v',
@@ -120,6 +121,7 @@ class DashboardScreen extends StatelessWidget {
             Panel(
               title: 'Last opened the app',
               subtitle: 'Active = opened in the last $activeDays days',
+              center: true,
               child: BarList(
                 items: vm.lastSeenGroups,
                 format: (v) => '$v',
@@ -143,7 +145,9 @@ class DashboardScreen extends StatelessWidget {
                   for (final u in vm.recentUsers)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
                       leading: CircleAvatar(
+                        radius: 18,
                         backgroundColor: context.colors.primaryContainer,
                         child: Text(
                           u.name.isEmpty ? '?' : u.name[0].toUpperCase(),

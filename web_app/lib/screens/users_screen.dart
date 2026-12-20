@@ -81,8 +81,7 @@ class UsersScreen extends StatelessWidget {
     if (vm.loading) return const LoadingView();
     final users = vm.users;
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return PageBody(
       children: [
         PageHeader(
           title: 'Users',
@@ -173,7 +172,6 @@ class UsersScreen extends StatelessWidget {
                                     u.createdAt == null
                                         ? '–'
                                         : formatDate(u.createdAt!),
-                                    style: theme.textTheme.bodySmall,
                                   ),
                                 ),
                                 DataCell(

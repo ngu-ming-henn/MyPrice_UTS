@@ -7,8 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartshop/core/constants.dart';
-import 'package:smartshop/core/theme.dart';
 import 'package:smartshop/l10n/strings.dart';
 import 'package:smartshop/models/app_user.dart';
 import 'package:smartshop/models/order.dart';
@@ -22,9 +22,12 @@ import 'package:smartshop_admin/screens/dashboard_screen.dart';
 import 'package:smartshop_admin/screens/login_screen.dart';
 import 'package:smartshop_admin/screens/shell.dart';
 import 'package:smartshop_admin/screens/users_screen.dart';
+import 'package:smartshop_admin/theme.dart';
 import 'package:smartshop_admin/viewmodels/admin_analytics_view_model.dart';
 import 'package:smartshop_admin/viewmodels/admin_dashboard_view_model.dart';
+import 'package:smartshop_admin/viewmodels/admin_settings_view_model.dart';
 import 'package:smartshop_admin/viewmodels/admin_users_view_model.dart';
+import 'package:smartshop_admin/widgets/admin_widgets.dart';
 
 final now = DateTime(2026, 12, 20, 15);
 
@@ -147,28 +150,66 @@ class SignedIn extends AuthViewModel {
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-/// Opens [page] in the admin shell on a laptop-sized window and checks the
-/// accessibility guidelines: labelled buttons, 48 px targets, contrast.
-Future<void> open<T extends ChangeNotifier>(
+/// Window sizes: a laptop, a tablet held both ways and a phone.
+const laptop = Size(1440, 1000),
+    tabletWide = Size(1180, 820),
+    tabletTall = Size(820, 1180),
+    phone = Size(390, 844);
+
+/// The app's light and dark themes, following [settings] like the real one.
+Widget themed(AdminSettingsViewModel settings, Widget home) =>
+    ListenableBuilder(
+      listenable: settings,
+      builder: (_, _) => MaterialApp(
+        theme: buildAdminTheme(useGoogleFonts: false),
+        darkTheme: buildAdminTheme(
+          brightness: Brightness.dark,
+          useGoogleFonts: false,
+        ),
+        themeMode: settings.themeMode,
+        locale: const Locale(AppStrings.english),
+        supportedLocales: AppStrings.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: home,
+      ),
+    );
+
+/// Settings kept in a fake browser storage holding [saved].
+Future<AdminSettingsViewModel> settingsWith([
+  Map<String, Object> saved = const {},
+]) async {
+  SharedPreferences.setMockInitialValues(saved);
+  return AdminSettingsViewModel(await SharedPreferences.getInstance());
+}
+
+/// Opens [page] in the admin shell on a [size] window (a laptop unless
+/// said) and checks the accessibility guidelines: labelled buttons, 48 px
+/// targets, contrast. [saved] is what the browser kept, e.g. dark mode.
+Future<AdminSettingsViewModel> open<T extends ChangeNotifier>(
   WidgetTester tester,
   T Function() create,
   Widget page, {
   AppUser? me,
   String location = '/',
+  Size size = laptop,
+  Map<String, Object> saved = const {},
 }) async {
-  tester.view.physicalSize = const Size(1440, 1000);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final settings = await settingsWith(saved);
   final semantics = tester.ensureSemantics();
   await tester.pumpWidget(
-    ChangeNotifierProvider<AuthViewModel>(
-      create: (_) => SignedIn(FakeAuth(), me ?? people.first),
-      child: MaterialApp(
-        theme: buildAppTheme(useGoogleFonts: false),
-        locale: const Locale(AppStrings.english),
-        supportedLocales: AppStrings.supportedLocales,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: AdminShell(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthViewModel>(
+          create: (_) => SignedIn(FakeAuth(), me ?? people.first),
+        ),
+        ChangeNotifierProvider.value(value: settings),
+      ],
+      child: themed(
+        settings,
+        AdminShell(
           location: location,
           child: ChangeNotifierProvider<T>(
             create: (_) => create(),
@@ -190,7 +231,51 @@ Future<void> open<T extends ChangeNotifier>(
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(textContrastGuideline));
   semantics.dispose();
+  return settings;
 }
+
+/// Opens the Dashboard, Users or Analytics page.
+Future<AdminSettingsViewModel> openPage(
+  WidgetTester t,
+  String page, {
+  Size size = laptop,
+  Map<String, Object> saved = const {},
+}) => switch (page) {
+  'Dashboard' => open(
+    t,
+    () => AdminDashboardViewModel(FakeAuth(), FakeOrders(), clock: () => now),
+    const DashboardScreen(),
+    size: size,
+    saved: saved,
+  ),
+  'Users' => open(
+    t,
+    () => AdminUsersViewModel(FakeAuth(), 'admin', clock: () => now),
+    const UsersScreen(),
+    location: '/users',
+    size: size,
+    saved: saved,
+  ),
+  _ => open(
+    t,
+    () => AdminAnalyticsViewModel(FakeOrders(), FakeProducts(), now: now),
+    const AnalyticsScreen(),
+    location: '/analytics',
+    size: size,
+    saved: saved,
+  ),
+};
+
+/// Where the top bar starts: right of the side menu.
+double menuWidth(WidgetTester tester) =>
+    tester.getTopLeft(find.byType(AppBar)).dx;
+
+/// The card around [text].
+Finder cardOf(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(Card)).first;
+
+Brightness shownBrightness(WidgetTester tester) =>
+    Theme.of(tester.element(find.byType(AdminShell))).brightness;
 
 void main() {
   group('Users', () {
@@ -256,54 +341,169 @@ void main() {
   });
 
   group('pages open, readable and accessible', () {
-    testWidgets('Dashboard', (t) async {
-      await open(
-        t,
-        () =>
-            AdminDashboardViewModel(FakeAuth(), FakeOrders(), clock: () => now),
-        const DashboardScreen(),
-      );
-      expect(find.text('Total users'), findsOneWidget);
-    });
-    testWidgets('Users', (t) async {
-      await open(
-        t,
-        () => AdminUsersViewModel(FakeAuth(), 'admin', clock: () => now),
-        const UsersScreen(),
-        location: '/users',
-      );
-      expect(find.text('User admin (you)'), findsOneWidget);
-    });
-    testWidgets('Analytics', (t) async {
-      await open(
-        t,
-        () => AdminAnalyticsViewModel(FakeOrders(), FakeProducts(), now: now),
-        const AnalyticsScreen(),
-        location: '/analytics',
-      );
-      expect(find.text('Sales analytics'), findsOneWidget);
-    });
+    const sizes = {
+      'laptop': laptop,
+      'tablet (landscape)': tabletWide,
+      'tablet (portrait)': tabletTall,
+      'phone': phone,
+    };
+    for (final page in ['Dashboard', 'Users', 'Analytics']) {
+      for (final MapEntry(key: screen, value: size) in sizes.entries) {
+        for (final mode in ['light', 'dark']) {
+          testWidgets('$page on a $screen in $mode mode', (t) async {
+            await openPage(
+              t,
+              page,
+              size: size,
+              saved: {AdminSettingsViewModel.themeKey: mode},
+            );
+            expect(shownBrightness(t).name, mode);
+            expect(
+              find.text(switch (page) {
+                'Dashboard' => 'Total users',
+                'Users' => 'User admin (you)',
+                _ => 'Sales analytics',
+              }),
+              findsOneWidget,
+            );
+          });
+        }
+      }
+    }
     testWidgets('an account that is not an admin is turned away', (t) async {
       await open(t, () => ValueNotifier(0), const SizedBox(), me: people[1]);
       expect(find.text('This account is not an admin'), findsOneWidget);
     });
-    testWidgets('Login', (t) async {
-      t.view.physicalSize = const Size(1440, 1000);
+    testWidgets('Login, and light or dark before logging in', (t) async {
+      t.view.physicalSize = laptop;
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
+      final settings = await settingsWith();
       await t.pumpWidget(
-        ChangeNotifierProvider<AuthViewModel>(
-          create: (_) => AuthViewModel(FakeAuth()),
-          child: MaterialApp(
-            theme: buildAppTheme(useGoogleFonts: false),
-            home: const LoginScreen(),
-          ),
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthViewModel>(
+              create: (_) => AuthViewModel(FakeAuth()),
+            ),
+            ChangeNotifierProvider.value(value: settings),
+          ],
+          child: themed(settings, const LoginScreen()),
         ),
       );
       await t.tap(find.text('Log in'));
       await t.pump();
       expect(find.text('Enter your email'), findsOneWidget);
+      await t.tap(find.byTooltip('Dark mode'));
+      await t.pumpAndSettle();
+      expect(settings.themeMode, ThemeMode.dark);
+      expect(find.byTooltip('Light mode'), findsOneWidget);
     });
+  });
+
+  group('big screens', () {
+    testWidgets('panels side by side are as tall as each other', (t) async {
+      await openPage(t, 'Dashboard');
+      for (final (a, b) in [
+        ('New accounts per day', 'Users by role'),
+        ('Last opened the app', 'Newest accounts'),
+      ]) {
+        expect(t.getTopLeft(cardOf(a)).dy, t.getTopLeft(cardOf(b)).dy);
+        expect(t.getSize(cardOf(a)).height, t.getSize(cardOf(b)).height);
+      }
+    });
+
+    testWidgets('on an upright tablet they go one under the other', (t) async {
+      await openPage(t, 'Dashboard', size: tabletTall);
+      expect(
+        t.getTopLeft(cardOf('Users by role')).dy,
+        greaterThan(t.getBottomLeft(cardOf('New accounts per day')).dy),
+      );
+    });
+
+    testWidgets('KPI cards share the rows evenly, never 5 and 1', (t) async {
+      for (final size in [const Size(1920, 1080), laptop, tabletWide, phone]) {
+        await openPage(t, 'Analytics', size: size);
+        final cards = find.byType(KpiCard);
+        final perRow = <double, int>{};
+        for (var i = 0; i < 6; i++) {
+          final y = t.getTopLeft(cards.at(i)).dy;
+          perRow[y] = (perRow[y] ?? 0) + 1;
+        }
+        expect(perRow.values.toSet(), hasLength(1), reason: '$size: $perRow');
+      }
+    });
+
+    testWidgets('very wide screens keep the page a readable width', (t) async {
+      await openPage(t, 'Dashboard', size: const Size(2560, 1300));
+      expect(t.getSize(find.byType(CardGrid)).width, lessThanOrEqualTo(1600));
+    });
+  });
+
+  group('side menu', () {
+    testWidgets('folds to icons and opens again, and is remembered', (t) async {
+      final settings = await openPage(t, 'Dashboard');
+      expect(menuWidth(t), menuOpenWidth);
+      expect(find.byTooltip('Analytics'), findsNothing);
+
+      await t.tap(find.byTooltip('Fold the menu'));
+      // Every frame of the slide fits: the words fade, nothing overflows.
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 30));
+        expect(t.takeException(), isNull);
+      }
+      await t.pumpAndSettle();
+      expect(menuWidth(t), menuFoldedWidth);
+      expect(settings.menuFolded, isTrue);
+      // Folded, each icon tells its page's name.
+      expect(find.byTooltip('Analytics'), findsOneWidget);
+
+      await t.tap(find.byTooltip('Open the menu'));
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 30));
+        expect(t.takeException(), isNull);
+      }
+      await t.pumpAndSettle();
+      expect(menuWidth(t), menuOpenWidth);
+      expect(settings.menuFolded, isFalse);
+    });
+
+    testWidgets('starts folded on a tablet and as a drawer on a phone', (
+      t,
+    ) async {
+      await openPage(t, 'Dashboard', size: tabletWide);
+      expect(menuWidth(t), menuFoldedWidth);
+      await openPage(t, 'Dashboard', size: phone);
+      expect(menuWidth(t), 0);
+      expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+    });
+
+    testWidgets('stays open on a tablet once the admin opened it', (t) async {
+      await openPage(
+        t,
+        'Dashboard',
+        size: tabletWide,
+        saved: {AdminSettingsViewModel.menuKey: false},
+      );
+      expect(menuWidth(t), menuOpenWidth);
+    });
+  });
+
+  testWidgets('light and dark mode switch and are remembered', (t) async {
+    final settings = await openPage(t, 'Dashboard');
+    // The computer's setting until the admin picks one (light in tests).
+    expect(settings.themeMode, ThemeMode.system);
+    expect(shownBrightness(t), Brightness.light);
+
+    await t.tap(find.byTooltip('Dark mode'));
+    await t.pumpAndSettle();
+    expect(shownBrightness(t), Brightness.dark);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(AdminSettingsViewModel.themeKey), 'dark');
+
+    await t.tap(find.byTooltip('Light mode'));
+    await t.pumpAndSettle();
+    expect(shownBrightness(t), Brightness.light);
+    expect(prefs.getString(AdminSettingsViewModel.themeKey), 'light');
   });
 
   test('MVVM: pages and widgets never use services or Firebase', () {

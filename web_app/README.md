@@ -12,6 +12,18 @@ same Firebase project, models, services and ViewModels as the phone app (the
 
 Products, orders and stock are managed by the shop owner in the phone app.
 
+## Laptop, tablet and phone
+
+- Made for a laptop or tablet: cards side by side are the same height, the
+  KPI cards share their rows evenly, and on a very wide screen the page
+  stops at 1600 px.
+- The side menu folds to icons and opens again (the button left of the page
+  name). It starts open on a laptop, folded on a tablet, and is a drawer on
+  a phone.
+- Light or dark mode: the sun / moon button at the top (also on the login
+  page). It follows the computer's setting until the admin picks one.
+- The browser remembers both choices.
+
 ## Who can log in
 
 Only accounts whose role is **`admin`**. The admin is a system administrator:
@@ -48,8 +60,10 @@ It is published at **https://uts-smartshop.web.app** (Firebase Hosting site
 ```
 lib/
   main.dart, app.dart        Firebase start-up, router (login → pages)
+  theme.dart                 The app's theme, sized for a laptop or tablet
   screens/                   Views: login, shell (side menu), dashboard, users, analytics
-  viewmodels/                AdminDashboard / AdminUsers / AdminAnalytics ViewModels
-  widgets/                   KPI cards, tags, charts (fl_chart)
-test/admin_test.dart         ViewModel tests, every page opened with accessibility checks
+  viewmodels/                AdminDashboard / AdminUsers / AdminAnalytics / AdminSettings ViewModels
+  widgets/                   Page layout, KPI cards, tags, charts (fl_chart)
+test/admin_test.dart         ViewModel tests; every page on a laptop, tablet and phone, light
+                             and dark, with accessibility checks; side menu and theme
 ```

@@ -140,6 +140,8 @@ class DonutChart extends StatelessWidget {
 }
 
 /// Columns for a count or an amount per slot (hours, days), with tooltips.
+/// [height] tall, or as tall as its box when that is bounded (a growing
+/// [Panel]).
 class ColumnChart extends StatelessWidget {
   const ColumnChart({
     super.key,
@@ -169,12 +171,12 @@ class ColumnChart extends StatelessWidget {
     final maxV = math.max(1, values.fold(0, math.max)).toDouble();
     final step = _niceStep(maxV);
     final maxY = (maxV / step).ceil() * step;
-    return SizedBox(
-      height: height,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final slot = (box.maxWidth - 44) / values.length;
-          return BarChart(
+    return LayoutBuilder(
+      builder: (context, box) {
+        final slot = (box.maxWidth - 44) / values.length;
+        return SizedBox(
+          height: box.hasBoundedHeight ? box.maxHeight : height,
+          child: BarChart(
             BarChartData(
               minY: 0,
               maxY: maxY,
@@ -256,9 +258,9 @@ class ColumnChart extends StatelessWidget {
                   ),
               ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -308,6 +310,7 @@ class BarList extends StatelessWidget {
     }
     final top = math.max(1, items.first.$2);
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (final (i, (label, value)) in items.indexed)
           Padding(

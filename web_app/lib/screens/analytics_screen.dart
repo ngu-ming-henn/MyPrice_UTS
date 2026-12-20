@@ -59,8 +59,7 @@ class AnalyticsScreen extends StatelessWidget {
     ];
     final theme = Theme.of(context);
     final period = vm.days == 1 ? 'today' : 'the last ${vm.days} days';
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return PageBody(
       children: [
         PageHeader(
           title: 'Sales analytics',
@@ -83,9 +82,10 @@ class AnalyticsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Three a row on a laptop: two tidy rows of KPIs.
+              // One row of six on a big screen, two rows of three on a
+              // laptop or tablet.
               CardGrid(
-                minWidth: 300,
+                minWidth: 220,
                 children: [
                   KpiCard(
                     label: 'Sales',
@@ -152,6 +152,7 @@ class AnalyticsScreen extends StatelessWidget {
                   Panel(
                     title: 'How customers paid',
                     subtitle: 'Cash goes in the drawer; the rest to the bank',
+                    center: true,
                     child: DonutChart(
                       centerLabel: 'Total',
                       slices: [
@@ -164,6 +165,7 @@ class AnalyticsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               PanelRow(
+                flex: const [3, 2],
                 children: [
                   Panel(
                     title: 'Busiest hours',
@@ -171,6 +173,7 @@ class AnalyticsScreen extends StatelessWidget {
                         ? 'Orders by hour of the day'
                         : 'Orders by hour · busiest at '
                               '${formatTime(DateTime(2000, 1, 1, peak))}',
+                    grow: true,
                     child: ColumnChart(
                       values: r.ordersByHour.sublist(_hourFrom, _hourTo),
                       labelOf: (i) => '${i + _hourFrom}',
@@ -184,6 +187,7 @@ class AnalyticsScreen extends StatelessWidget {
                   Panel(
                     title: 'Sales by category',
                     subtitle: 'Which shelves earn the most',
+                    center: true,
                     child: BarList(items: r.categorySen),
                   ),
                 ],

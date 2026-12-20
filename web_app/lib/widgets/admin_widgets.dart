@@ -1,9 +1,40 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:smartshop/core/constants.dart';
 import 'package:smartshop/core/theme.dart';
 import 'package:smartshop/models/product.dart';
 import 'package:smartshop/widgets/cutout_image.dart';
 import 'package:smartshop/widgets/money_charts.dart';
+
+/// A page's content in a scrolling list. On a big screen it gets wider
+/// margins and stops growing at [maxWidth], so the charts stay easy to read.
+class PageBody extends StatelessWidget {
+  const PageBody({super.key, required this.children, this.maxWidth = 1600});
+
+  final List<Widget> children;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final pad = box.maxWidth >= 1100
+            ? 32.0
+            : box.maxWidth >= 600
+            ? 24.0
+            : 16.0;
+        final side = math.max(pad, (box.maxWidth - maxWidth) / 2);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, pad, side, pad),
+          children: children,
+        );
+      },
+    );
+  }
+}
 
 /// The title of a page, a line under it, and its buttons on the right.
 class PageHeader extends StatelessWidget {
@@ -55,8 +86,9 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-/// Cards in rows: as many columns as fit [minWidth], each row as tall as
-/// its tallest card.
+/// Cards in rows: as many columns as fit [minWidth], shared evenly between
+/// the rows (6 cards that fit 5 a row make two rows of 3, not 5 and 1),
+/// each row as tall as its tallest card.
 class CardGrid extends StatelessWidget {
   const CardGrid({
     super.key,
@@ -75,7 +107,9 @@ class CardGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final columns = (box.maxWidth / minWidth).floor().clamp(1, maxColumns);
+        final fit = (box.maxWidth / minWidth).floor().clamp(1, maxColumns);
+        final rows = (children.length / fit).ceil();
+        final columns = (children.length / rows).ceil();
         return Column(
           children: [
             for (var r = 0; r < children.length; r += columns)
@@ -105,7 +139,7 @@ class CardGrid extends StatelessWidget {
 }
 
 /// Two or three panels side by side on a wide screen ([flex] sets their
-/// share), one under the other on a narrow one.
+/// share), all as tall as the tallest; one under the other on a narrow one.
 class PanelRow extends StatelessWidget {
   const PanelRow({
     super.key,
@@ -133,19 +167,107 @@ class PanelRow extends StatelessWidget {
             ],
           );
         }
-        // Top-aligned: the charts inside measure their own height.
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (i, c) in children.indexed) ...[
-              if (i > 0) const SizedBox(width: 14),
-              Expanded(flex: flex?[i] ?? 1, child: c),
-            ],
-          ],
+        return _EqualHeightRow(
+          flex: [for (var i = 0; i < children.length; i++) flex?[i] ?? 1],
+          gap: 14,
+          children: children,
         );
       },
     );
   }
+}
+
+/// A row whose children all get the tallest one's height. Each is laid out
+/// at its own height first, then again at the tallest. (IntrinsicHeight
+/// can't measure the charts: they size themselves with LayoutBuilder.)
+class _EqualHeightRow extends MultiChildRenderObjectWidget {
+  const _EqualHeightRow({
+    required this.flex,
+    required this.gap,
+    required super.children,
+  });
+
+  final List<int> flex;
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderEqualHeightRow(flex, gap);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderEqualHeightRow renderObject,
+  ) {
+    renderObject
+      ..flex = flex
+      ..gap = gap;
+  }
+}
+
+class _RowParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEqualHeightRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _RowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _RowParentData> {
+  _RenderEqualHeightRow(this._flex, this._gap);
+
+  List<int> _flex;
+  set flex(List<int> value) {
+    if (listEquals(value, _flex)) return;
+    _flex = value;
+    markNeedsLayout();
+  }
+
+  double _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _RowParentData) {
+      child.parentData = _RowParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final children = getChildrenAsList();
+    final width = constraints.maxWidth;
+    final total = _flex.fold(0, (s, f) => s + f);
+    final free = math.max(0.0, width - _gap * (children.length - 1));
+    final widths = [for (final f in _flex) free * f / total];
+    var tallest = 0.0;
+    for (final (i, child) in children.indexed) {
+      child.layout(
+        BoxConstraints.tightFor(width: widths[i]),
+        parentUsesSize: true,
+      );
+      tallest = math.max(tallest, child.size.height);
+    }
+    var x = 0.0;
+    for (final (i, child) in children.indexed) {
+      child.layout(
+        BoxConstraints.tightFor(width: widths[i], height: tallest),
+        parentUsesSize: true,
+      );
+      (child.parentData! as _RowParentData).offset = Offset(x, 0);
+      x += widths[i] + _gap;
+    }
+    size = constraints.constrain(Size(width, tallest));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// A KPI tile: the label, a big value, the change against the previous
@@ -306,38 +428,39 @@ class Tag extends StatelessWidget {
   }
 }
 
-const _darkOrange = Color(0xFFB03A00);
-const _purple = Color(0xFF6A1B9A);
-
-/// Admin, owner, crew or student.
+/// Admin, owner, crew or student. Dark colours on a light page, light ones
+/// on a dark page, so the small words stay easy to read.
 class RoleTag extends StatelessWidget {
   const RoleTag({super.key, required this.role});
   final String role;
 
   @override
-  Widget build(BuildContext context) => switch (role) {
-    UserRoles.admin => const Tag(
-      label: 'Admin',
-      color: _purple,
-      icon: Icons.admin_panel_settings_outlined,
-    ),
-    UserRoles.staff => Tag(
-      label: 'Owner',
-      color: context.brand,
-      icon: Icons.workspace_premium_outlined,
-    ),
-    UserRoles.crew => const Tag(
-      label: 'Crew',
-      color: _darkOrange,
-      icon: Icons.badge_outlined,
-    ),
-    // A darker green than the theme's, readable as small text on its tint.
-    _ => const Tag(
-      label: 'Student',
-      color: Color(0xFF1B5E20),
-      icon: Icons.school_outlined,
-    ),
-  };
+  Widget build(BuildContext context) {
+    final dark = context.isDark;
+    return switch (role) {
+      UserRoles.admin => Tag(
+        label: 'Admin',
+        color: dark ? const Color(0xFFD7A6F0) : const Color(0xFF6A1B9A),
+        icon: Icons.admin_panel_settings_outlined,
+      ),
+      UserRoles.staff => Tag(
+        label: 'Owner',
+        color: context.brand,
+        icon: Icons.workspace_premium_outlined,
+      ),
+      UserRoles.crew => Tag(
+        label: 'Crew',
+        color: context.warning,
+        icon: Icons.badge_outlined,
+      ),
+      // A darker green than the theme's, readable as small text on its tint.
+      _ => Tag(
+        label: 'Student',
+        color: dark ? AppColors.ecoOnDark : const Color(0xFF1B5E20),
+        icon: Icons.school_outlined,
+      ),
+    };
+  }
 }
 
 String roleLabel(String role) => switch (role) {
@@ -388,28 +511,75 @@ class ProductThumb extends StatelessWidget {
   }
 }
 
-/// A white card with a title, for tables and charts.
+/// A card with a title, for tables and charts.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.title,
     this.subtitle,
     this.trailing,
+    this.center = false,
+    this.grow = false,
     required this.child,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
+
+  /// When a taller panel beside it makes this one taller than it needs:
+  /// [center] keeps [child] in the middle (a donut, a short list), [grow]
+  /// gives it the extra height (a chart that fills its box); else it stays
+  /// at the top.
+  final bool center;
+  final bool grow;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => DashCard(
-    title: title,
-    subtitle: subtitle,
-    trailing: trailing,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        // Min size: a row of panels first measures each one's own height.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            if (center)
+              Flexible(child: Center(child: child))
+            else if (grow)
+              Flexible(child: child)
+            else
+              child,
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// A row of choice chips with counts, e.g. "All 32 · Students 28 · Crew 3".
