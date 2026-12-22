@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../l10n/strings.dart';
-import '../../viewmodels/auth_view_model.dart';
 import '../../widgets/ai_widgets.dart';
 import '../../widgets/floating_nav_bar.dart';
 
-/// Student bottom bar: Home · Scan · the AI robot · Orders · Profile; crew
-/// (part-time students) also get "Work", which takes them to the staff
-/// app.
+/// Student bottom bar: Home · Scan · the AI robot · Orders · Profile, the
+/// same for crew (part-time students) shopping for themselves, so the robot
+/// stays in the middle. Crew go back to the staff app from the strip on
+/// Home or from Profile.
 class StudentShell extends StatelessWidget {
   const StudentShell({super.key, required this.location, required this.child});
 
   final String location;
   final Widget child;
 
-  static const _tabs = ['/home', '/scan', '/orders', '/profile', '/staff'];
+  static const _tabs = ['/home', '/scan', '/orders', '/profile'];
 
   @override
   Widget build(BuildContext context) {
-    final isCrew = context.select<AuthViewModel, bool>((a) => a.isCrew);
     final index = _tabs.indexWhere(location.startsWith);
     return Scaffold(
       // The page runs behind the floating glass bar.
@@ -49,7 +47,6 @@ class StudentShell extends StatelessWidget {
             context.tr('Profile'),
             selectedIcon: Icons.person,
           ),
-          if (isCrew) NavItem(Icons.badge_outlined, context.tr('Work')),
         ],
       ),
     );

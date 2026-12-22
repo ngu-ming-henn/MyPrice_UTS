@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +19,7 @@ import 'package:smartshop/models/product_photo.dart';
 import 'package:smartshop/models/stock_movement.dart';
 import 'package:smartshop/screens/common/add_card_screen.dart';
 import 'package:smartshop/screens/common/payment_methods_screen.dart';
+import 'package:smartshop/screens/common/profile_screen.dart';
 import 'package:smartshop/screens/common/receipt_screen.dart';
 import 'package:smartshop/screens/staff/alerts_screen.dart';
 import 'package:smartshop/screens/staff/campus_calendar_screen.dart';
@@ -43,6 +45,7 @@ import 'package:smartshop/screens/student/order_detail_screen.dart';
 import 'package:smartshop/screens/student/order_placed_screen.dart';
 import 'package:smartshop/screens/student/product_detail_screen.dart';
 import 'package:smartshop/screens/student/product_list_screen.dart';
+import 'package:smartshop/screens/student/student_shell.dart';
 import 'package:smartshop/services/auth_service.dart';
 import 'package:smartshop/services/budget_planner_service.dart';
 import 'package:smartshop/services/card_store.dart';
@@ -342,14 +345,50 @@ final orders = FakeOrders();
 final stock = FakeStock();
 final money = FakeMoney();
 
+/// Signed in as [me], e.g. crew shopping for themselves.
+class SignedInAs extends AuthViewModel {
+  SignedInAs(this.me) : super(FakeAuth());
+  final AppUser me;
+  @override
+  AuthStatus get status => AuthStatus.signedIn;
+  @override
+  AppUser? get user => me;
+  @override
+  bool get isStaff => me.isStaff;
+  @override
+  bool get isOwner => me.isOwner;
+  @override
+  bool get isCrew => me.isCrew;
+}
+
+/// [page] as the only page of a GoRouter, for pages that ask whether they
+/// can go back.
+Widget routed(Widget page) => Router.withConfig(
+  config: GoRouter(
+    routes: [GoRoute(path: '/', builder: (_, _) => page)],
+  ),
+);
+
+const crewAli = AppUser(
+  uid: 'crew-1',
+  name: 'Ali',
+  email: 'ali@uts.edu.my',
+  studentId: 'BCS2301',
+  role: UserRoles.crew,
+  greenPoints: 10,
+);
+
 /// Opens [view] with its ViewModel, like `_mvvm` in core/router.dart, and
 /// checks Android's accessibility guidelines (Topic 3): every button has a
 /// label for TalkBack, is at least 48 x 48 px, and text has enough contrast.
+/// [me] signs someone in; [check] runs before the page closes.
 Future<void> open<T extends ChangeNotifier>(
   WidgetTester tester,
   T Function(BuildContext c) create,
-  Widget view,
-) async {
+  Widget view, {
+  AppUser? me,
+  void Function()? check,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
@@ -360,7 +399,10 @@ Future<void> open<T extends ChangeNotifier>(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => SettingsViewModel(prefs)),
-        ChangeNotifierProvider(create: (_) => AuthViewModel(FakeAuth())),
+        ChangeNotifierProvider<AuthViewModel>(
+          create: (_) =>
+              me == null ? AuthViewModel(FakeAuth()) : SignedInAs(me),
+        ),
         ChangeNotifierProvider(create: (_) => CartViewModel()),
         ChangeNotifierProvider(
           create: (_) => WalletViewModel(
@@ -389,12 +431,71 @@ Future<void> open<T extends ChangeNotifier>(
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(textContrastGuideline));
+  check?.call();
   semantics.dispose();
   await tester.pumpWidget(const SizedBox()); // close: stop timers, streams
   await tester.pump(const Duration(milliseconds: 100));
 }
 
 void main() {
+  group('crew shopping for themselves', () {
+    testWidgets('Home has a strip back to work; students do not see it', (
+      t,
+    ) async {
+      HomeViewModel home(BuildContext _) =>
+          HomeViewModel(products, orders, 'crew-1');
+      await open(
+        t,
+        home,
+        const StudentHomeScreen(),
+        me: crewAli,
+        check: () => expect(find.text('Back to work'), findsOneWidget),
+      );
+      await open(
+        t,
+        home,
+        const StudentHomeScreen(),
+        check: () => expect(find.text('Back to work'), findsNothing),
+      );
+    });
+
+    testWidgets('Profile goes back to work, but not inside the staff app', (
+      t,
+    ) async {
+      await open(
+        t,
+        (_) => ValueNotifier(0),
+        routed(const ProfileScreen()),
+        me: crewAli,
+        check: () => expect(find.text('Back to work'), findsOneWidget),
+      );
+      await open(
+        t,
+        (_) => ValueNotifier(0),
+        routed(const ProfileScreen(inStaffApp: true)),
+        me: crewAli,
+        check: () => expect(find.text('Back to work'), findsNothing),
+      );
+    });
+
+    testWidgets('the bottom bar is the students\' one, the AI in the middle', (
+      t,
+    ) async {
+      await open(
+        t,
+        (_) => ValueNotifier(0),
+        const StudentShell(location: '/home', child: SizedBox.expand()),
+        me: crewAli,
+        check: () {
+          expect(find.text('Work'), findsNothing);
+          final middle =
+              t.view.physicalSize.width / t.view.devicePixelRatio / 2;
+          expect(t.getCenter(find.text('Ask AI')).dx, moreOrLessEquals(middle));
+        },
+      );
+    });
+  });
+
   group('student screens open with their ViewModel', () {
     testWidgets('Home', (t) async {
       await open(

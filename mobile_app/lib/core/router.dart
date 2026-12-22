@@ -749,7 +749,8 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
       ),
       GoRoute(
         path: '/staff/profile',
-        pageBuilder: (_, state) => _smoothPage(state, const ProfileScreen()),
+        pageBuilder: (_, state) =>
+            _smoothPage(state, const ProfileScreen(inStaffApp: true)),
       ),
       GoRoute(
         path: '/staff/accounts',

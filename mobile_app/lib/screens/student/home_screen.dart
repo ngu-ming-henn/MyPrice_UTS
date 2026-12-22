@@ -60,6 +60,8 @@ class StudentHomeScreen extends StatelessWidget {
 
               final sections = <Widget>[
                 const _Header(),
+                // Crew shopping for themselves: the way back to work.
+                const _BackToWork(),
                 // Search, and three tabs under it, in one box.
                 const _TopPanel(),
                 _ReadyOrdersBanner(
@@ -519,6 +521,88 @@ class _HeaderState extends State<_Header> {
           GreenPointsChip(points: user?.greenPoints ?? 0),
           const CartButton(),
         ],
+      ),
+    );
+  }
+}
+
+/// For crew shopping as a customer: a slim strip back to the staff app. It
+/// replaced a "Work" tab, which pushed the AI robot off the middle of the
+/// bottom bar. Nothing for students.
+class _BackToWork extends StatelessWidget {
+  const _BackToWork();
+
+  @override
+  Widget build(BuildContext context) {
+    final isCrew = context.select<AuthViewModel, bool>((a) => a.isCrew);
+    if (!isCrew) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final dark = context.isDark;
+    final line = dark ? const Color(0xFF34375A) : const Color(0xFFD5D8E5);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Semantics(
+        button: true,
+        label: context.tr('Back to work'),
+        excludeSemantics: true,
+        child: Material(
+          color: dark ? const Color(0xFF1F2240) : Colors.white,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: line),
+          ),
+          child: InkWell(
+            onTap: () => context.go('/staff'),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+              child: Row(
+                children: [
+                  Icon(Icons.badge_outlined, size: 20, color: context.brand),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      context.tr('Shopping as a customer'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Looks like a button; the whole strip is the target.
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: context.colors.primary,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.tr('Back to work'),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: context.colors.onPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 18,
+                          color: context.colors.onPrimary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

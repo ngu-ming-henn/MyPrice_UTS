@@ -20,7 +20,11 @@ import '../../widgets/floating_nav_bar.dart';
 /// Profile for students and staff: details, member QR, account settings
 /// (edit profile, change password), language and light / dark mode.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.inStaffApp = false});
+
+  /// Opened from the staff app (More), not from the student bottom bar:
+  /// crew are at work already, so there is no "Back to work".
+  final bool inStaffApp;
 
   Future<void> _logout(BuildContext context) async {
     final ok = await confirm(
@@ -39,6 +43,18 @@ class ProfileScreen extends StatelessWidget {
     if (user == null) return const Scaffold(body: LoadingView());
 
     final sections = <Widget>[
+      if (user.isCrew && !inStaffApp)
+        _Section(
+          title: context.tr('Work'),
+          children: [
+            _Tile(
+              icon: Icons.badge_outlined,
+              title: context.tr('Back to work'),
+              subtitle: context.tr('Counter, orders and stock'),
+              onTap: () => context.go('/staff'),
+            ),
+          ],
+        ),
       _Shortcuts(owner: user.isOwner),
       if (!user.isOwner) _MemberQrCard(user: user),
       _Section(

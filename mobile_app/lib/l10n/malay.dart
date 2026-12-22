@@ -1129,6 +1129,9 @@ const malayStrings = <String, String>{
   'Crew (part-time)': 'Krew (separuh masa)',
   'Shop': 'Beli-belah',
   'Work': 'Kerja',
+  'Back to work': 'Kembali bekerja',
+  'Shopping as a customer': 'Membeli-belah sebagai pelanggan',
+  'Counter, orders and stock': 'Kaunter, pesanan dan stok',
   'The first staff to join becomes the owner.':
       'Kakitangan pertama yang menyertai menjadi pemilik.',
   'After that, the owner adds people in More → Team.':
