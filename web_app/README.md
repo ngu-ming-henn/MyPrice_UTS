@@ -43,9 +43,9 @@ flutter pub get
 flutter run -d edge          # or chrome
 flutter test
 
-# publish: build here, deploy from the project folder (where firebase.json is)
-flutter build web
-cd ..
+# publish: build into ../firebase/public, deploy from the firebase folder
+flutter build web -o ../firebase/public
+cd ../firebase
 firebase login
 firebase deploy --only hosting,firestore:rules
 ```

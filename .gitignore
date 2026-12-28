@@ -5,8 +5,10 @@
 *.iml
 .vscode/
 
-# Firebase CLI and emulator files
+# Firebase CLI and emulator files; the Web Admin is built into
+# firebase/public (flutter build web -o ../firebase/public).
 .firebase/
+firebase/public/
 *-debug.log
 
 .DS_Store

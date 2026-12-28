@@ -12,13 +12,14 @@ Both apps use the same Firebase project (Authentication and Cloud Firestore)
 and the same code for data: the web app depends on the mobile app's models,
 services and ViewModels (`smartshop: path: ../mobile_app`).
 
-## Shared Firebase files (this folder)
+## Shared Firebase files (`firebase/`)
 
 | File | What it does |
 |---|---|
 | `firestore.rules` | Who may read and write what, for both apps (student, crew, owner, admin) |
 | `firestore.indexes.json` | Firestore indexes |
 | `firebase.json`, `.firebaserc` | Firebase CLI settings: rules, the Web Admin's hosting, the local emulators |
+| `public/` | The built Web Admin that is published (made by `flutter build web`, not in Git) |
 
 ## Quick start
 
@@ -33,9 +34,9 @@ cd web_app
 flutter pub get
 flutter run -d edge
 
-# Publish the Web Admin and the rules (from this folder)
-cd web_app && flutter build web && cd ..
-firebase deploy --only hosting,firestore:rules
+# Publish the Web Admin and the rules
+cd web_app && flutter build web -o ../firebase/public && cd ..
+cd firebase && firebase deploy --only hosting,firestore:rules
 ```
 
 The APK is on the [Releases](https://github.com/ngu-ming-henn/MyPrice_UTS/releases) page.

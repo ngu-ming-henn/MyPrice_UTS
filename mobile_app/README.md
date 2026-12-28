@@ -109,11 +109,11 @@ flutter test
 ### 2. Connect Firebase (one-time, done by the team lead)
 1. In the [Firebase Console](https://console.firebase.google.com), create a project. Turn on **Authentication → Email/Password** and **Firestore**. The free Spark plan is enough.
 2. In this folder (`mobile_app`), run the first two lines; deploy the rules
-   from the project folder one level up, where `firebase.json` is:
+   from the `firebase` folder, where `firebase.json` is:
    ```bash
    dart pub global activate flutterfire_cli
    flutterfire configure            # choose the project, platform: android
-   cd .. && firebase deploy --only firestore:rules
+   cd ../firebase && firebase deploy --only firestore:rules
    ```
    `flutterfire configure` overwrites `lib/firebase_options.dart` and adds `google-services.json`. The Android package is `com.ssc.smartshop`. Until you run it, the app opens on a "Firebase could not start" screen.
 
@@ -129,7 +129,7 @@ Turn on USB debugging, plug the phone in, then run `flutter run`. Use a real pho
 ## Developing without a Firebase project (local emulators)
 
 ```bash
-firebase emulators:start --only auth,firestore --project testdb-3da20   # in the project folder
+firebase emulators:start --only auth,firestore --project testdb-3da20   # in the firebase folder
 flutter run --dart-define=USE_FIREBASE_EMULATOR=true                    # in mobile_app
 ```
 This uses the Firebase Local Emulator Suite with the real `firestore.rules`. The emulator UI is at http://localhost:4000, where you can set a user's `role` to `staff`. Debug builds allow plain HTTP to `10.0.2.2`/`localhost` for this (`android/app/src/debug/res/xml/network_security_config.xml`). Release builds don't.
