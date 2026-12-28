@@ -87,9 +87,6 @@ const malayStrings = <String, String>{
   'Join as staff': 'Sertai sebagai kakitangan',
   'Good to know': 'Perlu tahu',
   'No Student ID needed for staff.': 'Kakitangan tidak perlu ID pelajar.',
-  'The first staff to join becomes the admin.':
-      'Kakitangan pertama yang menyertai menjadi admin.',
-  'After that, an admin adds new staff emails in More → Staff accounts.': 'Selepas itu, admin menambah e-mel kakitangan baharu di Lagi → Akaun kakitangan.',
   'Enter your Student ID': 'Masukkan ID pelajar anda',
   'Letters and numbers only, e.g. BCS22110001':
       'Huruf dan nombor sahaja, cth. BCS22110001',
@@ -99,7 +96,6 @@ const malayStrings = <String, String>{
   'Create your account': 'Cipta akaun anda',
   'For UTS students and koperasi staff.':
       'Untuk pelajar UTS dan kakitangan koperasi.',
-  'No Student ID needed. An admin must add your email first (the very first staff becomes the admin).': 'Tidak perlu ID pelajar. Admin perlu menambah e-mel anda dahulu (kakitangan pertama menjadi admin).',
   'Your details': 'Maklumat anda',
   'Confirm password': 'Sahkan kata laluan',
   'Passwords do not match': 'Kata laluan tidak sepadan',
@@ -232,7 +228,6 @@ const malayStrings = <String, String>{
   'Collect {total}': 'Terima {total}',
   '{count} item(s)': '{count} barang',
   ' · {name} earns +{points} points': ' · {name} dapat +{points} mata',
-  'Take payment, then confirm.': 'Terima bayaran, kemudian sahkan.',
   'Paid': 'Sudah bayar',
   'Back': 'Kembali',
   'Search product': 'Cari produk',
@@ -266,8 +261,6 @@ const malayStrings = <String, String>{
   'Load sample products?': 'Muatkan produk contoh?',
   'Adds {count} demo products (food, drinks, snacks, stationery...) with stock, expiry dates and descriptions. Existing products keep their stock and prices.': 'Menambah {count} produk demo (makanan, minuman, snek, alat tulis...) dengan stok, tarikh luput dan penerangan. Produk sedia ada kekal dengan stok dan harganya.',
   'Load': 'Muatkan',
-  'Added descriptions to {count} products.':
-      'Penerangan ditambah pada {count} produk.',
   'Sample products already loaded.': 'Produk contoh sudah dimuatkan.',
   'Packed. {name} has been notified.':
       'Telah dibungkus. {name} sudah dimaklumkan.',
@@ -284,9 +277,6 @@ const malayStrings = <String, String>{
   'Order cancelled.': 'Pesanan dibatalkan.',
   'Customer': 'Pelanggan',
   'Pickup code {code}': 'Kod ambilan {code}',
-  'Take payment at the counter, then confirm.':
-      'Terima bayaran di kaunter, kemudian sahkan.',
-  'Paid & collected': 'Sudah bayar & diambil',
   'Scan pickup QR': 'Imbas QR ambilan',
   'Scan the QR on the student\'s phone': 'Imbas QR pada telefon pelajar',
   'No order with pickup code {code}': 'Tiada pesanan dengan kod ambilan {code}',
@@ -472,30 +462,12 @@ const malayStrings = <String, String>{
   'Shopping time assumes {min} minutes saved per collected pre-order. Pre-order share counts the transactions recorded in the app.': 'Masa membeli-belah dianggarkan {min} minit dijimatkan bagi setiap pra-tempahan yang diambil. Bahagian pra-tempahan mengira transaksi yang direkod dalam aplikasi.',
   'Target {target}% reached ✓': 'Sasaran {target}% dicapai ✓',
   'Target {target}%': 'Sasaran {target}%',
-  'Add staff': 'Tambah kakitangan',
-  'Type the email the new staff will log in with.':
-      'Taip e-mel yang akan digunakan oleh kakitangan baharu untuk log masuk.',
   'Add': 'Tambah',
-  '{email} can now join as staff.':
-      '{email} kini boleh menyertai sebagai kakitangan.',
   'Remove {email}?': 'Buang {email}?',
-  'They will not be able to join as staff.':
-      'Mereka tidak akan dapat menyertai sebagai kakitangan.',
   'Remove': 'Buang',
-  'Staff accounts': 'Akaun kakitangan',
-  'How to add staff': 'Cara menambah kakitangan',
-  'Tap "Add staff" and type their email.':
-      'Tekan "Tambah kakitangan" dan taip e-mel mereka.',
-  'They create an account in SmartShop and choose "Koperasi staff".':
-      'Mereka mencipta akaun dalam SmartShop dan pilih "Kakitangan koperasi".',
-  'They tap "Join as staff". Done!':
-      'Mereka tekan "Sertai sebagai kakitangan". Siap!',
-  'Staff ({count})': 'Kakitangan ({count})',
   'You': 'Anda',
   'Waiting to join ({count})': 'Menunggu untuk menyertai ({count})',
   'Nobody is waiting.': 'Tiada yang menunggu.',
-  'Can tap "Join as staff" now':
-      'Boleh tekan "Sertai sebagai kakitangan" sekarang',
   'Stock': 'Stok',
   'No product with code {code}. Add it now?':
       'Tiada produk dengan kod {code}. Tambah sekarang?',
@@ -552,8 +524,6 @@ const malayStrings = <String, String>{
   'Combo {rank} — {total}': 'Kombo {rank} — {total}',
   'Best for you': 'Terbaik untuk anda',
   'Pre-order this combo': 'Pra-tempah kombo ini',
-  'Order placed! We will tell you when it is ready.':
-      'Pesanan dibuat! Kami akan maklumkan apabila ia sedia.',
   'Saved offline. It will be sent when you are back online.': 'Disimpan secara luar talian. Ia akan dihantar apabila anda kembali dalam talian.',
   'Cart': 'Troli',
   'Your cart is empty': 'Troli anda kosong',
@@ -563,9 +533,6 @@ const malayStrings = <String, String>{
   '{price} each': '{price} seunit',
   'Bring your own bag and earn +{points} green points':
       'Bawa beg sendiri dan dapat +{points} mata hijau',
-  'Pay at counter when you collect. Staff confirm the final total.':
-      'Bayar di kaunter semasa mengambil. Kakitangan akan sahkan jumlah akhir.',
-  'Place order': 'Buat pesanan',
   'green points': 'mata hijau',
   'Voucher value: {value}\n({points} points = RM1, redeem at the counter)':
       'Nilai baucar: {value}\n({points} mata = RM1, tebus di kaunter)',
@@ -579,9 +546,6 @@ const malayStrings = <String, String>{
   'Walk-in purchases count too': 'Pembelian walk-in juga dikira',
   'History': 'Sejarah',
   'No points earned yet': 'Belum ada mata dikumpul',
-  'What would you like today?': 'Apa yang anda mahu hari ini?',
-  'Hi {name}, what would you like today?':
-      'Hai {name}, apa yang anda mahu hari ini?',
   'Search products': 'Cari produk',
   'See all': 'Lihat semua',
   'Popular now': 'Popular sekarang',
@@ -592,7 +556,6 @@ const malayStrings = <String, String>{
       'Semak semula selepas penghantaran seterusnya.',
   'Order {no} is READY': 'Pesanan {no} SUDAH SEDIA',
   'Show your pickup QR at the counter': 'Tunjukkan QR ambilan anda di kaunter',
-  'Hidden until you open the app again. The map is also in Profile.': 'Disembunyikan sehingga anda membuka aplikasi semula. Peta juga ada di Profil.',
   'Open now · until {time}': 'Dibuka sekarang · sehingga {time}',
   'Closed now · opens {time}': 'Ditutup sekarang · dibuka {time}',
   'Hide': 'Sembunyi',
@@ -616,7 +579,6 @@ const malayStrings = <String, String>{
   'Pickup code': 'Kod ambilan',
   'Where to collect': 'Tempat ambil',
   'Items': 'Barang',
-  'Pay at counter.': 'Bayar di kaunter.',
   'No plastic bag.': 'Tanpa beg plastik.',
   '+{points} green points when collected.':
       '+{points} mata hijau apabila diambil.',
@@ -628,8 +590,6 @@ const malayStrings = <String, String>{
   'Product not found — ask staff': 'Produk tidak dijumpai — tanya kakitangan',
   'Code: {code}': 'Kod: {code}',
   'Scan again': 'Imbas semula',
-  'Drag to turn': 'Seret untuk memusing',
-  '{name}, 3D picture': '{name}, gambar 3D',
   'About this product': 'Tentang produk ini',
   'Ingredients': 'Ramuan',
   'Expires: {date} ({label})': 'Luput: {date} ({label})',
@@ -649,7 +609,6 @@ const malayStrings = <String, String>{
   'Home': 'Utama',
   'That photo is too big. Please choose another one.':
       'Gambar itu terlalu besar. Sila pilih yang lain.',
-  'Your email is not on the staff list yet. Ask a koperasi admin to add it in More → Staff accounts.': 'E-mel anda belum ada dalam senarai kakitangan. Minta admin koperasi menambahnya di Lagi → Akaun kakitangan.',
   'Order not ready for pickup. Tap "Accept & pack" first.':
       'Pesanan belum sedia untuk diambil. Tekan "Terima & bungkus" dahulu.',
   'Order not ready for pickup (already {status}).':
@@ -821,7 +780,6 @@ const malayStrings = <String, String>{
   'Yes': 'Ya',
   'Could not load': 'Tidak dapat dimuatkan',
   'Less': 'Kurang',
-  '+{count} more': '+{count} lagi',
   'HOT DEAL': 'TAWARAN HEBAT',
   'TOP PICK': 'PILIHAN UTAMA',
   'Pre-order now, skip the queue!': 'Pra-tempah sekarang, elak beratur!',
@@ -906,8 +864,6 @@ const malayStrings = <String, String>{
   'For items without a barcode': 'Untuk barang tanpa kod bar',
   'For testing and the demo': 'Untuk ujian dan demo',
   'Settings': 'Tetapan',
-  'Language, appearance, notifications': 'Bahasa, paparan, pemberitahuan',
-  'Add or remove koperasi staff': 'Tambah atau buang kakitangan koperasi',
   'Map, opening hours, directions': 'Peta, waktu operasi, arah',
   '🌱 Green points to earn': '🌱 Mata hijau yang akan diperoleh',
   // ------------------------------------------- owner: money and planning
@@ -993,14 +949,7 @@ const malayStrings = <String, String>{
   '7 days': '7 hari',
   '30 days': '30 hari',
   'Cost': 'Kos',
-  'Profit ({pct}%)': 'Untung ({pct}%)',
-  '{count} orders · Cash {cash} · DuitNow QR {qr}':
-      '{count} pesanan · Tunai {cash} · DuitNow QR {qr}',
   'Add cost prices in Products.': 'Tambah harga kos dalam Produk.',
-  'Daily profit (RM)': 'Untung harian (RM)',
-  'Sales minus cost price. Tap a bar for the exact amount.':
-      'Jualan tolak harga kos. Ketik bar untuk jumlah tepat.',
-  '💰 Earns the most': '💰 Paling menguntungkan',
   'No sales with a cost price in this period yet.':
       'Belum ada jualan dengan harga kos dalam tempoh ini.',
   'Earns the least': 'Paling kurang untung',
@@ -1037,8 +986,6 @@ const malayStrings = <String, String>{
       'boleh melihatnya.',
   'Profit {profit} per item ({pct}%)': 'Untung {profit} setiap barang ({pct}%)',
   'Cost price': 'Harga kos',
-  'WhatsApp did not open. The order list is copied.':
-      'WhatsApp tidak dibuka. Senarai pesanan telah disalin.',
   'Restock plan': 'Pelan tambah stok',
   'Nothing to order': 'Tiada yang perlu dipesan',
   'There is enough stock for the next {days} days.':
@@ -1162,8 +1109,6 @@ const malayStrings = <String, String>{
   'Becomes an owner when they register': 'Menjadi pemilik apabila mendaftar',
   'You cannot change your own role.':
       'Anda tidak boleh menukar peranan anda sendiri.',
-  'Owners and part-time crew: add, change role, remove':
-      'Pemilik dan krew separuh masa: tambah, tukar peranan, keluarkan',
   'Shop as student': 'Beli-belah sebagai pelajar',
   'Pre-order, AI Budget Planner, green points':
       'Pra-tempah, Perancang Bajet AI, mata hijau',
@@ -1189,7 +1134,6 @@ const malayStrings = <String, String>{
       'Ini QR ahli anda sendiri. Minta kakitangan lain melayan anda.',
   // SmartShop AI (voice) and the new Home
   'Ask the SmartShop AI by voice': 'Tanya AI SmartShop dengan suara',
-  'Tap the AI and say what you want…': 'Tekan AI dan sebut apa yang anda mahu…',
   'SmartShop AI': 'AI SmartShop',
   'Breakfast under RM5, tak pedas': 'Sarapan bawah RM5, tak pedas',
   'Nak air sejuk, kurang manis': 'Nak air sejuk, kurang manis',
@@ -1197,13 +1141,7 @@ const malayStrings = <String, String>{
   'Hostel stuff under RM20': 'Barang hostel bawah RM20',
   'Where is my order?': 'Mana pesanan saya?',
   'Stop listening': 'Berhenti mendengar',
-  'Tap to speak': 'Tekan untuk bercakap',
-  'Thinking…': 'Sedang berfikir…',
-  'Listening…': 'Sedang mendengar…',
-  'Tap the orb and speak': 'Tekan bola AI dan bercakap',
-  'English or Bahasa Melayu. Say your budget and what you feel like, for example:': 'Bahasa Inggeris atau Bahasa Melayu. Sebut bajet anda dan apa yang anda mahu, contohnya:',
   'Voice is not available on this phone (or the microphone is off). Type your question below.': 'Suara tidak tersedia pada telefon ini (atau mikrofon dimatikan). Taip soalan anda di bawah.',
-  'You said: “{words}”': 'Anda sebut: “{words}”',
   'Ask something else': 'Tanya perkara lain',
   'Budget {price}': 'Bajet {price}',
   'Budget {price} (say e.g. "bawah RM8" to change it)':
@@ -1214,9 +1152,6 @@ const malayStrings = <String, String>{
   'Order {no} is being prepared': 'Pesanan {no} sedang disediakan',
   'We will let you know when it is ready.':
       'Kami akan memberitahu anda apabila ia siap.',
-  'They appear when food is near expiry.':
-      'Ia muncul apabila makanan hampir luput.',
-  'Or type your question…': 'Atau taip soalan anda…',
   'Send': 'Hantar',
   'Speak': 'Bercakap',
   'Recommended for you': 'Disyorkan untuk anda',
@@ -1231,11 +1166,9 @@ const malayStrings = <String, String>{
   'Good evening, {name} 👋': 'Selamat malam, {name} 👋',
   'UTS Koperasi · open until {time}': 'Koperasi UTS · buka hingga {time}',
   'UTS Koperasi · opens {time}': 'Koperasi UTS · dibuka {time}',
-  'Cold drink under RM3': 'Minuman sejuk bawah RM3',
   'Find us': 'Cari kami',
   'UTS Koperasi · Sibu': 'Koperasi UTS · Sibu',
   'Pre-order, skip the queue': 'Pra-tempah, elak beratur',
-  'Photo: {author}, CC BY-SA 4.0': 'Foto: {author}, CC BY-SA 4.0',
   'Morning class soon? ☀️': 'Kelas pagi tidak lama lagi? ☀️',
   'Ask the AI for breakfast under RM5, ready when you arrive.':
       'Minta AI cadangkan sarapan bawah RM5, siap bila anda sampai.',
@@ -1247,9 +1180,6 @@ const malayStrings = <String, String>{
       'Minta AI cadangkan minuman dan snek bawah RM5.',
   'Green campus, green shopping 🌱': 'Kampus hijau, beli-belah hijau 🌱',
   'Photo credits': 'Penghargaan foto',
-  'UTS campus, Sibu: Cerevisae': 'Kampus UTS, Sibu: Cerevisae',
-  'Green atrium, UTS: Rain8029': 'Atrium hijau, UTS: Rain8029',
-  'Both from Wikimedia Commons, licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).': 'Kedua-duanya dari Wikimedia Commons, lesen CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
   // AI product photos
   'Product photos (AI cut-out)': 'Foto produk (potongan AI)',
   'Snap the front, then more sides if you like. The AI removes the background. With 2 or more sides, students can turn the product.': 'Ambil foto bahagian depan, kemudian bahagian lain jika mahu. AI membuang latar belakang. Dengan 2 bahagian atau lebih, pelajar boleh memusing produk.',
@@ -1266,14 +1196,9 @@ const malayStrings = <String, String>{
   'Change {side} photo': 'Tukar foto {side}',
   '{name}, photos of {count} sides': '{name}, foto {count} bahagian',
   // Home carousel and photo credits
-  'Photo: {author}, CC BY-SA {licence}': 'Foto: {author}, CC BY-SA {licence}',
   'Slide {n} of {count}: {title}': 'Slaid {n} daripada {count}: {title}',
-  'Nasi lemak on banana leaf: Jpatokal':
-      'Nasi lemak atas daun pisang: Jpatokal',
-  'Nasi lemak with coconut: {author}': 'Nasi lemak dengan air kelapa: {author}',
   'Reusable shopping bag: TooHotToHandle (CC BY-SA 3.0)':
       'Beg beli-belah guna semula: TooHotToHandle (CC BY-SA 3.0)',
-  'All from Wikimedia Commons, licence CC BY-SA 4.0 unless shown (creativecommons.org/licenses).': 'Semuanya dari Wikimedia Commons, lesen CC BY-SA 4.0 melainkan dinyatakan (creativecommons.org/licenses).',
   'Swipe to see each side': 'Leret untuk melihat setiap bahagian',
   'Add {name} to cart': 'Tambah {name} ke troli',
   'Sample product photos: Open Food Facts contributors (CC BY-SA 3.0) and Wikimedia Commons authors, background removed.': 'Foto produk contoh: penyumbang Open Food Facts (CC BY-SA 3.0) dan pengarang Wikimedia Commons, latar belakang dibuang.',
@@ -1307,25 +1232,12 @@ const malayStrings = <String, String>{
   'How to pay': 'Cara membayar',
   'PAY AT UTS KOPERASI': 'BAYAR DI KOPERASI UTS',
   'We tell you when it is packed. Show your QR to collect.': 'Kami maklumkan apabila ia sudah dibungkus. Tunjukkan QR anda untuk mengambil.',
-  'You pay at the counter when you collect. No card details are kept in the app.': 'Anda bayar di kaunter semasa mengambil. Tiada butiran kad disimpan dalam aplikasi.',
   'Tap to see how to pay': 'Ketik untuk lihat cara membayar',
   'Tap to turn the card back': 'Ketik untuk pusing semula kad',
   'TNG eWallet / DuitNow QR': 'TNG eWallet / DuitNow QR',
   'Debit / credit card': 'Kad debit / kredit',
   'Card': 'Kad',
   'TNG / QR': 'TNG / QR',
-  "Scan the koperasi's DuitNow QR with TNG eWallet, Boost, GrabPay or your bank app.": 'Imbas DuitNow QR koperasi dengan TNG eWallet, Boost, GrabPay atau aplikasi bank anda.',
-  'Tap or insert your debit or credit card on the counter terminal.':
-      'Ketik atau masukkan kad debit atau kredit anda pada terminal kaunter.',
-  'Pay in cash when you collect. Exact change helps the queue.':
-      'Bayar tunai semasa mengambil. Wang cukup-cukup memendekkan barisan.',
-  'Scan the DuitNow QR at the counter with TNG eWallet or your bank app':
-      'Imbas DuitNow QR di kaunter dengan TNG eWallet atau aplikasi bank anda',
-  'Staff confirm it and your receipt appears in the app':
-      'Staf mengesahkannya dan resit anda muncul dalam aplikasi',
-  'Tap or insert your debit or credit card':
-      'Ketik atau masukkan kad debit atau kredit anda',
-  'Pay the total in cash': 'Bayar jumlah dengan tunai',
   'Into the cash drawer': 'Masuk ke laci tunai',
   'TNG eWallet, Boost, GrabPay or a bank app':
       'TNG eWallet, Boost, GrabPay atau aplikasi bank',
@@ -1470,12 +1382,6 @@ const malayStrings = <String, String>{
   'Approve': 'Luluskan',
   'Enter your 6-digit TNG eWallet PIN': 'Masukkan PIN TNG eWallet 6 digit anda',
   'Test PIN: {pin}': 'PIN ujian: {pin}',
-  'Scan to pay': 'Imbas untuk bayar',
-  'DuitNow QR for {amount}': 'DuitNow QR untuk {amount}',
-  'Scan with your bank or e-wallet app and approve.':
-      'Imbas dengan aplikasi bank atau e-dompet anda dan luluskan.',
-  'Valid for {time}': 'Sah selama {time}',
-  'Test mode: pay from a bank app': 'Mod ujian: bayar dari aplikasi bank',
   'Back of the card': 'Belakang kad',
   'YOUR NAME': 'NAMA ANDA',
   'Saved safely: only the last 4 digits are kept':
@@ -1601,10 +1507,7 @@ const malayStrings = <String, String>{
   'Licence details: creativecommons.org/licenses':
       'Butiran lesen: creativecommons.org/licenses',
   'Deals': 'Tawaran',
-  '{count} on offer': '{count} ditawarkan',
-  'Cold drink': 'Minuman sejuk',
   'Campus map': 'Peta kampus',
-  'under {price}': 'bawah {price}',
   'Late snack': 'Snek malam',
   'Let me think… 🤔': 'Biar saya fikir… 🤔',
   'I am listening… 👂': 'Saya sedang mendengar… 👂',
@@ -1647,22 +1550,12 @@ const malayStrings = <String, String>{
   'Always (until removed)': 'Sentiasa (sehingga dibuang)',
   'UTS Koperasi · closed today ({day})':
       'Koperasi UTS · tutup hari ini ({day})',
-  'until {date}': 'sehingga {date}',
   '{name} is today!': '{name} hari ini!',
   '{name} in {days} day(s)': '{name} dalam {days} hari',
-  '{count} {name} specials': '{count} tawaran istimewa {name}',
-  'Specials': 'Tawaran',
   'Calendar': 'Kalendar',
   'Exam season: you have got this!': 'Musim peperiksaan: anda boleh!',
-  'Final exams start in {days} day(s)':
-      'Peperiksaan akhir bermula dalam {days} hari',
-  'Final exams until {date}': 'Peperiksaan akhir sehingga {date}',
-  '{count} exam specials (coffee, snacks)':
-      '{count} tawaran peperiksaan (kopi, snek)',
-  'Next: {name} in {days} day(s)': 'Seterusnya: {name} dalam {days} hari',
   'Festive look': 'Rupa perayaan',
   'Off': 'Tutup',
-  'Auto: the app dresses up for Christmas, Chinese New Year, Hari Raya, Gawai, Merdeka and Deepavali. Tap one to preview it.': 'Auto: aplikasi berhias untuk Krismas, Tahun Baru Cina, Hari Raya, Gawai, Merdeka dan Deepavali. Tekan satu untuk melihatnya.',
   'From the UTS Academic Calendar for Undergraduates, Session 2026/2027 (uts.edu.my), and the Sarawak public holidays 2027. Dates marked ~ follow the moon and may move a day.': 'Daripada Kalendar Akademik UTS untuk Prasiswazah, Sesi 2026/2027 (uts.edu.my), dan cuti umum Sarawak 2027. Tarikh bertanda ~ mengikut bulan dan mungkin berubah sehari.',
   'Exam weeks': 'Minggu peperiksaan',
   'Christmas': 'Krismas',
@@ -1737,7 +1630,6 @@ const malayStrings = <String, String>{
   'You have {points} green points 🌱 You get +5 for skipping the plastic bag and +10 for each deal item.': 'Anda ada {points} mata hijau 🌱 Dapat +5 tanpa beg plastik dan +10 untuk setiap barang tawaran.',
   'When your order is READY, show its pickup QR at the counter. I will tell you when it is ready 🛍️': 'Apabila pesanan anda SEDIA, tunjukkan QR pengambilan di kaunter. Saya akan beritahu bila ia sedia 🛍️',
   'Dress up for Christmas, Chinese New Year, Hari Raya, Gawai, Merdeka and Deepavali': 'Berhias untuk Krismas, Tahun Baru Cina, Hari Raya, Gawai, Merdeka dan Deepavali',
-  'Exam specials': 'Tawaran peperiksaan',
   'Xmas': 'Krismas',
   'CNY': 'CNY',
   'Raya': 'Raya',
@@ -1769,8 +1661,6 @@ const malayStrings = <String, String>{
       'Bernilai diskaun {amount}. Guna semasa pembayaran: 100 mata = RM 1.00.',
   '−{amount} off · you have {have} points (100 = RM 1.00)':
       'Diskaun −{amount} · anda ada {have} mata (100 = RM 1.00)',
-  'Pay {total} from wallet & place pre-order':
-      'Bayar {total} dari dompet & buat pra-pesanan',
   '🎁 Green points discount': '🎁 Diskaun mata hijau',
   'To pay': 'Perlu dibayar',
   'Your wallet has {balance}. Top it up, or pick another way to pay.':
@@ -1779,8 +1669,6 @@ const malayStrings = <String, String>{
       'Tambah nilai antara RM 1.00 dan RM 500.00.',
   'Pay from your SmartShop wallet in one tap.':
       'Bayar dari dompet SmartShop anda dengan satu tekan.',
-  'Top up your wallet by card, TNG eWallet or DuitNow QR':
-      'Tambah nilai dompet dengan kad, TNG eWallet atau DuitNow QR',
   'Pay from the balance in one tap': 'Bayar dari baki dengan satu tekan',
   'Green points (rewards)': 'Mata hijau (ganjaran)',
   'Top up your SmartShop wallet with {amount}.':

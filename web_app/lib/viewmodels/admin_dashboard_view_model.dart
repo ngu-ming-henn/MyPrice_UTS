@@ -127,8 +127,6 @@ class AdminDashboardViewModel extends ViewModel {
     return sen;
   }
 
-  int get salesWeekSen => salesWeek.fold(0, (s, v) => s + v);
-
   /// Owners and crew together (people working at the koperasi).
   int get staffCount => count(UserRoles.staff) + count(UserRoles.crew);
 }

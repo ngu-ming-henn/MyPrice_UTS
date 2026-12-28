@@ -31,8 +31,6 @@ class BudgetPlannerService {
   /// Food + drink + snack, the guide's default meal.
   static const defaultSlots = ['Food', 'Drinks', 'Snacks'];
 
-  /// The student may pick any category (at most 1 item from each).
-  static const allSlots = productCategories;
   static const candidatesPerSlot = 8;
 
   /// How many of each product this student has collected before.

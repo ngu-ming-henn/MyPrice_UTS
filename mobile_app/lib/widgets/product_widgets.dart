@@ -29,14 +29,6 @@ ProductPicture? productPicture(Product p) {
   return null;
 }
 
-IconData categoryIcon(String category) => switch (category) {
-  'Food' => Icons.rice_bowl,
-  'Drinks' => Icons.local_drink,
-  'Snacks' => Icons.cookie,
-  'Stationery' => Icons.edit_note,
-  _ => Icons.shopping_basket,
-};
-
 String categoryEmoji(String category) => switch (category) {
   'Food' => '🍱',
   'Drinks' => '🥤',

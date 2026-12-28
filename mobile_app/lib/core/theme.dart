@@ -73,13 +73,6 @@ class AppColors {
     colors: [Color(0xFF0E1022), Color(0xFF16163A), Color(0xFF0F2A2C)],
     stops: [0, 0.6, 1],
   );
-
-  /// The AI orb: light blue centre, UTS navy edge.
-  static const orbGradient = RadialGradient(
-    center: Alignment(-0.3, -0.35),
-    colors: [Color(0xFFBFD0FF), primaryBright, primary],
-    stops: [0, 0.45, 1],
-  );
 }
 
 /// Colours that change between light and dark mode.
