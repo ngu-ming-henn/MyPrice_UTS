@@ -711,6 +711,17 @@ class _PhotoSlot extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // How to get a clean cut-out.
+            ListTile(
+              leading: Icon(Icons.lightbulb_outline, color: context.brand),
+              title: Text(
+                context.tr(
+                  'Tip: good light, a plain background, and the product '
+                  'filling most of the photo.',
+                ),
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+            ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
               title: Text(context.tr('Take a photo')),

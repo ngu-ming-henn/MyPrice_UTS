@@ -220,35 +220,44 @@ class _HotDealCardState extends State<HotDealCard>
                     children: [
                       Row(
                         children: [
-                          ScaleTransition(
-                            scale: Tween(begin: 0.94, end: 1.06).animate(
-                              CurvedAnimation(
-                                parent: _glow,
-                                curve: Curves.easeInOut,
-                              ),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.accent,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                onDeal
-                                    ? '🔥 ${context.tr('HOT DEAL')}'
-                                    : '⭐ ${context.tr('TOP PICK')}',
-                                style: const TextStyle(
-                                  color: AppColors.textOnAccent,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
+                          // A narrow card (small phone, longer Malay
+                          // words): the badge shrinks, never overflows.
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: ScaleTransition(
+                                  scale: Tween(begin: 0.94, end: 1.06).animate(
+                                    CurvedAnimation(
+                                      parent: _glow,
+                                      curve: Curves.easeInOut,
+                                    ),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accent,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      onDeal
+                                          ? '🔥 ${context.tr('HOT DEAL')}'
+                                          : '⭐ ${context.tr('TOP PICK')}',
+                                      style: const TextStyle(
+                                        color: AppColors.textOnAccent,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                          const Spacer(),
                           if (products.length > 1 && !widget.compact)
                             Row(
                               children: [

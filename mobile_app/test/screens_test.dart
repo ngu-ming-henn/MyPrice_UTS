@@ -476,9 +476,7 @@ Future<void> open<T extends ChangeNotifier>(
 
 void main() {
   group('crew shopping for themselves', () {
-    testWidgets('Home has a strip back to work; students do not see it', (
-      t,
-    ) async {
+    testWidgets('the profile circle switches crew back to work', (t) async {
       HomeViewModel home(BuildContext _) =>
           HomeViewModel(products, orders, 'crew-1');
       await open(
@@ -486,13 +484,25 @@ void main() {
         home,
         const StudentHomeScreen(),
         me: crewAli,
-        check: () => expect(find.text('Back to work'), findsOneWidget),
+        check: () async {
+          // The circle has the work badge and offers the modes.
+          await t.tap(find.bySemanticsLabel('Profile and work'));
+          // Home keeps animating (carousel), so no pumpAndSettle.
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 600));
+          expect(find.text('Back to work'), findsOneWidget);
+          expect(find.text('You are here'), findsOneWidget);
+        },
       );
+      // Students: just their profile, no badge.
       await open(
         t,
         home,
         const StudentHomeScreen(),
-        check: () => expect(find.text('Back to work'), findsNothing),
+        check: () {
+          expect(find.bySemanticsLabel('Profile and work'), findsNothing);
+          expect(find.bySemanticsLabel('Profile'), findsOneWidget);
+        },
       );
     });
 

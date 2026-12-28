@@ -1173,6 +1173,10 @@ const malayStrings = <String, String>{
   'Back to work': 'Kembali bekerja',
   'Shopping as a customer': 'Membeli-belah sebagai pelanggan',
   'Counter, orders and stock': 'Kaunter, pesanan dan stok',
+  'Profile and work': 'Profil dan kerja',
+  'You are here': 'Anda di sini',
+  'My profile': 'Profil saya',
+  'Tip: good light, a plain background, and the product filling most of the photo.': 'Tip: cahaya yang baik, latar belakang kosong, dan produk memenuhi sebahagian besar foto.',
   'The first staff to join becomes the owner.':
       'Kakitangan pertama yang menyertai menjadi pemilik.',
   'After that, the owner adds people in More → Team.':

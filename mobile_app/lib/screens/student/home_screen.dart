@@ -60,8 +60,6 @@ class StudentHomeScreen extends StatelessWidget {
 
               final sections = <Widget>[
                 const _Header(),
-                // Crew shopping for themselves: the way back to work.
-                const _BackToWork(),
                 // Search, and three tabs under it, in one box.
                 const _TopPanel(),
                 _ReadyOrdersBanner(
@@ -430,6 +428,7 @@ class _HeaderState extends State<_Header> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = context.watch<AuthViewModel>().user;
+    final isCrew = user?.isCrew ?? false;
     context.select<HomeViewModel, DayPart>((vm) => vm.dayPart);
     final part = dayPartOf(DateTime.now());
     final name = (user?.name ?? '').trim().split(' ').first;
@@ -451,18 +450,28 @@ class _HeaderState extends State<_Header> {
       child: Row(
         children: [
           Semantics(
+            container: true,
             button: true,
-            label: context.tr('Profile'),
+            label: context.tr(isCrew ? 'Profile and work' : 'Profile'),
             excludeSemantics: true,
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: () => context.go('/profile'),
+              // Crew: shopping, back to work, or the profile.
+              onTap: () =>
+                  isCrew ? _openModes(context) : context.go('/profile'),
               child: Padding(
                 padding: const EdgeInsets.all(4),
-                child: UserAvatar(
-                  name: user?.name ?? '',
-                  photo: user?.photo,
-                  radius: 20,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    UserAvatar(
+                      name: user?.name ?? '',
+                      photo: user?.photo,
+                      radius: 20,
+                    ),
+                    if (isCrew)
+                      const Positioned(top: -5, right: -5, child: _WorkBadge()),
+                  ],
                 ),
               ),
             ),
@@ -526,86 +535,85 @@ class _HeaderState extends State<_Header> {
   }
 }
 
-/// For crew shopping as a customer: a slim strip back to the staff app. It
-/// replaced a "Work" tab, which pushed the AI robot off the middle of the
-/// bottom bar. Nothing for students.
-class _BackToWork extends StatelessWidget {
-  const _BackToWork();
+/// The small 3D gold briefcase on a crew member's profile circle: they
+/// can switch to work from there.
+class _WorkBadge extends StatelessWidget {
+  const _WorkBadge({this.size = 20});
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final isCrew = context.select<AuthViewModel, bool>((a) => a.isCrew);
-    if (!isCrew) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final dark = context.isDark;
-    final line = dark ? const Color(0xFF34375A) : const Color(0xFFD5D8E5);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Semantics(
-        button: true,
-        label: context.tr('Back to work'),
-        excludeSemantics: true,
-        child: Material(
-          color: dark ? const Color(0xFF1F2240) : Colors.white,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: line),
-          ),
-          child: InkWell(
-            onTap: () => context.go('/staff'),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-              child: Row(
-                children: [
-                  Icon(Icons.badge_outlined, size: 20, color: context.brand),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      context.tr('Shopping as a customer'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Looks like a button; the whole strip is the target.
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: context.colors.primary,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          context.tr('Back to work'),
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: context.colors.onPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 18,
-                          color: context.colors.onPrimary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        // Light from the top left, a darker rim: looks round, like a coin.
+        gradient: const RadialGradient(
+          center: Alignment(-0.4, -0.5),
+          colors: [Color(0xFFFFF1B8), AppColors.accent, Color(0xFF8A6500)],
+          stops: [0, 0.55, 1],
         ),
+        border: Border.all(color: context.colors.surface, width: 2),
+        boxShadow: const [
+          BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2)),
+        ],
       ),
+      child: Icon(Icons.work, size: size * 0.55, color: AppColors.textOnAccent),
     );
   }
+}
+
+/// Crew tap their profile circle: shopping (here), back to work, or their
+/// profile.
+Future<void> _openModes(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: context.colors.secondaryContainer,
+              child: Icon(Icons.shopping_bag, color: context.brand),
+            ),
+            title: Text(
+              context.tr('Shopping as a customer'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(context.tr('You are here')),
+            trailing: Icon(Icons.check_circle, color: context.eco),
+          ),
+          ListTile(
+            leading: const _WorkBadge(size: 40),
+            title: Text(
+              context.tr('Back to work'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(context.tr('Counter, orders and stock')),
+            trailing: Icon(Icons.chevron_right, color: context.brand),
+            onTap: () {
+              Navigator.pop(ctx);
+              context.go('/staff');
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: Icon(Icons.person_outline, color: context.brand),
+            title: Text(context.tr('My profile')),
+            trailing: Icon(Icons.chevron_right, color: context.brand),
+            onTap: () {
+              Navigator.pop(ctx);
+              context.go('/profile');
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The top box (the student's sketch): the search on top, and three tabs

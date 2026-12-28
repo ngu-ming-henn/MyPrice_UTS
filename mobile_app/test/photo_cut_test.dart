@@ -25,15 +25,16 @@ void main() {
     expect(cut.foundProduct, isTrue);
     final colours = img.decodeJpg(cut.photo.jpeg)!;
     final shape = img.decodePng(cut.photo.mask!)!;
-    // Cropped to the 400 x 600 pack (+ a little margin), then 480 px tall.
-    expect(colours.height, productPhotoSize);
+    // Cropped to the 400 x 600 pack + 6% margins: under 720 px, so kept.
+    expect(colours.height, 600 + 2 * 36);
+    expect(colours.height, lessThanOrEqualTo(productPhotoSize));
     expect(colours.width, lessThan(colours.height));
     expect(shape.width, colours.width);
     // Corners see-through, the middle solid.
     expect(shape.getPixel(1, 1).a, 0);
     expect(shape.getPixel(colours.width ~/ 2, colours.height ~/ 2).a, 255);
     // Four sides fit easily in one Firestore document (1 MB).
-    expect(cut.photo.bytes, lessThan(60 * 1024));
+    expect(cut.photo.bytes, lessThan(120 * 1024));
   });
 
   test('a plain photo (AI not ready) is kept whole', () {
@@ -42,8 +43,8 @@ void main() {
     expect(cut.foundProduct, isFalse);
     expect(cut.photo.mask, isNull);
     final colours = img.decodeJpg(cut.photo.jpeg)!;
-    expect(colours.width, productPhotoSize); // 1200 x 600 -> 480 x 240
-    expect(colours.height, 240);
+    expect(colours.width, productPhotoSize); // 1200 x 600 -> 720 x 360
+    expect(colours.height, 360);
   });
 
   test('an empty cut-out (no product found) keeps the whole photo', () {
@@ -62,7 +63,63 @@ void main() {
     expect(colours.height, productThumbSize);
     expect(shape.getPixel(0, 0).a, 0);
     expect(shape.getPixel(colours.width ~/ 2, colours.height ~/ 2).a, 255);
-    expect(thumb.bytes, lessThan(16 * 1024));
+    expect(thumb.bytes, lessThan(24 * 1024));
+  });
+
+  test('the edge keeps the product colour: no dark or white halo', () {
+    final cut = cutOutPhoto(aiCutOut());
+    final colours = img.decodeJpg(cut.photo.jpeg)!;
+    final shape = img.decodePng(cut.photo.mask!)!;
+    // Just outside the pack (see-through in the shape), the JPEG holds the
+    // pack's red, not the black of the AI's empty pixels or white.
+    final y = colours.height ~/ 2;
+    var x = 0;
+    while (shape.getPixel(x, y).a == 0) {
+      x++;
+    }
+    final outside = colours.getPixel(x - 2, y);
+    expect(shape.getPixel(x - 2, y).a, 0);
+    expect(outside.r, greaterThan(150));
+    expect(outside.g, lessThan(120));
+  });
+
+  test('the touch-up livens a flat photo but never darkens a white pack', () {
+    img.Image flat(int from, int to) {
+      final picture = img.Image(width: 100, height: 100);
+      for (final p in picture) {
+        final v = from + (to - from) * p.x ~/ 99;
+        p
+          ..r = v
+          ..g = v
+          ..b = v;
+      }
+      return picture;
+    }
+
+    // Dull grey (60..190): darker shadows, brighter highlights.
+    final dull = touchUp(flat(60, 190));
+    expect(dull.getPixel(0, 0).r, lessThan(60));
+    expect(dull.getPixel(99, 0).r, greaterThan(190));
+    // A white pack (200..250) stays white: its whites do not go grey.
+    final white = touchUp(flat(200, 250));
+    expect(white.getPixel(99, 0).r, greaterThanOrEqualTo(250));
+    expect(white.getPixel(50, 0).r, greaterThan(200));
+  });
+
+  test('nothing found by the AI: the whole original photo is kept', () {
+    final original = img.Image(width: 400, height: 300)
+      ..clear(img.ColorRgb8(30, 90, 200));
+    final empty = img.Image(width: 400, height: 300, numChannels: 4);
+    final cut = cutOutPhoto(
+      img.encodePng(empty),
+      original: img.encodeJpg(original),
+    );
+    expect(cut.foundProduct, isFalse);
+    expect(cut.photo.mask, isNull);
+    final middle = img.decodeJpg(cut.photo.jpeg)!.getPixel(200, 150);
+    // The photo's blue, not an empty white picture.
+    expect(middle.b, greaterThan(150));
+    expect(middle.r, lessThan(100));
   });
 
   group("tidying the AI's shape", () {
