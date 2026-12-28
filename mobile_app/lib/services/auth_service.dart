@@ -199,6 +199,11 @@ class AuthService {
       .snapshots()
       .map((s) => s.docs.map(AppUser.fromDoc).toList());
 
+  /// The owner saves a team member's WhatsApp number (to send them restock
+  /// lists); the rules let the owner edit others' profiles.
+  Future<void> setPhone(String uid, String phone) =>
+      _userRef(uid).update({'phone': phone.trim()});
+
   /// Notes that [uid] opened the app now (the Web Admin's active users).
   Future<void> touchLastSeen(String uid) =>
       _userRef(uid).update({'lastSeenAt': FieldValue.serverTimestamp()});

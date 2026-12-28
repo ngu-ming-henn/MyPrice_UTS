@@ -4,22 +4,29 @@ import '../../l10n/strings.dart';
 import '../../models/money.dart';
 import '../../models/order.dart';
 import '../../models/product.dart';
+import '../../models/app_user.dart';
 import '../../models/restock_plan.dart';
+import '../../services/auth_service.dart';
 import '../../services/money_service.dart';
 import '../../services/order_service.dart';
 import '../../services/product_service.dart';
 import '../view_model.dart';
+import 'team_contacts.dart';
 
 /// Restock plan: what to order before the supplier comes again, from the
 /// closed days, the Campus calendar and the pre-orders waiting to be packed
-/// (all live). The owner can change each amount before sending the list.
-class RestockViewModel extends ViewModel {
+/// (all live). The owner can change each amount before sending the list,
+/// to the supplier or straight to one of the crew ([team]).
+class RestockViewModel extends ViewModel with TeamContacts {
   RestockViewModel(
     ProductService products,
     OrderService orders,
     MoneyService money, {
     DateTime? now,
+    AuthService? auth,
+    String uid = '',
   }) : today = dateOnly(now ?? DateTime.now()) {
+    if (auth != null) followTeam(auth, uid);
     follow(products.watchAllProducts(), (list) {
       _products = list;
       _plan = null;
@@ -73,17 +80,25 @@ class RestockViewModel extends ViewModel {
   /// Number of products with something to order.
   int get orderCount => plan.lines.where((l) => qtyFor(l) > 0).length;
 
-  /// The order as a WhatsApp message for the supplier.
-  String orderMessage() {
+  /// The order as a WhatsApp message: for the supplier, or asking one of
+  /// the crew ([to]) by name to restock.
+  String orderMessage({AppUser? to}) {
     final lines = [
       for (final l in plan.lines)
         if (qtyFor(l) > 0) '• ${l.product.name} × ${qtyFor(l)}',
     ];
+    final args = {
+      'name': to?.firstName ?? '',
+      'shop': ShopLocation.name,
+      'date': formatDate(today),
+    };
     return [
-      AppStrings.tr('Hi, an order from {shop} ({date}):', {
-        'shop': ShopLocation.name,
-        'date': formatDate(today),
-      }),
+      to == null
+          ? AppStrings.tr('Hi, an order from {shop} ({date}):', args)
+          : AppStrings.tr(
+              'Hi {name}, please restock these items at {shop} ({date}):',
+              args,
+            ),
       ...lines,
       AppStrings.tr('Thank you!'),
     ].join('\n');

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartshop/core/constants.dart';
 import 'package:smartshop/core/theme.dart';
@@ -61,6 +64,7 @@ import 'package:smartshop/viewmodels/cart_view_model.dart';
 import 'package:smartshop/viewmodels/common/order_view_model.dart';
 import 'package:smartshop/viewmodels/settings_view_model.dart';
 import 'package:smartshop/viewmodels/wallet_view_model.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:smartshop/viewmodels/staff/alerts_view_model.dart';
 import 'package:smartshop/viewmodels/staff/campus_calendar_view_model.dart';
 import 'package:smartshop/viewmodels/staff/close_shop_view_model.dart';
@@ -369,6 +373,39 @@ Widget routed(Widget page) => Router.withConfig(
   ),
 );
 
+/// Remembers the WhatsApp numbers the owner saves.
+class PhoneAuth extends FakeAuth {
+  final saved = <String, String>{};
+  @override
+  Future<void> setPhone(String uid, String phone) async => saved[uid] = phone;
+}
+
+/// Records the link instead of opening WhatsApp.
+class FakeLauncher extends Fake
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {
+  String? opened;
+  @override
+  Future<bool> canLaunch(String url) async => true;
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened = url;
+    return true;
+  }
+
+  /// The message in the opened link.
+  String get text => Uri.parse(opened!).queryParameters['text']!;
+}
+
+const ownerAminah = AppUser(
+  uid: 'staff-1',
+  name: 'Aminah',
+  email: 'aminah@uts.edu.my',
+  studentId: '',
+  role: UserRoles.staff,
+  greenPoints: 0,
+);
+
 const crewAli = AppUser(
   uid: 'crew-1',
   name: 'Ali',
@@ -387,7 +424,7 @@ Future<void> open<T extends ChangeNotifier>(
   T Function(BuildContext c) create,
   Widget view, {
   AppUser? me,
-  void Function()? check,
+  FutureOr<void> Function()? check,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -431,7 +468,7 @@ Future<void> open<T extends ChangeNotifier>(
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(textContrastGuideline));
-  check?.call();
+  await check?.call();
   semantics.dispose();
   await tester.pumpWidget(const SizedBox()); // close: stop timers, streams
   await tester.pump(const Duration(milliseconds: 100));
@@ -492,6 +529,86 @@ void main() {
               t.view.physicalSize.width / t.view.devicePixelRatio / 2;
           expect(t.getCenter(find.text('Ask AI')).dx, moreOrLessEquals(middle));
         },
+      );
+    });
+  });
+
+  group('WhatsApp lists straight to the crew', () {
+    late FakeLauncher launcher;
+    setUp(() => UrlLauncherPlatform.instance = launcher = FakeLauncher());
+
+    testWidgets('Restock: pick Ali, type his number, his chat opens', (
+      t,
+    ) async {
+      final auth = PhoneAuth();
+      await open(
+        t,
+        (_) => RestockViewModel(
+          products,
+          orders,
+          money,
+          auth: auth,
+          uid: 'staff-1',
+        ),
+        const RestockScreen(),
+        me: ownerAminah,
+        check: () async {
+          await t.tap(find.byType(FloatingActionButton));
+          await t.pumpAndSettle();
+          // The crew, never yourself, then someone else (the supplier).
+          expect(find.text('Ali'), findsOneWidget);
+          expect(find.text('Aminah'), findsNothing);
+          expect(find.text('Someone else'), findsOneWidget);
+
+          await t.tap(find.text('Ali'));
+          await t.pumpAndSettle();
+          expect(find.text('WhatsApp number of Ali'), findsOneWidget);
+          await t.enterText(find.byType(TextFormField), 'abc');
+          await t.tap(find.text('Save and send'));
+          await t.pump();
+          expect(
+            find.text('Enter a valid phone number, e.g. 012-345 6789'),
+            findsOneWidget,
+          );
+          await t.enterText(find.byType(TextFormField), '012-345 6789');
+          await t.tap(find.text('Save and send'));
+          await t.pumpAndSettle();
+
+          expect(auth.saved, {'crew-1': '012-345 6789'});
+          expect(launcher.opened, startsWith('https://wa.me/60123456789?'));
+          expect(launcher.text, startsWith('Hi Ali, please restock'));
+          expect(launcher.text, contains('Maggi Kari'));
+        },
+      );
+    });
+
+    testWidgets('Alerts: the owner sends the low-stock list; crew cannot', (
+      t,
+    ) async {
+      AlertsViewModel alerts(BuildContext _) =>
+          AlertsViewModel(products, stock, 'staff-1', auth: PhoneAuth());
+      await open(
+        t,
+        alerts,
+        const AlertsScreen(),
+        me: ownerAminah,
+        check: () async {
+          await t.tap(find.byTooltip('Send this list on WhatsApp'));
+          await t.pumpAndSettle();
+          await t.tap(find.text('Someone else'));
+          await t.pumpAndSettle();
+          expect(launcher.opened, startsWith('https://wa.me/?'));
+          expect(launcher.text, startsWith('Running low at'));
+          expect(launcher.text, contains('Maggi Kari: 3 left (min 5)'));
+        },
+      );
+      await open(
+        t,
+        (_) => AlertsViewModel(products, stock, 'crew-1'),
+        const AlertsScreen(),
+        me: crewAli,
+        check: () =>
+            expect(find.byTooltip('Send this list on WhatsApp'), findsNothing),
       );
     });
   });

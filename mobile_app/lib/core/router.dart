@@ -640,6 +640,8 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
               c.read<ProductService>(),
               c.read<OrderService>(),
               c.read<MoneyService>(),
+              auth: c.read<AuthService>(),
+              uid: uid(),
             ),
             const RestockScreen(),
           ),
@@ -726,6 +728,8 @@ GoRouter createRouter(AuthViewModel auth, SplashGate splash) {
               c.read<ProductService>(),
               c.read<StockService>(),
               uid(),
+              // Only owners may list the team (to WhatsApp the crew).
+              auth: auth.isOwner ? c.read<AuthService>() : null,
             ),
             AlertsScreen(
               initialTab: state.uri.queryParameters['tab'] == 'expiry' ? 1 : 0,

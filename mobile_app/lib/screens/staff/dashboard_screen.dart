@@ -57,6 +57,12 @@ class DashboardScreen extends StatelessWidget {
                   padding: EdgeInsets.only(bottom: 16),
                   child: _EmptyShopCard(),
                 ),
+              // Crew without a number: the owner cannot WhatsApp them.
+              if (!vm.isOwner && (user?.phone ?? '').trim().isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: _AddPhoneCard(),
+                ),
               FadeSlideIn(
                 child: GridView(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -339,6 +345,33 @@ class _RestockPlanCard extends StatelessWidget {
 }
 
 /// Shown while the shop has no products: one tap loads the demo catalogue.
+/// Asks crew for their WhatsApp number, so the owner can send them restock
+/// and alert lists straight to their chat.
+class _AddPhoneCard extends StatelessWidget {
+  const _AddPhoneCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeSlideIn(
+      child: Card(
+        color: context.colors.secondaryContainer,
+        child: ListTile(
+          leading: Icon(Icons.phone_iphone, color: context.brand),
+          title: Text(
+            context.tr('Add your WhatsApp number'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            context.tr('So the owner can send you restock lists.'),
+          ),
+          trailing: Icon(Icons.chevron_right, color: context.brand),
+          onTap: () => context.push('/account/edit'),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyShopCard extends StatelessWidget {
   const _EmptyShopCard();
 

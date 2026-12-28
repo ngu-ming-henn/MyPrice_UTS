@@ -56,6 +56,9 @@ class AppUser {
   /// The Web Admin; in the app they shop like a student.
   bool get isAdmin => role == UserRoles.admin;
 
+  /// "Ali" for "Ali bin Ahmad": how messages greet them.
+  String get firstName => name.trim().split(' ').first;
+
   /// Shown as a QR code on the profile; staff scan it at the counter.
   String get memberQrData => '$memberQrPrefix$uid';
 

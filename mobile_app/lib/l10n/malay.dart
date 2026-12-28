@@ -1065,6 +1065,47 @@ const malayStrings = <String, String>{
   'Hi, an order from {shop} ({date}):':
       'Hai, pesanan daripada {shop} ({date}):',
   'Thank you!': 'Terima kasih!',
+  // WhatsApp lists straight to the crew (restock and alerts).
+  'Hi {name}, please restock these items at {shop} ({date}):':
+      'Hai {name}, sila tambah stok barang ini di {shop} ({date}):',
+  'Hi {name}, these items are running low at {shop} ({date}):':
+      'Hai {name}, barang ini hampir habis di {shop} ({date}):',
+  'Running low at {shop} ({date}):': 'Hampir habis di {shop} ({date}):',
+  '• {name}: {count} left (min {min})': '• {name}: tinggal {count} (min {min})',
+  'Please restock them. Thank you!': 'Sila tambah stok. Terima kasih!',
+  'Hi {name}, these items at {shop} expire soon ({date}):':
+      'Hai {name}, barang ini di {shop} akan tamat tempoh ({date}):',
+  'Expiring soon at {shop} ({date}):': 'Akan tamat tempoh di {shop} ({date}):',
+  '• {name}: {count} in stock, expires {date}':
+      '• {name}: {count} dalam stok, tamat {date}',
+  'Please check them on the shelf. Thank you!':
+      'Sila periksa di rak. Terima kasih!',
+  'WhatsApp did not open. The list is copied.':
+      'WhatsApp tidak dibuka. Senarai telah disalin.',
+  'Pick who gets it: WhatsApp opens their chat with the list ready.':
+      'Pilih penerima: WhatsApp membuka sembang mereka dengan senarai sedia.',
+  'No crew yet': 'Belum ada krew',
+  'Add them in More → Team.': 'Tambah mereka di Lagi → Pasukan.',
+  'No WhatsApp number yet: tap to add':
+      'Belum ada nombor WhatsApp: ketik untuk tambah',
+  'Someone else': 'Orang lain',
+  'WhatsApp asks which contact': 'WhatsApp bertanya kenalan mana',
+  'E.g. the supplier: WhatsApp asks which contact':
+      'Cth. pembekal: WhatsApp bertanya kenalan mana',
+  'WhatsApp number of {name}': 'Nombor WhatsApp {name}',
+  'Saved in their profile for next time':
+      'Disimpan dalam profil mereka untuk lain kali',
+  'Save and send': 'Simpan dan hantar',
+  'Nothing on this list to send.':
+      'Tiada apa untuk dihantar dalam senarai ini.',
+  'Send {count} low-stock items on WhatsApp':
+      'Hantar {count} barang stok rendah melalui WhatsApp',
+  'Send {count} near-expiry items on WhatsApp':
+      'Hantar {count} barang hampir tamat tempoh melalui WhatsApp',
+  'Send this list on WhatsApp': 'Hantar senarai ini melalui WhatsApp',
+  'Add your WhatsApp number': 'Tambah nombor WhatsApp anda',
+  'So the owner can send you restock lists.':
+      'Supaya pemilik boleh menghantar senarai tambah stok kepada anda.',
   'Short {amount}': 'Kurang {amount}',
   'Over {amount}': 'Lebih {amount}',
   'Sample': 'Contoh',

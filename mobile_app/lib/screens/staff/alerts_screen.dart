@@ -14,8 +14,10 @@ import '../../viewmodels/staff/alerts_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/product_widgets.dart';
+import '../../widgets/whatsapp_send.dart';
 
-/// Low stock and near expiry; set the Save Food price from here
+/// Low stock and near expiry; set the Save Food price from here, and (the
+/// owner) send either list on WhatsApp to one of the crew
 /// ([AlertsViewModel]).
 class AlertsScreen extends StatefulWidget {
   const AlertsScreen({super.key, this.initialTab = 0, this.titleHero});
@@ -118,6 +120,31 @@ class _AlertsScreenState extends State<AlertsScreen> {
     }
   }
 
+  /// The list on the open tab ([tab] 0: low stock, 1: near expiry) to one
+  /// of the crew, or anyone, on WhatsApp.
+  Future<void> _sendList(int tab) async {
+    final low = tab == 0;
+    final count = low ? _vm.lowStock.length : _vm.nearExpiry.length;
+    if (count == 0) {
+      showSnack(context, context.tr('Nothing on this list to send.'));
+      return;
+    }
+    await sendOnWhatsApp(
+      context,
+      title: low
+          ? context.tr('Send {count} low-stock items on WhatsApp', {
+              'count': count,
+            })
+          : context.tr('Send {count} near-expiry items on WhatsApp', {
+              'count': count,
+            }),
+      team: _vm.team,
+      savePhone: _vm.savePhone,
+      message: (to) =>
+          low ? _vm.lowStockMessage(to: to) : _vm.nearExpiryMessage(to: to),
+    );
+  }
+
   Future<void> _endDeal(Product p) async {
     try {
       await _vm.endSaveFood(p);
@@ -183,6 +210,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
     final vm = context.watch<AlertsViewModel>();
     final low = vm.lowStock;
     final expiry = vm.nearExpiry;
+    final isOwner = context.read<AuthViewModel>().isOwner;
     return DefaultTabController(
       length: 2,
       initialIndex: widget.initialTab,
@@ -195,6 +223,18 @@ class _AlertsScreenState extends State<AlertsScreen> {
               style: Theme.of(context).appBarTheme.titleTextStyle,
             ),
           ),
+          actions: [
+            if (isOwner && !vm.loading)
+              // Below the tab controller, to know which list is open.
+              Builder(
+                builder: (context) => IconButton(
+                  tooltip: context.tr('Send this list on WhatsApp'),
+                  icon: const Icon(Icons.send),
+                  onPressed: () =>
+                      _sendList(DefaultTabController.of(context).index),
+                ),
+              ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(

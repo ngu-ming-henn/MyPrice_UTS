@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme.dart';
@@ -12,29 +10,29 @@ import '../../models/restock_plan.dart';
 import '../../viewmodels/staff/restock_view_model.dart';
 import '../../widgets/common.dart';
 import '../../widgets/product_widgets.dart';
+import '../../widgets/whatsapp_send.dart';
 
 /// Restock plan: what to order before the supplier comes again, learnt from
 /// the closed days and the Campus calendar ([RestockViewModel]). The owner
-/// adjusts the amounts and sends the list on WhatsApp.
+/// adjusts the amounts and sends the list on WhatsApp, to the supplier or
+/// straight to one of the crew.
 class RestockScreen extends StatelessWidget {
   const RestockScreen({super.key});
 
-  Future<void> _send(BuildContext context) async {
-    final message = context.read<RestockViewModel>().orderMessage();
-    // No number: WhatsApp asks which contact (the supplier) to send it to.
-    final ok = await launchUrl(
-      Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}'),
-      mode: LaunchMode.externalApplication,
+  /// To one of the crew (their chat opens with the list) or to the
+  /// supplier.
+  Future<void> _send(BuildContext context) {
+    final vm = context.read<RestockViewModel>();
+    return sendOnWhatsApp(
+      context,
+      title: context.tr('Send {count} items on WhatsApp', {
+        'count': vm.orderCount,
+      }),
+      team: vm.team,
+      savePhone: vm.savePhone,
+      message: (to) => vm.orderMessage(to: to),
+      otherHint: context.tr('E.g. the supplier: WhatsApp asks which contact'),
     );
-    if (!ok && context.mounted) {
-      await Clipboard.setData(ClipboardData(text: message));
-      if (context.mounted) {
-        showSnack(
-          context,
-          context.tr('WhatsApp did not open. The order list is copied.'),
-        );
-      }
-    }
   }
 
   @override
