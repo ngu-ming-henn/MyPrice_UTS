@@ -7,7 +7,6 @@ Sustainable Smart Campus (CSS3344 Mobile Application Development, Group 23).
 |---|---|---|
 | [`mobile_app/`](mobile_app/README.md) | The Android app for the three roles: **students** (shop, pre-order, pay, pickup QR, SmartShop AI), **crew** (counter, orders, stock) and the **koperasi owner** (products, money, planning, team) | Flutter, Firebase |
 | [`web_app/`](web_app/README.md) | The **Web Admin**: every account (roles, active users, password resets) and Power BI-style sales analytics. Live at **https://uts-smartshop.web.app** | Flutter web, Firebase |
-| [`docs/`](docs/Explanation.md) | How the app works, screenshots, proposal | |
 
 Both apps use the same Firebase project (Authentication and Cloud Firestore)
 and the same code for data: the web app depends on the mobile app's models,
